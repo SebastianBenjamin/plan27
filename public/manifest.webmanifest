@@ -1,0 +1,21 @@
+{
+  "name": "2027 Plan",
+  "short_name": "2027 Plan",
+  "description": "Daily routine, habits, reminders, purchases and monthly budget plan.",
+  "start_url": "/#today",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbfbfa",
+  "theme_color": "#16181b",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today", "url": "/#today" },
+    { "name": "This month", "url": "/#month" },
+    { "name": "Stats", "url": "/#stats" }
+  ]
+}

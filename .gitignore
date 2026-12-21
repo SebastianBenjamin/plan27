@@ -1,0 +1,6 @@
+node_modules/
+.netlify/
+.env
+public/config.js
+*.json.key
+service-account*.json
