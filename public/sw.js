@@ -1,5 +1,5 @@
 // 2027 Plan service worker: offline shell, push notifications.
-const VERSION = "plan27-v1";
+const VERSION = "plan27-v2";
 const SHELL = ["/", "/index.html", "/config.js", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png"];
 
 self.addEventListener("install", (e) => {
@@ -15,6 +15,10 @@ self.addEventListener("fetch", (e) => {
   if (url.origin === location.origin && url.pathname.startsWith("/api/")) return; // never cache data
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then((r) => { const copy = r.clone(); caches.open(VERSION).then((c) => c.put("/index.html", copy)); return r; }).catch(() => caches.match("/index.html")));
+    return;
+  }
+  if (url.origin === location.origin && url.pathname === "/config.js") {
+    e.respondWith(fetch(req, { cache: "no-store" }).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return r; }).catch(() => caches.match(req)));
     return;
   }
   if (url.origin === location.origin) {
