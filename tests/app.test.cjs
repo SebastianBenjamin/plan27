@@ -212,9 +212,17 @@ async function boot({now='2027-01-08T09:30:00',hash='#today',sheet,mcp='ok',pin=
 // 10. Products: search, category, edit, new product, switch off, history
 {const S=makeSheet();S.sheet.Purchases.push(['2027-01-03','P01','Face wash','CeraVe','₹503','Planned','Nykaa','']);
  const P=await boot({now:'2027-01-12T10:00:00',sheet:S,hash:'#products'});
- {const a=P.$('#pList [data-edit="P01"] a.go');ok(a&&/^https:\/\//.test(a.getAttribute('href'))&&a.target==='_blank'&&/noopener/.test(a.rel),'product row has a store link');
- a.addEventListener('click',e=>e.preventDefault());await P.click(a);ok(!P.$('#scrim').classList.contains('on'),'tapping the link does not open the edit form');
- ok(!P.$('#pList [data-edit="P42"] a.go'),'no link shown when the sheet has none');}
+ {const row=id=>P.$('#pList [data-pt="'+id+'"]').closest('.prow'),a=row('P01').querySelector('a.go');
+ ok(a&&/^https:\/\//.test(a.getAttribute('href'))&&a.target==='_blank'&&/noopener/.test(a.rel),'product row has a store link');
+ a.addEventListener('click',e=>e.preventDefault());await P.click(a);ok(!P.$('#scrim').classList.contains('on')&&row('P01').querySelector('.pd').hidden,'link does not open the form or the row');
+ ok(!row('P42').querySelector('a.go')&&!!row('P42').querySelector('[data-edit]'),'no link button without a link, edit still there');
+ await P.click(P.$('[data-pt="P01"]'));ok(!row('P01').querySelector('.pd').hidden&&P.$('[data-pt="P01"]').getAttribute('aria-expanded')==='true'&&!P.$('#scrim').classList.contains('on'),'tapping an item expands it');
+ await P.click(P.$('[data-pt="P01"]'));ok(row('P01').querySelector('.pd').hidden,'tapping again collapses it');
+ const gb=()=>P.$('[data-pg="Face"]'),gc=()=>gb().closest('.grp').querySelector('.card');
+ ok(!gc().hidden,'category starts open');await P.click(gb());ok(gc().hidden,'category collapses');
+ await P.go('#month');await P.go('#products');ok(gc().hidden,'collapsed category is kept');
+ P.$('#pQ').value='sunscreen';P.$('#pQ').dispatchEvent(new P.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,20));ok(!gc().hidden,'search opens a collapsed category');
+ P.$('#pQ').value='';P.$('#pQ').dispatchEvent(new P.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,20));await P.click(gb());ok(!gc().hidden,'category opens again');}
  P.$('#pQ').value='sunscreen';P.$('#pQ').dispatchEvent(new P.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
  ok(P.$$('#pList [data-edit]').length===1,'search finds one');
  P.$('#pQ').value='zzzz';P.$('#pQ').dispatchEvent(new P.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,20));ok(/No products match/.test(P.txt('#pList')),'empty search');

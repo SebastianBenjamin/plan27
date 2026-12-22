@@ -254,9 +254,17 @@ details.card[open] summary{border-bottom:1px solid var(--line)}
 .search input{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
 .search .btn{height:48px}
 .grp h2 span:last-child{font-weight:500}
-.item.click{cursor:pointer}.pi{display:flex;gap:12px;align-items:flex-start}
-.item.click:hover{background:#fafaf8}
-.plink{grid-column:1/-1;padding-left:46px}.item .plink a.go{min-height:44px;padding:0 12px 0 0}
+.prow{border-top:1px solid var(--line)}.prow:first-child{border-top:0}
+.ph{display:flex;align-items:center;padding-right:6px}
+.pt,.gt,.pb{border:0;background:none;cursor:pointer;color:inherit}
+.pt{flex:1;display:flex;gap:12px;align-items:center;text-align:left;padding:10px 4px 10px 14px;min-height:56px}
+.pn{flex:1}.pn>span{display:block;line-height:1.35}.prow .p{font-size:16px;font-weight:600;overflow-wrap:anywhere}.prow .s{color:var(--mut);font-size:14px}
+.pb{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--mut)}span.pb{cursor:default}.pb.go{color:var(--acc)}.pb .ic{width:19px;height:19px}
+.pt:hover,button.pb:hover,a.pb:hover{background:#fafaf8}
+.cv{width:16px;height:16px;flex:none;color:var(--mut);transition:transform .15s}[aria-expanded=true]>.cv,[aria-expanded=true] .gc .cv{transform:rotate(180deg)}
+.pd{padding:0 14px 12px 60px;font-size:15px}.pd .s{margin-top:4px}
+.grp h2{margin:12px 0 4px}.gt{width:100%;min-height:44px;padding:0;display:flex;justify-content:space-between;align-items:center;font:inherit;text-align:left}.gc{display:inline-flex;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){.cv{transition:none}}
 </style>
 <section class="view" id="v-products">
   <div class="search"><input id="pQ" type="search" placeholder="Search products, brands, stores" autocomplete="off" aria-label="Search products"><button type="button" class="btn" id="addProd" data-ic="plus" data-t="New"></button></div>
@@ -568,6 +576,7 @@ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0
 back:'<path d="M20 6H9l-6 6 6 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM16 9.5l-5 5M11 9.5l5 5"/>',
 chart:'<path d="M5 19.5V13M10 19.5V8M15 19.5v-4.5M20 19.5V5"/>',
 clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+chev:'<path d="M6 9.5l6 6 6-6"/>',
 pen:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/>',
 note:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>',
 bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
@@ -720,6 +729,8 @@ function reRow(x,m){
 }
 
 /* ---------- Products ---------- */
+const pOpen=new Set(),pShut=new Set((()=>{try{return JSON.parse(localStorage.getItem("plan27.pshut"))||[]}catch{return []}})());
+function toggleBox(btn,box){const open=btn.getAttribute("aria-expanded")!=="true";btn.setAttribute("aria-expanded",open);box.hidden=!open;return open}
 function renderProducts(){
   if(!D.items){$("pList").innerHTML='<div class="card"><div class="empty">Loading…</div></div>';return}
   const cats=["All",...new Set(D.items.map(i=>i["Category"]).filter(Boolean))];
@@ -728,8 +739,14 @@ function renderProducts(){
   const list=D.items.filter(it=>it["Item"]!=="Planned piece"&&(st.pcat==="All"||it["Category"]===st.pcat)&&(!q||Object.values(it).join(" ").toLowerCase().includes(q)));
   const on=list.filter(isOn),off=list.filter(i=>!isOn(i));
   const groups={};on.forEach(it=>(groups[it["Category"]||"Other"]=groups[it["Category"]||"Other"]||[]).push(it));
-  const card=it=>{const last=purchasesOf(it["ID"])[0],nd=nextDue(it),n=num(it["Restock every (months)"]);const meta=[last?"Last bought "+fdate(last._d):(MON.includes(it["Buy in"])?"Buy in "+it["Buy in"]:it["Buy in"]),nd?"Next "+fdate(nd):(n?"Every "+n+" mo":""),it["Store"]].filter(Boolean),u=safeUrl(it["Link"]);return '<div class="item click" data-edit="'+esc(it["ID"])+'" tabindex="0" role="button"><div class="pi"><span class="bx">'+ic(iconFor(it["Item"],it["Category"]))+'</span><div><div class="p">'+esc(it["Item"])+'</div><div class="s">'+esc(it["Product"])+'</div></div></div><div class="pr">'+esc(price(it))+'</div><div class="meta" style="padding-left:46px">'+meta.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>'+(u?'<div class="plink"><a class="go" href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="Open the store page for '+esc(it["Item"])+'">Open link'+ic("ext")+'</a></div>':"")+'</div>'};
-  let html=Object.entries(groups).map(([g,arr])=>'<div class="grp"><h2><span class="hl2">'+ic(iconFor("",g))+esc(g)+'</span><span>'+arr.length+'</span></h2><div class="card">'+arr.map(card).join("")+'</div></div>').join("");
+  const card=it=>{
+    const id=it["ID"],last=purchasesOf(id)[0],nd=nextDue(it),n=num(it["Restock every (months)"]),u=safeUrl(it["Link"]),open=pOpen.has(id),name=esc(it["Item"]);
+    const meta=[last?"Last bought "+fdate(last._d):(MON.includes(it["Buy in"])?"Buy in "+it["Buy in"]:it["Buy in"]),nd?"Next "+fdate(nd):(n?"Every "+n+" mo":""),it["Store"]].filter(Boolean);
+    return '<div class="prow"><div class="ph"><button type="button" class="pt" data-pt="'+esc(id)+'" aria-expanded="'+open+'"><span class="bx">'+ic(iconFor(it["Item"],it["Category"]))+'</span><span class="pn"><span class="p">'+name+'</span><span class="s">'+esc(price(it))+'</span></span>'+ic("chev","cv")+'</button>'
+      +(u?'<a class="pb go" href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="Open the store page for '+name+'" title="Open link">'+ic("ext")+'</a>':'<span class="pb" aria-hidden="true"></span>')
+      +'<button type="button" class="pb" data-edit="'+esc(id)+'" aria-label="Edit '+name+'" title="Edit">'+ic("pen")+'</button></div>'
+      +'<div class="pd"'+(open?"":" hidden")+'><div>'+esc(it["Product"])+'</div><div class="meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>'+(it["Notes"]?'<div class="s">'+esc(it["Notes"])+'</div>':"")+'</div></div>'};
+  let html=Object.entries(groups).map(([g,arr])=>{const open=!!q||!pShut.has(g);return '<div class="grp"><h2><button type="button" class="gt" data-pg="'+esc(g)+'" aria-expanded="'+open+'"><span class="hl2">'+ic(iconFor("",g))+esc(g)+'</span><span class="gc">'+arr.length+ic("chev","cv")+'</span></button></h2><div class="card"'+(open?"":" hidden")+'>'+arr.map(card).join("")+'</div></div>'}).join("");
   if(off.length)html+='<h2><span>Not in use</span><span>'+off.length+'</span></h2><details class="card"><summary>Switched-off products</summary>'+off.map(card).join("")+'</details>';
   $("pList").innerHTML=html||'<div class="card"><div class="empty">No products match “'+esc(st.pq)+'”.</div></div>';
 }
@@ -1354,7 +1371,7 @@ $("remIc").innerHTML=ic("bell");
 $("dLbl").addEventListener("click",()=>calSheet(st.day));
 $("strip").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.day=pdate(b.dataset.d);renderToday()}});
 $("mChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.month=+b.dataset.m;renderMonth()}});
-$("pChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.pcat=b.dataset.c;renderProducts()}});
+$("pChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.pcat=b.dataset.c;pShut.delete(st.pcat);renderProducts()}});
 $("hChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.harea=b.dataset.a;renderHabits()}});
 $("fChips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.hfreq=b.dataset.f;renderHabits()}});
 $("pQ").addEventListener("input",e=>{st.pq=e.target.value.trim();renderProducts()});
@@ -1375,9 +1392,10 @@ document.addEventListener("click",e=>{
   const pm=e.target.closest("[data-plan]");if(pm){plannerForm(+pm.dataset.plan);return}
   const sp=e.target.closest("[data-sp]");if(sp){st.sp=sp.dataset.sp;renderStats();return}
   const sn=e.target.closest("[data-sn]");if(sn){moveStats(+sn.dataset.sn);return}
+  const pt=e.target.closest("[data-pt]");if(pt){toggleBox(pt,pt.closest(".prow").querySelector(".pd"))?pOpen.add(pt.dataset.pt):pOpen.delete(pt.dataset.pt);return}
+  const pg=e.target.closest("[data-pg]");if(pg){const o=toggleBox(pg,pg.closest(".grp").querySelector(".card"));if(!st.pq){o?pShut.delete(pg.dataset.pg):pShut.add(pg.dataset.pg);try{localStorage.setItem("plan27.pshut",JSON.stringify([...pShut]))}catch{}}return}
   const ed=e.target.closest("[data-edit]");if(ed&&!e.target.closest("a")){productForm(ed.dataset.edit);return}
 });
-document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-edit]")){e.preventDefault();productForm(e.target.dataset.edit)}});
 document.addEventListener("change",e=>{const t=e.target;if(t.matches&&t.matches("input[data-tog]"))toggle(t.dataset.tog,t.dataset.id,t.checked,t)});
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
 addEventListener("claude:export",e=>{try{e.detail.setRows("#pList",(D.items||[]).map(it=>({Item:it["Item"],Product:it["Product"],Price:price(it),"Buy in":it["Buy in"],"Restock every (months)":it["Restock every (months)"],Store:it["Store"],Link:it["Link"]})))}catch{}});
