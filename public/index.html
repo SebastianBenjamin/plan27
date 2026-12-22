@@ -256,6 +256,7 @@ details.card[open] summary{border-bottom:1px solid var(--line)}
 .grp h2 span:last-child{font-weight:500}
 .item.click{cursor:pointer}.pi{display:flex;gap:12px;align-items:flex-start}
 .item.click:hover{background:#fafaf8}
+.plink{grid-column:1/-1;padding-left:46px}.item .plink a.go{min-height:44px;padding:0 12px 0 0}
 </style>
 <section class="view" id="v-products">
   <div class="search"><input id="pQ" type="search" placeholder="Search products, brands, stores" autocomplete="off" aria-label="Search products"><button type="button" class="btn" id="addProd" data-ic="plus" data-t="New"></button></div>
@@ -727,7 +728,7 @@ function renderProducts(){
   const list=D.items.filter(it=>it["Item"]!=="Planned piece"&&(st.pcat==="All"||it["Category"]===st.pcat)&&(!q||Object.values(it).join(" ").toLowerCase().includes(q)));
   const on=list.filter(isOn),off=list.filter(i=>!isOn(i));
   const groups={};on.forEach(it=>(groups[it["Category"]||"Other"]=groups[it["Category"]||"Other"]||[]).push(it));
-  const card=it=>{const last=purchasesOf(it["ID"])[0],nd=nextDue(it),n=num(it["Restock every (months)"]);const meta=[last?"Last bought "+fdate(last._d):(MON.includes(it["Buy in"])?"Buy in "+it["Buy in"]:it["Buy in"]),nd?"Next "+fdate(nd):(n?"Every "+n+" mo":""),it["Store"]].filter(Boolean);return '<div class="item click" data-edit="'+esc(it["ID"])+'" tabindex="0" role="button"><div class="pi"><span class="bx">'+ic(iconFor(it["Item"],it["Category"]))+'</span><div><div class="p">'+esc(it["Item"])+'</div><div class="s">'+esc(it["Product"])+'</div></div></div><div class="pr">'+esc(price(it))+'</div><div class="meta" style="padding-left:46px">'+meta.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div></div>'};
+  const card=it=>{const last=purchasesOf(it["ID"])[0],nd=nextDue(it),n=num(it["Restock every (months)"]);const meta=[last?"Last bought "+fdate(last._d):(MON.includes(it["Buy in"])?"Buy in "+it["Buy in"]:it["Buy in"]),nd?"Next "+fdate(nd):(n?"Every "+n+" mo":""),it["Store"]].filter(Boolean),u=safeUrl(it["Link"]);return '<div class="item click" data-edit="'+esc(it["ID"])+'" tabindex="0" role="button"><div class="pi"><span class="bx">'+ic(iconFor(it["Item"],it["Category"]))+'</span><div><div class="p">'+esc(it["Item"])+'</div><div class="s">'+esc(it["Product"])+'</div></div></div><div class="pr">'+esc(price(it))+'</div><div class="meta" style="padding-left:46px">'+meta.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>'+(u?'<div class="plink"><a class="go" href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="Open the store page for '+esc(it["Item"])+'">Open link'+ic("ext")+'</a></div>':"")+'</div>'};
   let html=Object.entries(groups).map(([g,arr])=>'<div class="grp"><h2><span class="hl2">'+ic(iconFor("",g))+esc(g)+'</span><span>'+arr.length+'</span></h2><div class="card">'+arr.map(card).join("")+'</div></div>').join("");
   if(off.length)html+='<h2><span>Not in use</span><span>'+off.length+'</span></h2><details class="card"><summary>Switched-off products</summary>'+off.map(card).join("")+'</details>';
   $("pList").innerHTML=html||'<div class="card"><div class="empty">No products match “'+esc(st.pq)+'”.</div></div>';

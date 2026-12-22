@@ -212,6 +212,9 @@ async function boot({now='2027-01-08T09:30:00',hash='#today',sheet,mcp='ok',pin=
 // 10. Products: search, category, edit, new product, switch off, history
 {const S=makeSheet();S.sheet.Purchases.push(['2027-01-03','P01','Face wash','CeraVe','₹503','Planned','Nykaa','']);
  const P=await boot({now:'2027-01-12T10:00:00',sheet:S,hash:'#products'});
+ {const a=P.$('#pList [data-edit="P01"] a.go');ok(a&&/^https:\/\//.test(a.getAttribute('href'))&&a.target==='_blank'&&/noopener/.test(a.rel),'product row has a store link');
+ a.addEventListener('click',e=>e.preventDefault());await P.click(a);ok(!P.$('#scrim').classList.contains('on'),'tapping the link does not open the edit form');
+ ok(!P.$('#pList [data-edit="P42"] a.go'),'no link shown when the sheet has none');}
  P.$('#pQ').value='sunscreen';P.$('#pQ').dispatchEvent(new P.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,20));
  ok(P.$$('#pList [data-edit]').length===1,'search finds one');
  P.$('#pQ').value='zzzz';P.$('#pQ').dispatchEvent(new P.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,20));ok(/No products match/.test(P.txt('#pList')),'empty search');
