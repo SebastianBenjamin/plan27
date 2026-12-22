@@ -691,10 +691,12 @@ function renderMonth(){
   }
   if(D.items){
     const buy=monthBuys(m),re=monthRestocks(m);
-    const sum=buy.reduce((a,it)=>a+(num(it["Price max (₹)"])||0),0);
-    const done=buy.filter(it=>boughtForPlan(it,m)).length;
+    let spent=0,toBuy=0,done=0;
+    buy.forEach(it=>{const b=boughtForPlan(it,m);if(b){done++;spent+=num(b["Price (₹)"])??num(it["Price max (₹)"])??0}else toBuy+=num(it["Price max (₹)"])||0});
+    const totRow=(label,v,last)=>'<div class="item" style="background:var(--soft)'+(last?';border-radius:0 0 14px 14px':'')+'"><div class="p">'+esc(label)+'</div><div class="pr">'+esc(inr(v))+'</div></div>';
+    const totals=(done?totRow("Spent so far",spent,!(buy.length-done)):"")+(buy.length-done?totRow("Still to buy, top of each range",toBuy,true):"");
     $("mBuyH").textContent="Buy in "+MONL[m]+(buy.length?" · "+done+" of "+buy.length+" bought":"");
-    $("mBuy").innerHTML=buy.length?buy.map(it=>buyRow(it,m)).join("")+'<div class="item" style="background:var(--soft);border-radius:0 0 14px 14px"><div class="p">Total, top of each range</div><div class="pr">'+esc(inr(sum))+'</div></div>':'<div class="empty">Nothing planned to buy in '+esc(MONL[m])+'.</div>';
+    $("mBuy").innerHTML=buy.length?buy.map(it=>buyRow(it,m)).join("")+totals:'<div class="empty">Nothing planned to buy in '+esc(MONL[m])+'.</div>';
     $("mRe").innerHTML=re.length?re.map(x=>reRow(x,m)).join(""):'<div class="empty">No restocks due in '+esc(MONL[m])+'.</div>';
     const [s,e]=monthRange(m);
     const un=(D.purchases||[]).map(p=>Object.assign({},p,{_d:pdate(p["Date"])})).filter(p=>p._d&&p._d>=s&&p._d<=e&&/unplanned/i.test(p["Type"]||""));
