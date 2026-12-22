@@ -420,6 +420,11 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
  P.sane('calendar');P.close();
  const Q=await boot({now:'2027-01-12T10:00:00',hash:'#month'});Q.w.location.hash='#today';await new Promise(r=>setTimeout(r,20));await Q.click('#dCal');await Q.click(Q.$('[data-cal="2027-01-20"]'));ok(/(Wednesday|Wed), 20 Jan/.test(Q.txt('#dLbl')),'pick works after switching tabs');Q.close()}
 
+// Empty sheet rows that only hold unticked checkboxes are not reminders
+{const S=makeSheet();for(let i=0;i<478;i++)S.sheet.Reminders.push(['','','','','','','','','','','FALSE','FALSE']);
+ const P=await boot({now:'2027-01-12T10:00:00',sheet:S});await P.click('#remBtn');
+ ok(P.$('[data-redit="R03"]')&&!/Custom/.test(P.txt('#sheet'))&&!/478/.test(P.txt('#sheet')),'blank checkbox rows are ignored');P.close()}
+
 // 26. Reminders: schedules, due list, done, after-done, manager, create/edit/delete, validation
 {const S=makeSheet();const R=id=>S.sheet.Reminders.find(r=>r[0]===id);
  R('R01')[12]='2027-01-08';// beard: every 4 days after done -> due 12 Jan

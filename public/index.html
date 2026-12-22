@@ -460,7 +460,7 @@ const inr=v=>v==null?"":"₹"+Math.round(v).toLocaleString("en-IN");
 const isOn=r=>!/^false$/i.test(String(r["On"]??"").trim());
 const cellText=s=>{s=String(s??"");return /^[=+\-@]/.test(s)?"'"+s:s};
 
-const toRows=vals=>{if(!vals||!vals.length)return[];const h=vals[0].map(x=>String(x).trim());const out=[];vals.slice(1).forEach((r,i)=>{if(!r.some(c=>String(c).trim()!==""))return;const o={_row:i+2};h.forEach((k,j)=>o[k]=r[j]==null?"":String(r[j]).trim());out.push(o)});return out};
+const toRows=vals=>{if(!vals||!vals.length)return[];const h=vals[0].map(x=>String(x).trim());const out=[];vals.slice(1).forEach((r,i)=>{if(!r.some(c=>!/^(false)?$/i.test(String(c==null?"":c).trim())))return;const o={_row:i+2};h.forEach((k,j)=>o[k]=r[j]==null?"":String(r[j]).trim());out.push(o)});return out};
 const planWeek=d=>Math.floor((d-START)/864e5/7)+1;
 const phase=w=>w<=4?"Phase 1 · foundations":w<=8?"Phase 2 · gym, running, food":w<=12?"Phase 3 · money and focus":"Full plan";
 
