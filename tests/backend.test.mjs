@@ -68,6 +68,13 @@ ok((await J(await login.default(req("POST", "/api/login", { body: { credential: 
 ok((await J(await login.default(req("POST", "/api/login", { body: { credential: "garbage" } })))).status === 401, "invalid token rejected");
 ok((await J(await login.default(req("POST", "/api/login", { body: { credential: "good" }, header: false })))).status === 403, "login needs app header");
 ok((await J(await login.default(req("GET", "/api/login")))).status === 405, "login GET refused");
+const form = (fields, { origin = "https://accounts.google.com", cookie } = {}) => new Request("https://app.test/api/login", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", ...(origin ? { origin } : {}), ...(cookie ? { cookie } : {}) }, body: new URLSearchParams(fields).toString() });
+{ const fr = await login.default(form({ credential: "good", g_csrf_token: "t1" }, { cookie: "g_csrf_token=t1" })); const html = await fr.text();
+  ok(fr.status === 200 && /SameSite=Strict/.test(fr.headers.get("set-cookie") || "") && /location\.replace\("\/#today"\)/.test(html), "full-page Google sign-in sets session and returns to app"); }
+ok((await login.default(form({ credential: "good", g_csrf_token: "t1" }, { cookie: "g_csrf_token=other" }))).status === 403, "form sign-in with mismatched CSRF refused");
+ok((await login.default(form({ credential: "good" }, { origin: "https://evil.test" }))).status === 403, "form sign-in from another site refused");
+{ const fr = await login.default(form({ credential: "otheremail" })); ok(fr.status === 403 && /signin=forbidden/.test(await fr.text()) && !fr.headers.get("set-cookie"), "form sign-in with other account refused, no cookie"); }
+{ const fr = await login.default(form({ credential: "garbage" })); ok(fr.status === 401 && /signin=error/.test(await fr.text()), "form sign-in with bad token refused"); }
 
 // --- session ---
 ok((await J(await me(req("GET", "/api/me", { cookie })))).body.email === "ben@example.com", "me returns email with cookie");

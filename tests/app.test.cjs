@@ -524,10 +524,12 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
  ok(/isn.t reachable/.test(Q.txt('#sheet')),'manager says calendar unreachable');Q.sane('cal down');Q.close()}
 
 // 29. PWA: Google sign-in, sign out, push notifications, calendar copies
-{const P=await boot({pwa:true,signedOut:true});
+{let P=await boot({pwa:true,signedOut:true});
  ok(!P.$('#signin').hidden,'signed-out user sees sign-in');ok(P.$('#gsiBtn'),'Google button rendered');ok(P.api.gsiInit&&P.api.gsiInit.client_id==='cid','GSI initialised with client id');
- await P.api.gsiInit.callback({credential:'bad'});await new Promise(r=>setTimeout(r,40));ok(/isn.t allowed/.test(P.txt('#siP')),'other account refused with message');
- await P.api.gsiInit.callback({credential:'good'});await new Promise(r=>setTimeout(r,120));ok(P.$('#signin').hidden&&/Wake up/.test(P.txt('#tSched')),'good sign-in loads the plan');
+ ok(P.api.gsiInit.ux_mode==='redirect'&&P.api.gsiInit.login_uri==='https://x.test/api/login'&&!P.api.gsiInit.callback,'full-page Google sign-in posts back to /api/login');
+ {const F=await boot({pwa:true,signedOut:true,hash:'?signin=forbidden#today'});ok(/isn.t allowed/.test(F.txt('#siP')),'other account refused with message');ok(!/signin=/.test(F.w.location.search),'sign-in note removed from address');F.close()}
+ {const E=await boot({pwa:true,signedOut:true,hash:'?signin=error#today'});ok(/didn.t work/.test(E.txt('#siP')),'failed sign-in shows retry message');E.close()}
+ P.close();P=await boot({pwa:true});ok(P.$('#signin').hidden&&/Wake up/.test(P.txt('#tSched')),'after Google returns with a session, the plan loads');
  // push on
  await P.click('#remBtn');await new Promise(r=>setTimeout(r,40));ok(/Phone notifications/.test(P.txt('#sheet'))&&/Off for this device/.test(P.txt('#sheet')),'settings show notifications off');
  await P.click('#pOn');await new Promise(r=>setTimeout(r,80));

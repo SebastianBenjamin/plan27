@@ -1421,7 +1421,13 @@ function makeApi(){
 }
 const CFG=window.PLAN27_CONFIG||{};
 let ME=null,gsiLoaded=false;
+function signinNote(){
+  const q=new URLSearchParams(location.search).get("signin");if(!q)return null;
+  history.replaceState(null,"",location.pathname+location.hash);
+  return q==="forbidden"?"That Google account isn't allowed to use this app. Use the account you set up.":"Sign-in didn't work. Try again.";
+}
 function showSignIn(msg,isErr){
+  const note=signinNote();if(note){msg=note;isErr=true}
   const el=$("signin");if(!el)return;$("siP").textContent=msg||"Sign in with your Google account to load your plan.";$("siP").classList.toggle("err",!!isErr);
   $("siOffline").hidden=!D.items;el.hidden=false;loadGsi();
 }
@@ -1432,7 +1438,7 @@ function loadGsi(){
 }
 function renderGsi(){
   if(!window.google||!google.accounts||!google.accounts.id)return;
-  google.accounts.id.initialize({client_id:CFG.googleClientId,callback:onCredential,auto_select:true,ux_mode:"popup",itp_support:true});
+  google.accounts.id.initialize({client_id:CFG.googleClientId,ux_mode:"redirect",login_uri:location.origin+"/api/login"});
   $("gbtn").innerHTML="";google.accounts.id.renderButton($("gbtn"),{theme:"outline",size:"large",shape:"pill",text:"signin_with",width:280});
 }
 async function onCredential(resp){
