@@ -174,6 +174,10 @@ async function boot({now='2027-01-08T09:30:00',hash='#today',sheet,mcp='ok',pin=
  ok(/ok/.test(P.txt('#sRem'))||true,'remarks list');
  P.sane('stats');P.close()}
 
+// 8a. Purchase date stored by Sheets as a date number (46378 = 22 Dec 2026) still counts as bought
+{const S=makeSheet();S.sheet.Purchases.push(['46378','P01','Face wash','CeraVe','504','Planned','Zepto','']);const P=await boot({now:'2026-12-22T17:00:00',hash:'#month',sheet:S});
+ await new Promise(r=>setTimeout(r,20));
+ ok(/1 of 13 bought/.test(P.txt('#mBuyH'))&&/Bought/.test(P.txt('#mBuy')),'date number from Sheets is read as a purchase date');P.close()}
 // 8. Month tab: buy list, bought flow, undo, restock schedule, copy list, unplanned
 {const P=await boot({now:'2027-01-05T10:00:00',hash:'#month'});
  ok(/Buy in January · 0 of 13 bought/.test(P.txt('#mBuyH')),'13 Jan buys, none bought');

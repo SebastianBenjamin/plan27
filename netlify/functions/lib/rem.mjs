@@ -2,7 +2,7 @@
 export const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WD = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 const POS = { first: 1, second: 2, third: 3, fourth: 4, last: -1 };
-export const pdate = (s) => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s || "").trim()); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+export const pdate = (s) => { const t = String(s ?? "").trim(); const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t); if (m) return new Date(+m[1], +m[2] - 1, +m[3]); if (/^\d{5}(\.\d+)?$/.test(t)) { const n = Math.floor(+t); if (n > 20000 && n < 80000) { const d = new Date(1899, 11, 30); d.setDate(d.getDate() + n); return d; } } return null; };
 export const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const num = (s) => { const v = parseFloat(String(s ?? "").replace(/[^0-9.\-]/g, "")); return isNaN(v) ? null : v; };
