@@ -708,7 +708,7 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
   P.sane('user test 1');P.close()}
  {// 13. Android Back follows the same rule
   const P=await boot({now:'2027-02-11T18:08:00'});let W=[];P.w.CloseWatcher=class{constructor(){W.push(this)}destroy(){this.dead=1}};const back=()=>{const w=W[W.length-1];w.dead=1;w.onclose()};
-  await P.click('[data-nr]');P.$('#nfR').value='typed';back();ok(P.$('#nf')&&/Tap outside again/.test(P.txt('#sheet .msg'))&&W.length===2,'Back warns once');back();ok(!P.$('#scrim.on'),'Back again closes');await P.click('[data-nr]');back();ok(!P.$('#scrim.on'),'Back closes an untouched form');P.sane('back');P.close()}
+  await P.click('[data-nr]');P.$('#nfR').value='typed';back();ok(P.$('#nf')&&/Go back again/.test(P.txt('#sheet .msg'))&&W.length===2,'Back warns once');back();ok(!P.$('#scrim.on'),'Back again closes');await P.click('[data-nr]');back();ok(!P.$('#scrim.on'),'Back closes an untouched form');P.sane('back');P.close()}
  {// 6, 7. reminders list: undo redraws, ticked habits drop out
   const S=makeSheet();const P=await boot({now:'2027-02-11T18:08:00',sheet:S}),R=id=>S.sheet.Reminders.find(r=>r[0]===id),dn=()=>P.$$('.dueb [data-rdone]').map(b=>b.dataset.rdone),bell=()=>+P.txt('#remN'),day=()=>P.$$('#tDueWrap [data-rdone]').map(b=>b.dataset.rdone);
   await P.click('#remBtn');const id=dn()[0],k=dn().length;await P.click('.dueb [data-rdone="'+id+'"]');await sleep(40);ok(!dn().includes(id),'Done leaves the open list');await P.click('#toastUndo');await sleep(40);ok(dn().includes(id)&&dn().length===k&&!R(id)[12],'Undo brings it back in the open list');

@@ -573,7 +573,7 @@ async function done(){
     if(!ls.set(LK,JSON.stringify({s:salt,h}))){say("This browser can't save a PIN, so the lock is off here.",1);setTimeout(open,1800);return}
     open();return
   }
-  if(Date.now()<until){entry="";dots();say("Too many tries. Wait a moment.",1);return}
+  if(Date.now()<until){entry="";dots();say("Too many tries. Try again in "+Math.ceil((until-Date.now())/1000)+" seconds.",1);return}
   let rec=null;try{rec=JSON.parse(ls.get(LK))}catch{}
   if(rec&&await hash(entry,rec.s)===rec.h){fails=0;entry="";dots();open();return}
   fails++;entry="";dots();
@@ -1200,7 +1200,7 @@ function leaveSheet(tap){
   if(saving())return false;
   if(snap()!==SNAP||(moreEdits&&moreEdits())){
     const n=performance.now();if(askedT&&tap&&n-askedT<450)return false; /* a double tap is not a second answer */
-    if(!askedT){askedT=n;const t="Tap outside again to discard.",m=$("sheet").querySelector(".msg");if(m){msg(t,1);m.scrollIntoView({block:"center"})}else toast(t);return false}
+    if(!askedT){askedT=n;const t=tap?"Tap outside again to discard.":"Go back again to discard.",m=$("sheet").querySelector(".msg");if(m){msg(t,1);m.scrollIntoView({block:"center"})}else toast(t);return false}
   }
   closeSheet();return true;
 }
