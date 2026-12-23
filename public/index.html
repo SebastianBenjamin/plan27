@@ -527,7 +527,7 @@ nav.tabs{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
 .chk input{accent-color:var(--acc)}
 .calg button:hover{background:none}.calg button.sel{background:var(--acc);color:var(--di)}.calg button.sel b{color:var(--di)}.calg i.b,.calk i.b{background:var(--blue)}
 .srow{border:0}.hist .hr{border-color:var(--line)}
-.toast{background:var(--ink);color:var(--bg);border-radius:22px;font-weight:600}.toast button{color:#2f6a08}
+.toast{width:max-content;background:var(--ink);color:var(--bg);border-radius:22px;font-weight:600}.toast button{color:#2f6a08}
 section.view.on{animation:vin .18s ease-out}@keyframes vin{from{opacity:0}}
 details.card summary{padding:14px 16px}details.card[open] summary{border:0}
 a{color:var(--acc)}.links a{min-height:44px}
@@ -774,7 +774,15 @@ function renderStrip(){
     return '<button type="button" data-d="'+iso(d)+'" aria-pressed="'+(+d===+st.day)+'" aria-label="'+esc(DAYL[d.getDay()]+" "+d.getDate()+(p?", "+Math.round(p*100)+"% done":"")+(tags.length?": "+tags.map(x=>x[1]).join(", "):""))+'"><span>'+DAYS[d.getDay()]+'</span><div class="rg"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="16"/>'+(p?'<circle cx="19" cy="19" r="16" stroke-dasharray="'+(p*100.5).toFixed(1)+' 101"/>':"")+'</svg><b>'+d.getDate()+'</b></div><em class="tgs">'+tags.map(x=>'<i class="'+(x[0]==="hourglass"?"f":"")+'" title="'+x[1]+'">'+ic(x[0])+'</i>').join("")+'</em></button>';
   }).join("");
 }
+/* Midnight while open: if the old "today" was showing, move on to the new day. */
+let DAY=today(),DAYM=curMonth();
+function rollDay(){
+  const t=today();if(+t===+DAY)return false;
+  if(+st.day===+DAY)st.day=t;if(st.sref&&+st.sref===+DAY)st.sref=t;if(st.month===DAYM)st.month=curMonth();
+  DAY=t;DAYM=curMonth();return true;
+}
 function renderToday(){
+  if(rollDay())sub();
   if(+st.day!==+today())st.tv="all";
   if(JUST&&JUST.d!==iso(st.day))JUST=null;
   $("tNow").hidden=st.tv!=="now";$("tAll").hidden=st.tv==="now";
@@ -800,7 +808,7 @@ function renderToday(){
   CUR_ITEMS=items;
   const rIx=items.map((it,i)=>[it,i]).filter(x=>x[0].kind==="Routine");
   $("tSched").innerHTML=rIx.length?rIx.map(([it,i],j)=>keep(it,i)?tick(it,i,j===nowIx,nowIx>=0&&j<nowIx):"").join("")||none:'<div class="empty">Nothing in the Routine tab for this day.</div>';
-  const sk=streakAt(+d===+t?t:d);
+  const sk=streakAt(d<t?d:t);
   $("tScore").innerHTML='<div class="sc pn1"><b>'+sc.earned+'<small> / '+sc.possible+'</small></b><span>points, '+sc.done+" of "+sc.total+' done</span></div><div class="sc pn2'+(sc.coreOk?" good":"")+'"><b>'+(sc.coreOk?"Yes":sc.coreDone+"<small> / "+sc.coreN+"</small>")+'</b><span>core done, '+sk+' day'+(sk===1?"":"s")+' streak</span></div>';
   $("tFl").hidden=!items.length;
   $("tFl").innerHTML=[["All","All"],["Todo","To do "+(sc.total-sc.done)],["Core","Core "+sc.coreDone+"/"+sc.coreN]].map(x=>'<button type="button" data-tf="'+x[0]+'" aria-pressed="'+(st.tf===x[0])+'">'+x[1]+'</button>').join("");
@@ -871,13 +879,16 @@ function renderNow(d,sc,q,nowIx,fast,pre){
     h='<div class="stack'+(q.length<2?" last":"")+'"><div class="ncard'+(x.k!==nowKey?" in":"")+'" id="nCard" data-k="'+esc(x.k)+'"><span class="nhint" aria-hidden="true"></span><div class="nwhen">'+esc(whenText(x,nowIx))+(it.core?" · Core":"")+'</div><div class="nttl" style="font-size:min('+fs+'px,'+(fs/3.9).toFixed(1)+'vw)">'+esc(it.label)+'</div><div class="nsub">'+esc([tm,it.sub].filter(Boolean).join(", ")+(tm||it.sub?". ":"")+ptsText(it.points))+'</div>'+artSvg(artOf(it))+'<button type="button" class="ndone" data-nd>Mark done</button><div class="ntwo"><button type="button" data-nr>Remark</button><button type="button" data-ns>Skip</button></div></div></div>';
     if(q.length>1)h+='<div class="nthen">'+q.slice(1,3).map((y,n)=>'<div><b>'+(n?"":"Then: ")+esc(y.it.label)+'</b><span>'+esc(/^\d/.test(y.it.time||"")?y.it.time:y.it.kind==="Routine"?y.it.time||"":"Any time")+'</span></div>').join("")+'</div>';
   }else{
-    const all=sc.done===sc.total,tm=routineFor(addDays(d,1)).rows[0];
-    h='<div class="stack last"><div class="ncard nall'+(nowKey!=="end"?" in":"")+'"><svg class="nart" viewBox="0 0 236 236" aria-hidden="true"><circle cx="118" cy="118" r="98" fill="none" stroke="#9ed563" stroke-width="30"/><circle cx="118" cy="118" r="98" fill="none" stroke="#14210a" stroke-width="30" stroke-linecap="round" transform="rotate(-90 118 118)" stroke-dasharray="'+(sc.total?sc.done/sc.total*616:0).toFixed(0)+' 700"/><path d="M80 120l27 27 50-56" fill="none" stroke="#14210a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="big">'+(all?"All "+sc.total+" done":"That\'s everything")+'</div><div class="nsub" style="margin-bottom:18px">'+(all?ptsText(sc.earned)+(sc.coreOk?" and every core item":""):sc.done+" of "+sc.total+" done, "+ptsText(sc.earned))+'</div><button type="button" class="ndone" data-tv="all">See the whole day</button></div></div>'+(tm?'<div class="nthen"><div><b>Tomorrow: '+esc(tm["What"])+'</b><span>'+esc(tm["Time"])+'</span></div></div>':"");
+    const all=sc.total>0&&sc.done===sc.total,tm=routineFor(addDays(d,1)).rows[0];
+    h='<div class="stack last"><div class="ncard nall'+(nowKey!=="end"?" in":"")+'"><svg class="nart" viewBox="0 0 236 236" aria-hidden="true"><circle cx="118" cy="118" r="98" fill="none" stroke="#9ed563" stroke-width="30"/><circle cx="118" cy="118" r="98" fill="none" stroke="#14210a" stroke-width="30" stroke-linecap="round" transform="rotate(-90 118 118)" stroke-dasharray="'+(sc.total?sc.done/sc.total*616:0).toFixed(0)+' 700"/><path d="M80 120l27 27 50-56" fill="none" stroke="#14210a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="big">'+(all?"All "+sc.total+" done":sc.total?"That\'s everything":"Nothing planned")+'</div><div class="nsub" style="margin-bottom:18px">'+(all?ptsText(sc.earned)+(sc.coreOk?" and every core item":""):sc.total?sc.done+" of "+sc.total+" done, "+ptsText(sc.earned):"There\'s nothing in the sheet for today")+'</div><button type="button" class="ndone" data-tv="all">See the whole day</button></div></div>'+(tm?'<div class="nthen"><div><b>Tomorrow: '+esc(tm["What"])+'</b><span>'+esc(tm["Time"])+'</span></div></div>':"");
   }
   const due=dueN(),pl=$("tPlan").innerHTML?1:0;
   if(due||pl)h+='<button type="button" class="nmore" '+(due?"data-due":'data-tv="all"')+'><span>'+(due?due+(due===1?" thing":" things")+" due"+(pl?", and a budget to plan":""):"This month\'s budget isn\'t planned")+'</span>'+ic("bell")+'</button>';
   if(fast||pre)h+='<div class="note" style="margin:10px 0 0">'+(pre?"Preview of week 1. Your plan starts on 1 January.":"Fasting day. Meals are hidden; drink plenty of water.")+'</div>';
-  if(h!==nowHtml||!el.firstChild){el.innerHTML=h;nowHtml=h.replace(/(ncard[^"]*) in"/,'$1"')}
+  if(h!==nowHtml||!el.firstChild){
+    const a=document.activeElement,f=el.contains(a)?["nd","nr","ns"].find(q=>q in a.dataset):"";
+    el.innerHTML=h;if(f){const b=el.querySelector("[data-"+f+"]")||el.querySelector(".ndone");if(b)b.focus({preventScroll:true})}
+    nowHtml=h.replace(/(ncard[^"]*) in"/,'$1"')}
   nowKey=x?x.k:"end";
 }
 function setTv(v){
@@ -897,21 +908,27 @@ function tapItem(i,btn,now){
     if(r&&r.width&&it.points){const f=document.createElement("span");f.className="fly";f.textContent="+"+it.points;f.style.left=r.left+r.width/2-10+"px";f.style.top=r.top-4+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),900)}
     if(big){const h=$("hRing");h.classList.remove("full");void h.offsetWidth;h.classList.add("full")}
     const n=coreNow?streakAt(d):0,t=allNow?"Everything done":coreNow?"Core done, "+n+"-day streak":now?it.label+" done":"";
-    if(t)toast(t,now?async()=>{BACK.add(k);await setStatus(d,it,"Not done")}:null);
+    if(t)toast(t,now?async()=>{BACK.add(k);return setStatus(d,it,"Not done")}:null);
   }
   justT=setTimeout(()=>{JUST=null;if(st.view==="today"&&!SWIPE)renderToday()},1600);
 }
-const cardIx=()=>{const c=$("nCard");return c?CUR_ITEMS.findIndex(it=>itemKey(st.day,it)===c.dataset.k):-1};
+const ixOf=k=>CUR_ITEMS.findIndex(it=>itemKey(st.day,it)===k);
+const cardIx=()=>{const c=$("nCard");return c?ixOf(c.dataset.k):-1};
 function flyCard(dir,then){
   const c=$("nCard");if(!c||flying)return;
-  const i=cardIx();if(i<0)return;
-  if(calm()){then(i);return}
+  /* Look the item up again when the card lands: a sync may have changed the list. Clearing nowKey redraws even the same card. */
+  const k=c.dataset.k,land=()=>{flying=false;nowKey="";const i=ixOf(k);if(i<0)renderToday();else then(i)};
+  if(calm()){land();return}
   flying=true;c.classList.remove("in","back");c.classList.add(dir>0?"outr":"outl");
-  setTimeout(()=>{flying=false;then(i)},210);
+  setTimeout(land,210);
 }
 const nowDone=()=>flyCard(1,i=>tapItem(i,$("hRing"),true));
 function nowSkip(){flyCard(-1,i=>{const k=itemKey(st.day,CUR_ITEMS[i]),a=SKIP.indexOf(k);if(a>=0)SKIP.splice(a,1);SKIP.push(k);renderToday()})}
+let actB="",actT=-1e9;
 $("tNow").addEventListener("click",e=>{
+  const a=e.target.closest("[data-nd]")?"d":e.target.closest("[data-ns]")?"s":"",n=performance.now();
+  if(a&&a===actB&&n-actT<450)return; /* second half of a double tap: don't act on the next card */
+  if(a){actB=a;actT=n}
   if(e.target.closest("[data-nd]"))nowDone();
   else if(e.target.closest("[data-nr]")){const i=cardIx();if(i>=0)noteForm(i)}
   else if(e.target.closest("[data-ns]"))nowSkip();
@@ -920,7 +937,7 @@ $("tNow").addEventListener("click",e=>{
 $("v-today").addEventListener("pointerdown",e=>{
   if(flying||e.pointerType==="mouse"||!e.isPrimary||e.clientX<20||e.clientX>innerWidth-20)return;
   const card=e.target.closest("#nCard"),row=e.target.closest(".row.tk"),el=card||row||e.target.closest("#strip");if(!el)return;
-  SWIPE={el,card:!!card,row:!!row,x:e.clientX,y:e.clientY,dx:0,on:false};
+  SWIPE={el,k:row&&CUR_ITEMS[+row.dataset.i]?itemKey(st.day,CUR_ITEMS[+row.dataset.i]):"",card:!!card,row:!!row,x:e.clientX,y:e.clientY,dx:0,on:false};
 });
 addEventListener("pointermove",e=>{
   const s=SWIPE;if(!s||!e.isPrimary)return;s.dx=e.clientX-s.x;const dy=e.clientY-s.y;
@@ -942,7 +959,7 @@ function endSwipe(ok){
   }
   if(s.row)s.el.classList.remove("sl","sr1","sr2","arm");
   if(!ok)return;
-  if(s.row){if(Math.abs(s.dx)<80)return;const i=+s.el.dataset.i;if(s.dx>0)tapItem(i,s.el.querySelector(".ck"));else noteForm(i);return}
+  if(s.row){if(Math.abs(s.dx)<80)return;const i=ixOf(s.k);if(i<0)return;if(s.dx>0)tapItem(i,s.el.querySelector(".ck"));else noteForm(i);return}
   if(Math.abs(s.dx)>=50){st.day=addDays(st.day,s.dx<0?7:-7);renderToday()}
 }
 addEventListener("pointerup",()=>endSwipe(true));
@@ -953,6 +970,8 @@ addEventListener("click",e=>{if(swipedAt&&performance.now()-swipedAt<350){swiped
 function renderReview(d){
   if(!isLastSunday(d)){$("tReview").innerHTML="";return}
   const key="plan27:review:"+iso(d);
+  if($("tReview").dataset.k===key&&$("tReview").contains(document.activeElement))return; /* don't redraw under someone typing */
+  $("tReview").dataset.k=key;
   let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")}catch{}
   const qs=[["w","What worked this month?"],["x","What should I drop?"],["a","What should I add or change?"]];
   $("tReview").innerHTML='<h2>Monthly review</h2><div class="card review">'+qs.map(q=>'<label class="q" for="rv-'+q[0]+'">'+esc(q[1])+'</label><textarea id="rv-'+q[0]+'" data-k="'+q[0]+'">'+esc(saved[q[0]]||"")+'</textarea>').join("")+'<div class="d">Notes stay on this phone. Make the real changes in the sheet or the plan doc.</div><div class="links"><a href="'+SHEET_URL+'" target="_blank" rel="noopener">Open the sheet'+ic("ext")+'</a><a href="'+DOC_URL+'" target="_blank" rel="noopener">Open the plan doc'+ic("ext")+'</a></div></div>';
@@ -1064,7 +1083,7 @@ function renderProducts(){
     const run=on.filter(it=>!/service/i.test(it["Category"])).map(it=>({it,n:nextDue(it)})).filter(x=>x.n&&daysTo(x.n)<=7).sort((a,b)=>a.n-b.n);
     if(run.length)html='<h2><span>Running out</span><span>'+run.length+' to restock</span></h2><div class="run3">'+run.map(x=>{const k=daysTo(x.n);return '<div class="rc'+(k<0?" late":"")+'"><b>'+(k<0?(-k)+(k===-1?" day late":" days late"):k===0?"Today":k+(k===1?" day":" days"))+'</b><strong>'+esc(x.it["Item"])+'</strong><small>'+esc(x.it["Product"])+'</small><button type="button" data-log="'+esc(x.it["ID"])+'" data-type="Restock" aria-label="Restocked: '+esc(x.it["Item"])+'">Restocked</button></div>'}).join("")+'</div>'+html;
   }
-  $("pList").innerHTML=html||'<div class="card"><div class="empty">No products match “'+esc(st.pq)+'”.</div></div>';
+  $("pList").innerHTML=html||'<div class="card"><div class="empty">'+(q?'No products match “'+esc(st.pq)+'”.':'No products yet. Tap New to add one.')+'</div></div>';
 }
 
 /* ---------- Habits ---------- */
@@ -1154,18 +1173,19 @@ function sub(){
   const t=today(),w=planWeek(t),v=st.view,h=new Date().getHours();
   $("hTitle").textContent=v==="today"?(+st.day===+t?(h<4?"Good night":h<12?"Morning":h<17?"Afternoon":"Evening")+", Ben":DAYL[st.day.getDay()]):v==="month"?MONL[st.month]:TITLES[v];
   let x;if(w<1)x="Plan starts Fri, 1 Jan 2027 · "+Math.ceil((START-t)/864e5)+" days to go";
-  else if(v==="today"&&D.routine&&D.habits){const n=streakAt(+st.day===+t?t:st.day);x=DAYS[st.day.getDay()]+" "+st.day.getDate()+" "+MON[st.day.getMonth()]+", "+n+"-day streak"}
+  else if(v==="today"&&D.routine&&D.habits){const n=streakAt(st.day<t?st.day:t);x=DAYS[st.day.getDay()]+" "+st.day.getDate()+" "+MON[st.day.getMonth()]+", "+n+"-day streak"}
   else x="Week "+w+" · "+phase(w);
   $("hSub").textContent=x;
 }
-function render(){sub();if(D.rem)remBadge();({today:renderToday,month:renderMonth,products:renderProducts,habits:renderHabits,stats:renderStats})[st.view]()}
+function render(){rollDay();sub();if(D.rem)remBadge();({today:renderToday,month:renderMonth,products:renderProducts,habits:renderHabits,stats:renderStats})[st.view]()}
 
 /* ---------- Sheet dialog ---------- */
 let lastFocus=null,CUR_ITEMS=[];
 function openSheet(html,onOpen){lastFocus=document.activeElement;$("sheet").innerHTML=html;$("scrim").classList.add("on");const f=$("sheet").querySelector("input,select,textarea,button");if(f)f.focus();if(onOpen)onOpen()}
 function closeSheet(){$("scrim").classList.remove("on");$("sheet").innerHTML="";if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch{}}
-$("scrim").addEventListener("click",e=>{if(e.target===$("scrim"))closeSheet()});
-addEventListener("keydown",e=>{if(e.key==="Escape"&&$("scrim").classList.contains("on"))closeSheet()});
+const saving=()=>!!$("sheet").querySelector("[data-close]:disabled,#rfBack:disabled");
+$("scrim").addEventListener("click",e=>{if(e.target===$("scrim")&&!saving())closeSheet()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("scrim").classList.contains("on")&&!saving())closeSheet()});
 addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest("[data-cal]");if(!b)return;const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(!mv)return;e.preventDefault();const d=addDays(pdate(b.dataset.cal),mv);const n=$("sheet").querySelector('[data-cal="'+iso(d)+'"]');if(n)n.focus();else{calSheet(d);const x=$("sheet").querySelector('[data-cal="'+iso(d)+'"]');if(x)x.focus()}});
 const opt=(v,sel)=>'<option'+(v===sel?" selected":"")+'>'+esc(v)+'</option>';
 const PAID=["New items","Grooming restock","Groceries","Buffer","Fun"];
@@ -1186,6 +1206,7 @@ function logForm(id,type){
 function addPurchaseForm(){
   const items=(D.items||[]).filter(i=>i["Item"]!=="Planned piece").slice().sort((a,b)=>(a["Item"]+a["Product"]).localeCompare(b["Item"]+b["Product"]));
   openSheet('<h3 id="shT">Add purchase</h3><p class="sub">Something you bought that wasn\'t in this month\'s plan.</p><form class="fl" id="af"><label>What did you buy?<select id="afSel"><option value="__new">Something new…</option>'+items.map(i=>'<option value="'+esc(i["ID"])+'">'+esc(i["Item"]+" · "+i["Product"])+'</option>').join("")+'</select></label><div id="afNew" class="fl"><div class="two"><label>Item<input id="afI" placeholder="e.g. Hoodie" required></label><label>Category<input id="afC" list="cats" placeholder="e.g. Clothes"></label></div><label>Product or brand<input id="afN"></label></div><div class="two"><label>Date<input type="date" id="afD" value="'+iso(today())+'" required></label><label>Price paid (₹)<input type="number" inputmode="decimal" id="afP" min="0" step="1" placeholder="Optional"></label></div><label>Store<input id="afS"></label><label>Notes<input id="afX" placeholder="Optional"></label><div id="afAdd" class="fl"><label class="chk"><input type="checkbox" id="afK"> Add to my products</label><label>Restock every (months)<input type="number" inputmode="numeric" id="afR" min="1" step="1" placeholder="Leave empty if one-time"></label><label>Link<input id="afL" type="url" placeholder="https://"></label></div><div class="foot"><span class="msg"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri">Save</button></div></form><datalist id="cats">'+[...new Set((D.items||[]).map(i=>i["Category"]).filter(Boolean))].map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>');
+  let added=""; /* product already added by an earlier try whose purchase failed */
   const sync=()=>{const n=$("afSel").value==="__new";$("afNew").hidden=!n;$("afAdd").hidden=!n;$("afI").required=n};
   $("afSel").addEventListener("change",sync);sync();
   $("af").addEventListener("submit",async e=>{e.preventDefault();
@@ -1195,10 +1216,12 @@ function addPurchaseForm(){
     if(sel!=="__new"){const it=itemById(sel);await savePurchase([iso(d),sel,it["Item"],it["Product"],p,"Unplanned",$("afS").value.trim()||it["Store"],$("afX").value.trim()],it["Item"]+" saved");return}
     const item=$("afI").value.trim();if(!item){msg("Say what you bought.",1);return}
     let id="";
-    if($("afK").checked){
+    if($("afK").checked&&added)id=added;
+    else if($("afK").checked){
       id=nextId();
       const ok=await appendProduct({cat:$("afC").value.trim()||"Other",item,prod:$("afN").value.trim(),min:p,max:p,buy:MON[d.getMonth()],paid:"New items",re:$("afR").value,store:$("afS").value.trim(),link:$("afL").value.trim(),notes:"",id});
       if(!ok)return;
+      added=id;
     }
     await savePurchase([iso(d),id,item,$("afN").value.trim(),p,"Unplanned",$("afS").value.trim(),$("afX").value.trim()],item+" saved");
   });
@@ -1234,7 +1257,7 @@ async function savePurchase(row,label){
     const rng=(r&&r.updates&&r.updates.updatedRange)||(r&&r.updatedRange)||"";
     D.purchases=(D.purchases||[]).concat([{_row:0,"Date":row[0],"Item ID":row[1],"Item":row[2],"Product":row[3],"Price (₹)":row[4]===""?"":inr(row[4]),"Type":row[5],"Store":row[6],"Notes":row[7]}]);
     closeSheet();render();
-    toast(label,rng?async()=>{try{await call("batch_clear_values",{spreadsheetId:SHEET,ranges:[rng]});await refreshKey("purchases")}catch(e){toast(errText(e))}}:null);
+    toast(label,rng?async()=>{try{await call("batch_clear_values",{spreadsheetId:SHEET,ranges:[rng]});await refreshKey("purchases")}catch(e){toast(errText(e));return false}}:null);
     refreshKey("purchases");refreshKey("items");
   }catch(e){busy(false);msg(errText(e),1)}
 }
@@ -1291,16 +1314,25 @@ function toast(t,undo){
   clearTimeout(toastT);undoFn=undo||null;$("toastTxt").textContent=t;$("toastUndo").hidden=!undo;$("toast").classList.add("on");
   toastT=setTimeout(()=>{$("toast").classList.remove("on");undoFn=null},undo?8000:3500);
 }
-$("toastUndo").addEventListener("click",async()=>{const f=undoFn;undoFn=null;$("toast").classList.remove("on");if(f){await f();toast("Undone")}});
+$("toastUndo").addEventListener("click",async()=>{const f=undoFn;undoFn=null;$("toast").classList.remove("on");if(f&&await f()!==false)toast("Undone")});
 
 /* ---------- Ticks and remarks ---------- */
 const PEND=new Map(),ROWOF=new Map();
+/* Per item: n writes on the way, base = last row known saved, cur = what to show, at = when the last write finished */
+const WR=new Map();
+const dropKey=(L,k)=>(L||[]).filter(r=>{const d=pdate(r["Date"]);return !d||iso(d)+"|"+r["Kind"]+"|"+r["Item"]!==k});
+/* A log read that started before a tick was saved doesn't have it yet: keep ours. Otherwise the sheet wins, row numbers too. */
+function keepWrites(from){
+  WR.forEach((e,k)=>{if(e.n||e.at>=from)D.log=dropKey(D.log,k).concat(e.cur?[e.cur]:[]);else WR.delete(k)});
+  [...ROWOF.keys()].forEach(k=>{if(!WR.has(k))ROWOF.delete(k)});
+}
 function setStatus(d,it,status,remark,btn){
   const k=iso(d)+"|"+it.kind+"|"+it.item,prev=logOf(d,it);
   if(prev&&prev._row&&prev._row<1e9&&!ROWOF.has(k))ROWOF.set(k,prev._row);
   const rem=remark??(prev?prev["Remark"]:"");
   const row=[iso(d),it.kind,cellText(it.item),status,cellText(rem),status==="Done"?it.points:0];
   const local={_row:ROWOF.get(k)||1e9,"Date":row[0],"Kind":it.kind,"Item":it.item,"Status":status,"Remark":rem,"Points":String(row[5])};
+  let w=WR.get(k);if(!w||!w.n)WR.set(k,w={n:0,base:prev,cur:null,at:0});w.n++;w.cur=local;
   D.log=(D.log||[]).filter(r=>r!==prev).concat([local]);LOGIX=null;
   if(st.view==="today")renderToday();
   const job=async()=>{
@@ -1311,12 +1343,12 @@ function setStatus(d,it,status,remark,btn){
       const m=/![A-Z]+(\d+)/.exec((r&&r.updates&&r.updates.updatedRange)||(r&&r.updatedRange)||"");
       if(m){local._row=+m[1];ROWOF.set(k,+m[1])}
     }
-    LOGIX=null;
+    w.base=local;LOGIX=null;return true;
   };
   const p=(PEND.get(k)||Promise.resolve()).then(job).catch(e=>{
-    D.log=(D.log||[]).filter(r=>r!==local).concat(prev?[prev]:[]);LOGIX=null;
-    if(st.view==="today")renderToday();toast(errText(e));
-  });
+    if(w.cur===local){w.cur=w.base;D.log=dropKey(D.log,k).concat(w.base?[w.base]:[]);LOGIX=null}
+    if(st.view==="today")renderToday();toast(errText(e));return false;
+  }).finally(()=>{w.n--;w.at=performance.now()});
   PEND.set(k,p);
   return p;
 }
@@ -1324,7 +1356,7 @@ function noteForm(i){
   const it=CUR_ITEMS[i],d=st.day;if(!it)return;
   const l=logOf(d,it),cur=l?l["Status"]:"";
   openSheet('<h3 id="shT">'+esc(it.label)+'</h3><p class="sub">'+esc(DAYL[d.getDay()]+", "+d.getDate()+" "+MONL[d.getMonth()]+" · "+it.points+" point"+(it.points===1?"":"s")+(it.core?" · core item":""))+'</p><form class="fl" id="nf"><div class="seg" role="radiogroup" aria-label="Status"><label><input type="radio" name="ns" value="Done" '+(/^done$/i.test(cur)?"checked":"")+'><span>Done</span></label><label><input type="radio" name="ns" value="Not done" '+(/^not done$/i.test(cur)?"checked":"")+'><span>Not done</span></label></div><label>Remark<textarea id="nfR" placeholder="Optional, e.g. ran 3 km, skipped because of rain">'+esc(l?l["Remark"]:"")+'</textarea></label><div class="chips">'+["Felt strong","Too tired","No time","Rain","Travelling"].map(x=>'<button type="button" data-qr="'+x+'">'+x+'</button>').join("")+'</div><div class="foot"><span class="msg"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri">Save</button></div></form>');
-  $("nf").addEventListener("submit",e=>{e.preventDefault();const r=$("sheet").querySelector('input[name=ns]:checked');const status=r?r.value:(cur||"Not done");const rm=$("nfR").value.trim();if(/^done$/i.test(status)||!/^not done$/i.test(status))BACK.add(itemKey(d,it));else BACK.delete(itemKey(d,it));closeSheet();setStatus(d,it,status,rm);toast("Saved")});
+  $("nf").addEventListener("submit",e=>{e.preventDefault();const r=$("sheet").querySelector('input[name=ns]:checked');const status=r?r.value:(cur||"Not done");const rm=$("nfR").value.trim();if(/^done$/i.test(status)||!/^not done$/i.test(status))BACK.add(itemKey(d,it));else BACK.delete(itemKey(d,it));closeSheet();setStatus(d,it,status,rm);toast("Saved as "+(/^done$/i.test(status)?"done":"not done"))});
 }
 
 /* ---------- Budget planner ---------- */
@@ -1400,7 +1432,7 @@ function plannerForm(m){
     $("sheet").querySelectorAll("[data-kdel]").forEach(b=>b.addEventListener("click",()=>{const x=st2.keep[+b.dataset.kdel];x.del=!x.del;draw()}));
     $("sheet").querySelectorAll("[data-adel]").forEach(b=>b.addEventListener("click",()=>{st2.add.splice(+b.dataset.adel,1);draw()}));
     const bk=$("plBack");if(bk)bk.addEventListener("click",()=>{st2.step--;draw()});
-    const nx=$("plNext");if(nx)nx.addEventListener("click",()=>{st2.step=3;draw()});
+    const nx=$("plNext");if(nx)nx.addEventListener("click",()=>{const w=$("plW").value.trim(),v=$("plA").value;if(w||v){if(!w||!(Number(v)>0)){msg("Finish this one-off, or clear it.",1);return}st2.add.push({what:w,amt:Number(v)})}st2.step=3;draw()});
     const sp=$("plSip");if(sp)sp.addEventListener("change",()=>{st2.sip=sp.checked;draw()});
     const ef=$("plEf");if(ef)ef.addEventListener("change",()=>{st2.ef=ef.checked;draw()});
     const su=$("plSur");if(su)su.addEventListener("change",()=>{st2.surplus=su.value;draw()});
@@ -1418,7 +1450,9 @@ function plannerForm(m){
       await call("update_values",{spreadsheetId:SHEET,range:"Budget!"+C+M.salaryRow+":"+C+(M.salaryRow+vals.length-1),values:vals});
       const del=st2.keep.filter(x=>x.del&&x.row).map(x=>"'One-offs'!A"+x.row+":D"+x.row);
       if(del.length)await call("batch_clear_values",{spreadsheetId:SHEET,ranges:del});
-      if(st2.add.length)await call("append_values",{spreadsheetId:SHEET,range:"'One-offs'!A1",values:st2.add.map(x=>[MON[m],cellText(x.what),x.amt,""])});
+      st2.keep=st2.keep.filter(x=>!x.del);
+      let r1=0;if(st2.add.length){const q=await call("append_values",{spreadsheetId:SHEET,range:"'One-offs'!A1",values:st2.add.map(x=>[MON[m],cellText(x.what),x.amt,""])});r1=+(/![A-Z]+(\d+)/.exec((q&&q.updates&&q.updates.updatedRange)||(q&&q.updatedRange)||"")||[])[1]||0}
+      st2.keep.push(...st2.add.map((x,i)=>({row:r1?r1+i:0,what:x.what,amt:x.amt,note:"",del:false})));st2.add=[]; /* so a retry after a later failure doesn't add them twice */
       const p=planOf(m),row=[MON[m],iso(today()),st2.salary,st2.extra,cellText(st2.notes)];
       if(p&&p._row)await call("update_values",{spreadsheetId:SHEET,range:"'Month plans'!A"+p._row+":E"+p._row,values:[row]});
       else await call("append_values",{spreadsheetId:SHEET,range:"'Month plans'!A1",values:[row]});
@@ -1508,7 +1542,7 @@ async function remDone(id,d){
   try{
     const row=await findRow("Reminders","A",id);if(!row)throw{message:"reminder not found; tap Refresh"};
     await call("update_values",{spreadsheetId:SHEET,range:"Reminders!M"+row,values:[[iso(d)]]});
-    toast(r["Title"]+" done",async()=>{try{await call("update_values",{spreadsheetId:SHEET,range:"Reminders!M"+row,values:[[prev||""]]});r["Last done"]=prev;render();if(afterDone(r)||remRep(r)==="once")await calSave(r,"time");refreshKey("rem")}catch(e){toast(errText(e))}});
+    toast(r["Title"]+" done",async()=>{try{await call("update_values",{spreadsheetId:SHEET,range:"Reminders!M"+row,values:[[prev||""]]});r["Last done"]=prev;render();if(afterDone(r)||remRep(r)==="once")await calSave(r,"time");refreshKey("rem")}catch(e){toast(errText(e));return false}});
     if(afterDone(r)||remRep(r)==="once")calSave(r,"time");
     refreshKey("rem");
   }catch(e){r["Last done"]=prev;render();toast(errText(e))}
@@ -1753,7 +1787,7 @@ function valuesOf(result){
   if(p&&p.content&&p.content.values)p=p.content;
   return p&&Array.isArray(p.values)?p.values:[];
 }
-function apply(key,vals){if(key==="log")LOGIX=null;if(key==="budget")D.budget={header:(vals[0]||[]).map(x=>String(x).trim()),rows:vals.slice(1)};else D[key]=toRows(vals)}
+function apply(key,vals,from){if(key==="log")LOGIX=null;if(key==="budget")D.budget={header:(vals[0]||[]).map(x=>String(x).trim()),rows:vals.slice(1)};else D[key]=toRows(vals);if(key==="log")keepWrites(from??Infinity)}
 let latest=0;
 function stamp(ts){latest=Math.max(latest,+ts||Date.now());$("syncTxt").textContent="Synced "+new Date(latest).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}
 function fail(t){$("syncTxt").textContent="Not synced";const m=document.querySelector("main");m.querySelectorAll(".note.err").forEach(n=>n.remove());const n=document.createElement("div");n.className="note err";n.textContent=t;m.prepend(n)}
@@ -1773,7 +1807,8 @@ function makeApi(){
   }
   const pathFor=srv=>srv==="Google Calendar"?"/api/calendar":"/api/sheets";
   async function fetchWatch(w){
-    try{const j=await post(pathFor(w.srv),{tool:w.tool,input:w.input});w.h({type:"data",result:{payload:j}})}
+    const from=performance.now();
+    try{const j=await post(pathFor(w.srv),{tool:w.tool,input:w.input});w.h({type:"data",from,result:{payload:j}})}
     catch(e){w.h({type:"error",error:e})}
   }
   return{
@@ -1827,7 +1862,7 @@ async function connect(){
       if(!ev)return;
       if(ev.type==="data"){
         const vals=valuesOf(ev.result);
-        apply(key,vals);
+        apply(key,vals,ev.from);
         try{localStorage.setItem("plan27:"+key,JSON.stringify({v:vals,t:Date.now()}))}catch{}
         document.querySelectorAll(".note.err").forEach(n=>n.remove());
         stamp(Date.now());
@@ -1849,8 +1884,8 @@ $("reload").addEventListener("click",async()=>{
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 connect();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mcpRef&&Date.now()-latest>5*60e3)mcpRef.invalidate()});
-setInterval(()=>{if(st.view==="today"&&+st.day===+today()&&!SWIPE&&!$("scrim").classList.contains("on"))renderToday()},30000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(rollDay())render();if(mcpRef&&Date.now()-latest>5*60e3)mcpRef.invalidate()});
+setInterval(()=>{if(SWIPE||$("scrim").classList.contains("on"))return;if(rollDay())render();else if(st.view==="today"&&+st.day===+today())renderToday()},30000);
 }
 </script>
 </body>

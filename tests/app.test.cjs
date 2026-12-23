@@ -628,5 +628,54 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
  await Q.click('#remBtn');const n=Q.$$('.dueb [data-rdone]').length;ok(n>0,'reminders show due cards');await Q.click(Q.$('.dueb [data-rdone]'));await sleep(40);ok(Q.$$('.dueb [data-rdone]').length===n-1,'Done clears a due card');
  Q.sane('redesign2');Q.close()}
 
+// Team test round: regressions
+{const drop={code:'upstream_error',message:'down'};
+ // slow writes: hold each write until let go; reads answer at once
+ const gate=api=>{const f=api.callTool.bind(api);let q=[];api.hold=true;api.callTool=async(s,t,i)=>{if(t!=='get_values'&&api.hold){await new Promise(r=>q.push(r))}return f(s,t,i)};return()=>{q.splice(0).forEach(r=>r())}};
+ const P=await boot({now:'2027-02-11T18:08:00'});const L=()=>P.api.sheet.Log,ttl=()=>P.txt('#nCard .nttl');
+ // double tap acts once
+ P.$('[data-nd]').click();P.$('[data-nd]').click();await sleep(30);ok(L().length===2&&ttl()==='Gym','double tap on Mark done logs one item');
+ await sleep(460);const g=ttl();P.$('[data-ns]').click();const g2=ttl();P.$('[data-ns]').click();ok(g2!==g&&ttl()===g2,'double tap on Skip skips one item');
+ // failed undo is not reported as undone
+ await sleep(460);await P.click('[data-nd]');const n=L().length;P.api.failWrites=drop;await P.click('#toastUndo');await sleep(30);
+ ok(L().length===n&&L()[n-1][3]==='Done'&&/Couldn't save/.test(P.txt('#toastTxt')),'failed undo shows the error, not Undone');P.api.failWrites=null;
+ // sync while a tick is still being saved
+ await sleep(460);const letGo=gate(P.api),was=ttl();await P.click('[data-nd]');const next=ttl();await P.click('#reload');await sleep(30);ok(next!==was&&ttl()===next,'sync during a slow save keeps the tick');
+ letGo();await sleep(30);ok(ttl()===next&&L().filter(r=>r[2]===was).length===1,'slow save writes one row');
+ // tick and untick, both fail: nothing is left ticked
+ await sleep(460);P.api.failWrites=drop;const c=ttl(),num=P.txt('#hNum'),len=L().length;await P.click('[data-nd]');await P.click('#toastUndo');letGo();await sleep(20);letGo();await sleep(40);
+ ok(ttl()===c&&P.txt('#hNum')===num&&L().length===len,'tick then undo with no connection leaves no phantom tick');P.api.failWrites=null;P.api.hold=false;
+ // rows moved in the sheet by hand
+ await sleep(460);await P.click('[data-nd]');await sleep(20);const mine=L()[L().length-1].slice();L().splice(1,0,['2027-02-10','Routine','Gym','Done','x','3']);await P.click('#reload');await sleep(30);
+ const other=JSON.stringify(L()[L().length-2]);await P.click('#toastUndo');await sleep(30);ok(L()[L().length-1][2]===mine[2]&&L()[L().length-1][3]==='Not done'&&JSON.stringify(L()[L().length-2])===other,'after rows move in the sheet, undo writes to the right row');
+ // remark says how it was saved
+ await P.click('[data-nr]');await P.submit('#nf');ok(/Saved as not done/.test(P.txt('#toastTxt')),'remark says it was saved as not done');
+ P.sane('team1');P.close()}
+{// skipping the only card left (with motion on) brings it back into view
+ const P=await boot({now:'2027-02-11T23:30:00'});for(let i=0;i<80&&P.$('.nthen');i++){P.$('[data-nr]').click();P.$('#nf').dispatchEvent(new P.w.Event('submit',{cancelable:true}));await sleep(4)}
+ ok(P.$('#nCard')&&!P.$('.nthen'),'one card left');P.w.matchMedia=()=>({matches:false});const t=P.txt('.nttl');await P.click('[data-ns]');ok(/outl/.test(P.$('#nCard').className),'card flies out');await sleep(260);
+ ok(P.txt('.nttl')===t&&!/outl|outr/.test(P.$('#nCard').className),'last card comes back after Skip');P.sane('skip last');P.close()}
+{// midnight while open
+ const P=await boot({now:'2027-02-28T23:59:00'});const RD=P.w.Date,t=new Date('2027-03-01T06:15:00').getTime();
+ P.w.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(t)}static now(){return t}};
+ P.w.document.dispatchEvent(new P.w.Event('visibilitychange'));await sleep(30);
+ ok(/Mon 1 Mar/.test(P.txt('#hSub'))&&!P.$('#tNow').hidden&&/Morning/.test(P.txt('#hTitle')),'after midnight Now moves to the new day');
+ await P.click('[data-nd]');const L=P.api.sheet.Log;ok(L[L.length-1][0]==='2027-03-01','morning tick is logged to the new day');await P.go('#month');ok(P.txt('#hTitle')==='March','Month moves on too');P.close()}
+{// retries after a half-finished save don't add things twice
+ const P=await boot({now:'2027-02-11T18:08:00',hash:'#month'});const S=P.api.sheet,f=P.api.callTool.bind(P.api);let bad=/Month plans/;
+ P.api.callTool=async(s,t,i)=>{if(t!=='get_values'&&bad&&bad.test(i.range||''))throw{code:'upstream_error',message:'down'};return f(s,t,i)};
+ const o=S['One-offs'].length;await P.click('#planMonth');await P.submit('#pl1');P.$('#plW').value='Trip home';await P.click('#plNext');ok(!!P.$('#plNext')&&/Finish this one-off/.test(P.txt('#sheet .msg')),'half-typed one-off is not dropped silently');
+ P.$('#plA').value='4000';await P.click('#plNext');ok(/4,000/.test(P.txt('#sheet .kpis')),'typed one-off counts without tapping Add');
+ await P.click('#plSave');await sleep(30);bad=null;await P.click('#plSave');await sleep(40);ok(S['One-offs'].length===o+1,'saving the plan again adds the one-off once');
+ bad=/^Purchases!/;const it=S.Items.length;await P.click('#addBuy');P.$('#afI').value='Hoodie';P.$('#afK').checked=true;await P.submit('#af');await P.submit('#af');bad=null;await P.submit('#af');await sleep(30);
+ ok(S.Items.length===it+1&&S.Purchases[S.Purchases.length-1][2]==='Hoodie'&&S.Purchases[S.Purchases.length-1][1]===S.Items[it][13],'retrying a purchase adds the product once');
+ // a sheet that is saving can't be dismissed, so its error is seen
+ let go;P.api.callTool=async(s,t,i)=>{if(t==='get_values')return f(s,t,i);await new Promise(r=>go=r);throw{code:'upstream_error',message:'down'}};
+ await P.click('#addBuy');P.$('#afI').value='Cap';await P.submit('#af');await P.click('#scrim');P.w.dispatchEvent(new P.w.KeyboardEvent('keydown',{key:'Escape'}));ok(!!P.$('#af'),'form stays open while saving');go();await sleep(30);ok(/Couldn't save/.test(P.txt('#sheet .msg')),'save error is shown');await P.click('#scrim');ok(!P.$('#af'),'can be dismissed after');
+ P.sane('retries');P.close()}
+{// monthly review keeps the cursor; empty sheet reads sensibly; future days keep the current streak
+ const P=await boot({now:'2027-01-31T20:00:00'});await P.click('#tSeg [data-tv=all]');const ta=P.$('#tReview textarea');ta.focus();await P.click('#reload');await sleep(30);ok(P.w.document.activeElement===ta&&ta.isConnected,'sync does not steal focus from the monthly review');P.close();
+ const e={};Object.keys(FX).forEach(k=>e[k]=[]);const Q=await boot({now:'2027-02-11T18:08:00',sheet:makeSheet(e)});ok(/Nothing planned/.test(Q.txt('#tNow'))&&!/All 0/.test(Q.txt('#tNow')),'empty sheet does not say all done');await Q.go('#products');ok(/No products yet/.test(Q.txt('#pList')),'empty product list');Q.sane('empty');Q.close()}
+
 console.log(log.join('\n'));console.log(`\n${passes} passed, ${fails} failed`);process.exit(fails?1:0);
 })().catch(e=>{console.log(log.join('\n'));console.log('CRASH',e.stack);process.exit(2)});
