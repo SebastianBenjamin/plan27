@@ -353,7 +353,7 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
  P2.$('#rv-w').value='gym streak';P2.$('#rv-w').dispatchEvent(new P2.w.Event('input'));ok(/gym streak/.test(P2.w.localStorage.getItem('plan27:review:2027-01-31')||''),'review notes saved locally');P2.sane('review');P2.close();
  const P3=await boot({now:'2027-01-07T08:00:00'});ok(/Salary-day order|Tithe and offerings/.test(P3.txt('#tOnly')),'7th shows salary-day habits');P3.close();
  const P4=await boot({now:'2027-12-31T23:59:00',hash:'#month'});ok(P4.$('[data-m="11"][aria-pressed=true]'),'Dec selected at year end');P4.sane('yearend');P4.close();
- const P5=await boot({now:'2028-02-29T09:00:00'});ok(/Week \d+/.test(P5.txt('#hSub')),'2028 leap day renders');P5.sane('2028');P5.close();
+ const P5=await boot({now:'2028-02-29T09:00:00'});ok(/29 Feb/.test(P5.txt('#hSub'))&&/Week \d+/.test(P5.txt('#dLbl')),'2028 leap day renders');P5.sane('2028');P5.close();
  const P6=await boot({now:'2027-03-28T09:00:00'});ok(/Monthly review/.test(P6.txt('#tReview')),'March last Sunday review');P6.close();
  const P7=await boot({now:'2027-04-04T09:00:00'});ok(/Replace toothbrush/.test(P7.txt('#tOnly')),'first Sunday of quarter task');P7.close()}
 
@@ -593,6 +593,40 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
   for(const r of rows){const a=core.remDue(r,d),b=app.remDue(r,dw);checked++;
    if(!!a!==!!b||(a&&(a.state!==b.state||+a.date!==+b.date)))mism++;}}
  ok(mism===0,'server and app agree on '+checked+' reminder-days (mismatches '+mism+')');P.close()}
+
+// Redesign: Now card, whole day, swipes, filters, products, week tile, tappable stats
+{const P=await boot({now:'2027-02-11T18:08:00'});
+ const ptr=(type,x,el)=>{const e=new P.w.MouseEvent(type,{bubbles:true,clientX:x,clientY:100});Object.defineProperty(e,'pointerType',{value:'touch'});Object.defineProperty(e,'isPrimary',{value:true});el.dispatchEvent(e)};
+ const L=()=>P.api.sheet.Log,ttl=()=>P.txt('#nCard .nttl');
+ ok(P.txt('#hTitle')==='Evening, Ben'&&/Thu 11 Feb/.test(P.txt('#hSub')),'greeting and date');
+ ok(!P.$('#tNow').hidden&&P.$('#tAll').hidden,'opens on Now');
+ ok(ttl()==='Pre-gym snack'&&/Now/.test(P.txt('.nwhen')),'current item is on the card');
+ await P.click('[data-nd]');ok(L().length===2&&L()[1][2]==='Pre-gym snack'&&L()[1][3]==='Done','Mark done saves once');
+ ok(ttl()==='Gym'&&/In 22 minutes/.test(P.txt('.nwhen')),'next card is Gym with a countdown');ok(P.txt('#hNum')==='1','ring counts it');
+ await P.click('#toastUndo');await sleep(40);ok(L().length===2&&L()[1][3]==='Not done'&&ttl()==='Pre-gym snack','undo brings the card back');
+ await P.click('[data-ns]');ok(ttl()==='Gym'&&L().length===2,'skip moves on without writing');
+ let c=P.$('#nCard');ptr('pointerdown',300,c);ptr('pointermove',340,c);ptr('pointerup',340,c);ok(ttl()==='Gym'&&L().length===2,'short swipe does nothing');await sleep(360);
+ c=P.$('#nCard');ptr('pointerdown',300,c);ptr('pointermove',250,c);ptr('pointermove',180,c);ptr('pointerup',180,c);ok(!!P.$('#nf'),'swipe left opens remark');await sleep(360);
+ await P.click(P.$('[data-qr="Too tired"]'));ok(P.$('#nfR').value==='Too tired','quick remark fills in');P.$('input[name=ns][value="Not done"]').checked=true;await P.submit('#nf');
+ ok(ttl()!=='Gym'&&L()[2][3]==='Not done'&&L()[2][4]==='Too tired','not done with a remark leaves the queue');
+ const was=ttl();c=P.$('#nCard');ptr('pointerdown',300,c);ptr('pointermove',350,c);ptr('pointermove',420,c);ptr('pointerup',420,c);await sleep(40);ok(L().length===4&&L()[3][3]==='Done'&&ttl()!==was,'swipe right marks done');await sleep(360);
+ await P.click('#tSeg [data-tv=all]');ok(P.$('#tNow').hidden&&!P.$('#tAll').hidden,'Whole day opens');ok(P.$$('.row.nx').length<=1,'one highlighted row');
+ const total=P.$$('#tAll .row.tk').length;await sleep(1700);await P.click('[data-tf=Todo]');ok(P.$$('#tAll .row.tk').length===total-1&&!P.$('#tAll .row.ok'),'To do hides done items');
+ await P.click('[data-tf=Core]');ok(P.$$('#tAll .row.tk').every(r=>/Core/.test(r.textContent)),'Core shows only core');await P.click('[data-tf=All]');
+ const r=P.$('#tAll .row.tk:not(.ok)');ptr('pointerdown',200,r);ptr('pointermove',240,r);ptr('pointermove',300,r);ok(r.dataset.sl==='Done','row swipe offers Done');ptr('pointerup',300,r);await sleep(40);ok(L().filter(x=>x[3]==='Done').length===2,'row swipe saves');await sleep(360);
+ await P.click('#dNext');ok(P.txt('#hTitle')==='Friday','other day shows its name');await P.click('#tSeg [data-tv=now]');ok(P.txt('#hTitle')==='Evening, Ben'&&!P.$('#tNow').hidden,'Now returns to today');
+ await P.go('#habits');await P.click(P.$('[data-a="Fitness"]'));ok(P.$$('#hHero .wk button').length===7&&/Fitness this week/.test(P.txt('#hHero')),'week tile for an area');
+ await P.go('#stats');await P.click(P.$('#sBars [data-go="2027-02-11"]'));await sleep(30);ok(P.$('#v-today').classList.contains('on')&&!P.$('#tAll').hidden,'tapping a bar opens that day');
+ await P.go('#month');ok(P.$('#mSplit').hidden,'salary amounts hidden');await P.click('#mAmt');ok(!P.$('#mSplit').hidden,'salary amounts on tap');
+ P.sane('redesign');P.close();
+ const S=makeSheet();S.sheet.Purchases.push(['2027-01-13','P07','Deodorant','Old Spice','425','Planned','Amazon',''],['2027-01-05','P01','Face wash','CeraVe','503','Planned','Nykaa','']);
+ const Q=await boot({now:'2027-02-11T18:08:00',sheet:S,hash:'#products'});
+ ok(Q.$$('.run3 .rc').length===1&&/2 days/.test(Q.txt('.run3')),'only products due within a week are in Running out');
+ await Q.click(Q.$('[data-pt="P01"]'));await Q.click(Q.$('[data-pt="P02"]'));ok(Q.$$('#pList .prow.op').length===1&&!Q.$$('#pList .pd').some((x,i)=>!x.hidden&&!x.closest('.prow').classList.contains('op')),'one product open at a time');
+ ok(/Not bought yet|Buy in/.test(Q.$('[data-pt="P02"]').textContent),'unbought product says so');
+ await Q.click(Q.$('.run3 [data-log]'));await Q.submit('#lf');ok(S.sheet.Purchases.length===4&&S.sheet.Purchases[3][5]==='Restock'&&!Q.$('.run3'),'Restocked logs it and clears the card');
+ await Q.click('#remBtn');const n=Q.$$('.dueb [data-rdone]').length;ok(n>0,'reminders show due cards');await Q.click(Q.$('.dueb [data-rdone]'));await sleep(40);ok(Q.$$('.dueb [data-rdone]').length===n-1,'Done clears a due card');
+ Q.sane('redesign2');Q.close()}
 
 console.log(log.join('\n'));console.log(`\n${passes} passed, ${fails} failed`);process.exit(fails?1:0);
 })().catch(e=>{console.log(log.join('\n'));console.log('CRASH',e.stack);process.exit(2)});
