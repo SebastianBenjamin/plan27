@@ -1182,8 +1182,11 @@ function render(){rollDay();sub();if(D.rem)remBadge();({today:renderToday,month:
 
 /* ---------- Sheet dialog ---------- */
 let lastFocus=null,CUR_ITEMS=[];
-function openSheet(html,onOpen){lastFocus=document.activeElement;$("sheet").innerHTML=html;$("scrim").classList.add("on");const f=$("sheet").querySelector("input,select,textarea,button");if(f)f.focus();if(onOpen)onOpen()}
-function closeSheet(){$("scrim").classList.remove("on");$("sheet").innerHTML="";if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch{}}
+/* Android Back closes an open sheet instead of leaving the tab */
+let backW=null;
+function watchBack(){if(backW||typeof CloseWatcher==="undefined")return;try{backW=new CloseWatcher();backW.onclose=()=>{backW=null;if($("scrim").classList.contains("on"))closeSheet()}}catch{backW=null}}
+function openSheet(html,onOpen){lastFocus=document.activeElement;$("sheet").innerHTML=html;$("scrim").classList.add("on");watchBack();const f=$("sheet").querySelector("input,select,textarea,button");if(f)f.focus();if(onOpen)onOpen()}
+function closeSheet(){if(backW){const w=backW;backW=null;w.onclose=null;w.destroy()}$("scrim").classList.remove("on");$("sheet").innerHTML="";if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch{}}
 const saving=()=>!!$("sheet").querySelector("[data-close]:disabled,#rfBack:disabled");
 $("scrim").addEventListener("click",e=>{if(e.target===$("scrim")&&!saving())closeSheet()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("scrim").classList.contains("on")&&!saving())closeSheet()});
