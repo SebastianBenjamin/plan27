@@ -179,7 +179,7 @@ details.card[open] summary{border-bottom:1px solid var(--line)}
 <main class="wrap">
 
 <section class="view" id="v-today">
-  <div class="seg2" id="tSeg" role="group" aria-label="View"><button type="button" data-tv="now">Now</button><button type="button" data-tv="all">Whole day</button></div>
+  <div class="qrow"><div class="seg2" id="tSeg" role="group" aria-label="View"><button type="button" data-tv="now">Now</button><button type="button" data-tv="all">Whole day</button></div><button type="button" id="qAdd" class="qadd" aria-label="Add a task" data-ic="plus"></button></div>
   <div id="tNow"></div>
   <div id="tAll">
   <div class="daybar">
@@ -196,6 +196,7 @@ details.card[open] summary{border-bottom:1px solid var(--line)}
   <button type="button" class="nmore" id="tDueJump" data-due hidden style="margin:0 0 10px"></button>
   <div class="score" id="tScore"></div>
   <div class="seg2" id="tFl" role="group" aria-label="Show" style="margin-top:10px" hidden></div>
+  <div id="tTaskW" hidden><h2>Tasks</h2><div class="card" id="tTasks"></div></div>
   <h2><span>Schedule</span><button type="button" class="btn sm" id="editRoutine" data-ic="pen" data-t="Rows on/off"></button></h2>
   <div class="card" id="tSched"><div class="empty">Loading…</div></div>
   <h2>Also today</h2>
@@ -460,7 +461,8 @@ h2 .btn{font-weight:600}
 .score{grid-template-columns:1fr 1fr!important;gap:10px;margin-bottom:0}
 .sc{border:0;border-radius:24px;padding:12px 16px}.sc b{font-size:28px;font-weight:700}.sc b small{font-size:15px;font-weight:600;color:inherit}.sc span{font-size:14px;color:#c3cdc9;display:block}.sc.pn1 b{color:var(--blue)}.sc.pn2 b,.sc.pn2.good b{color:var(--hot)}
 .pbar{display:none}
-#tSched,#tOnly,#tDaily{padding:6px}#tDueWrap{scroll-margin-top:8px}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px;margin-bottom:14px}.qrow .seg2{margin:0}.qadd{width:52px;height:52px;border:0;border-radius:26px;background:var(--acc);color:var(--di);display:grid;place-items:center;cursor:pointer;padding:0}.qadd .ic{width:24px;height:24px}.qadd:active{transform:scale(.94)}.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tSched,#tOnly,#tDaily,#tTasks{padding:6px}#tDueWrap{scroll-margin-top:8px}
 .row{border:0;border-radius:18px;padding:3px 0 3px 10px!important;grid-template-columns:52px minmax(0,1fr)!important}.row.nt{grid-template-columns:minmax(0,1fr)!important}
 .t{font-weight:400;font-size:14px;color:var(--mut)}.t.soft{font-size:12px;padding:0;line-height:1.2}
 .row .bx,.row .pt{display:none}.tb{grid-template-columns:minmax(0,1fr) 48px;gap:6px}.tx{min-height:46px}.tx .d{font-size:13px;line-height:1.35}
@@ -681,7 +683,18 @@ function logIndex(){
   (D.log||[]).forEach(r=>{const d=pdate(r["Date"]);if(!d)return;const k=iso(d)+"|"+r["Kind"]+"|"+r["Item"];const prev=LOGIX.get(k);if(!prev||(r._row||1e9)>=(prev._row||1e9))LOGIX.set(k,r)});
   return LOGIX;
 }
-const logOf=(d,it)=>logIndex().get(iso(d)+"|"+it.kind+"|"+it.item);
+const logOf=(d,it)=>it.kind==="Task"?(pdate(it.r["Last done"])?{"Status":"Done"}:undefined):logIndex().get(iso(d)+"|"+it.kind+"|"+it.item);
+/* One-off tasks live in the Reminders tab (Type "Task", Repeat "Once"), so they get a phone reminder too. An unfinished one carries over to today. */
+const isTask=r=>/^task$/i.test(r["Type"]||"");
+function tasksFor(d){
+  const t=today();
+  return (D.rem||[]).filter(r=>isTask(r)&&isOn(r)&&r["ID"]).map(r=>{
+    const s=pdate(r["Starts"]),l=pdate(r["Last done"]);if(!s)return null;
+    const late=!l&&s<t&&+d===+t;if(l?+l!==+d:!(late||(+s===+d&&d>=t)))return null;
+    const tm=/^(\d{1,2}):(\d{2})/.exec(r["Time"]||"");
+    return {kind:"Task",item:r["ID"],label:r["Title"],sub:[late?"From "+fdate(s):"",r["Notes"]].filter(Boolean).join(" · "),time:late||!tm?"":tm[1].padStart(2,"0")+":"+tm[2],points:0,core:false,area:"Task",late,r};
+  }).filter(Boolean).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+}
 const isDone=(d,it)=>{const l=logOf(d,it);return !!l&&/^done$/i.test(l["Status"]||"")};
 function dayScore(d){
   const items=dayItems(d);let possible=0,earned=0,done=0;
@@ -806,17 +819,19 @@ function renderToday(){
   renderDue(d);
   let nowIx=-1;
   if(+d===+t){const n=new Date(),mins=n.getHours()*60+n.getMinutes();rows.forEach((r,i)=>{const m=/^(\d{1,2}):(\d{2})$/.exec(r["Time"]);if(m&&(+m[1]*60+ +m[2])<=mins)nowIx=i})}
-  const sc=dayScore(d),items=sc.items,q=queueOf(d,items,nowIx),nx=+d===+t&&q[0]?q[0].i:-1;
+  const sc=dayScore(d),tasks=tasksFor(d),items=sc.items.concat(tasks),q=queueOf(d,items,nowIx),nx=+d===+t&&q[0]?q[0].i:-1;
   const keep=(it,i)=>st.tf==="All"||(JUST&&JUST.i===i)||(st.tf==="Core"?it.core:!isDone(d,it));
   const none='<div class="empty">'+(st.tf==="Core"?"No core items here.":"Nothing left here.")+'</div>';
-  const tick=(it,i,now,past)=>{const l=logOf(d,it),done=l&&/^done$/i.test(l["Status"]||""),miss=l&&/^not done$/i.test(l["Status"]||"");return '<div data-i="'+i+'" class="row tk'+(i===nx?" nx":"")+(now?" now":past?" past":"")+(done?" ok":"")+(it.time?"":" nt")+'">'+(it.time?'<div class="t'+(/^\d{1,2}:\d{2}$/.test(it.time)?"":" soft")+'">'+esc(it.time)+'</div>':"")+'<div class="tb"><span class="bx">'+ic(iconFor(it.label+" "+it.item,it.area))+'</span><button type="button" class="tx" data-note="'+i+'"><span class="w">'+esc(it.label)+(now?'<span class="tag">Now</span>':"")+(it.core?'<span class="tag">Core</span>':"")+'</span>'+(it.sub?'<span class="d">'+esc(it.sub)+'</span>':"")+(l&&l["Remark"]?'<span class="rm">'+esc(l["Remark"])+'</span>':"")+(miss?'<span class="d nd">Not done</span>':"")+'</button><button type="button" class="ck'+(done?" on":"")+(done&&JUST&&JUST.i===i?" pop":"")+'" data-tick="'+i+'" aria-pressed="'+(!!done)+'" aria-label="'+(done?"Mark not done: ":"Mark done: ")+esc(it.label)+'"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button><span class="pt" title="points">'+it.points+'</span></div></div>'};
+  const tick=(it,i,now,past)=>{const l=logOf(d,it),done=l&&/^done$/i.test(l["Status"]||""),miss=l&&/^not done$/i.test(l["Status"]||"");return '<div data-i="'+i+'"'+(it.kind==="Task"?' data-l="Edit"':"")+' class="row tk'+(i===nx?" nx":"")+(now?" now":past?" past":"")+(done?" ok":"")+(it.time?"":" nt")+'">'+(it.time?'<div class="t'+(/^\d{1,2}:\d{2}$/.test(it.time)?"":" soft")+'">'+esc(it.time)+'</div>':"")+'<div class="tb"><span class="bx">'+ic(iconFor(it.label+" "+it.item,it.area))+'</span><button type="button" class="tx" data-note="'+i+'"><span class="w">'+esc(it.label)+(now?'<span class="tag">Now</span>':"")+(it.core?'<span class="tag">Core</span>':"")+'</span>'+(it.sub?'<span class="d">'+esc(it.sub)+'</span>':"")+(l&&l["Remark"]?'<span class="rm">'+esc(l["Remark"])+'</span>':"")+(miss?'<span class="d nd">Not done</span>':"")+'</button><button type="button" class="ck'+(done?" on":"")+(done&&JUST&&JUST.i===i?" pop":"")+'" data-tick="'+i+'" aria-pressed="'+(!!done)+'" aria-label="'+(done?"Mark not done: ":"Mark done: ")+esc(it.label)+'"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button><span class="pt" title="points">'+it.points+'</span></div></div>'};
   CUR_ITEMS=items;
   const rIx=items.map((it,i)=>[it,i]).filter(x=>x[0].kind==="Routine");
   $("tSched").innerHTML=rIx.length?rIx.map(([it,i],j)=>keep(it,i)?tick(it,i,j===nowIx,nowIx>=0&&j<nowIx):"").join("")||none:'<div class="empty">Nothing in the Routine tab for this day.</div>';
   const sk=streakAt(d<t?d:t);
   $("tScore").innerHTML='<div class="sc pn1"><b>'+sc.earned+'<small> / '+sc.possible+'</small></b><span>points, '+sc.done+" of "+sc.total+' done</span></div><div class="sc pn2'+(sc.coreOk?" good":"")+'"><b>'+(sc.coreOk?"Yes":sc.coreDone+"<small> / "+sc.coreN+"</small>")+'</b><span>core done, '+sk+' day'+(sk===1?"":"s")+' streak</span></div>';
+  const tIx=items.map((it,i)=>[it,i]).filter(x=>x[0].kind==="Task"),tH=tIx.map(([it,i])=>keep(it,i)?tick(it,i):"").join("");
+  $("tTaskW").hidden=!tH;$("tTasks").innerHTML=tH;
   $("tFl").hidden=!items.length;
-  $("tFl").innerHTML=[["All","All"],["Todo","To do "+(sc.total-sc.done)],["Core","Core "+sc.coreDone+"/"+sc.coreN]].map(x=>'<button type="button" data-tf="'+x[0]+'" aria-pressed="'+(st.tf===x[0])+'">'+x[1]+'</button>').join("");
+  $("tFl").innerHTML=[["All","All"],["Todo","To do "+(sc.total-sc.done+tasks.filter(it=>!isDone(d,it)).length)],["Core","Core "+sc.coreDone+"/"+sc.coreN]].map(x=>'<button type="button" data-tf="'+x[0]+'" aria-pressed="'+(st.tf===x[0])+'">'+x[1]+'</button>').join("");
   $("hNum").textContent=sc.done;$("hArc").style.display=sc.done?"":"none";$("hArc").setAttribute("stroke-dasharray",(sc.total&&sc.done?sc.done/sc.total*138.3:0).toFixed(1)+" 200");
   $("hRing").setAttribute("aria-label",sc.done+" of "+sc.total+" done. Show the whole day");
   sub();
@@ -840,14 +855,23 @@ const calm=()=>{try{return matchMedia("(prefers-reduced-motion:reduce)").matches
 function queueOf(d,items,nowIx){
   let j=-1;
   const left=items.map((it,i)=>({it,i,k:itemKey(d,it),j:it.kind==="Routine"?++j:-1})).filter(x=>{const l=logOf(d,x.it),s=l?l["Status"]||"":"";return !/^done$/i.test(s)&&(!/^not done$/i.test(s)||BACK.has(x.k))});
-  const on=Math.max(0,nowIx),rank=x=>SKIP.includes(x.k)?10+SKIP.indexOf(x.k):x.j>=on?0:x.j>=0?1:2;
-  return left.map((x,n)=>({x,n,r:rank(x)})).sort((a,b)=>a.r-b.r||a.n-b.n).map(z=>z.x);
+  const on=Math.max(0,nowIx),rows=items.filter(x=>x.kind==="Routine"),mn=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m?+m[1]*60+ +m[2]:null},n0=new Date(),now=n0.getHours()*60+n0.getMinutes();
+  const f=left.find(x=>x.j>=on),fm=f?mn(f.it.time):null,free=now>=540&&now<1260;
+  const place=x=>{
+    if(SKIP.includes(x.k))return[10+SKIP.indexOf(x.k),0];
+    if(x.it.kind!=="Task")return x.j>=on?[0,x.j]:x.j>=0?[1,0]:[2,0];
+    const t=mn(x.it.time);
+    if(t!=null)return t<=now?[-1,t]:[0,rows.filter(r=>{const v=mn(r.time);return v!=null&&v<=t}).length-.5];
+    if(!free)return[.5,0];
+    return[0,f?(fm!=null&&fm-now<=30?f.j+.4:f.j-.4):0];
+  };
+  return left.map((x,n)=>({x,n,r:place(x)})).sort((a,b)=>a.r[0]-b.r[0]||a.r[1]-b.r[1]||a.n-b.n).map(z=>z.x);
 }
 function whenText(x,nowIx){
-  const m=/^(\d{1,2}):(\d{2})$/.exec(x.it.time||"");if(x.it.kind!=="Routine")return "Any time today";if(!m)return x.it.time||"Today";
+  const m=/^(\d{1,2}):(\d{2})$/.exec(x.it.time||"");if(x.it.kind==="Task"&&!m)return x.it.late?"Still to do":"Any time today";if(x.it.kind!=="Routine"&&x.it.kind!=="Task")return "Any time today";if(!m)return x.it.time||"Today";
   const n=new Date(),k=+m[1]*60+ +m[2]-n.getHours()*60-n.getMinutes();
   if(k>0)return k<60?"In "+k+(k===1?" minute":" minutes"):"In "+Math.floor(k/60)+" h"+(k%60?" "+k%60+" min":"");
-  return x.j===nowIx?"Now":"From earlier today";
+  return x.it.kind==="Task"?(k===0?"Now":"Since "+x.it.time):x.j===nowIx?"Now":"From earlier today";
 }
 /* Flat drawings, one per kind of item */
 const ART={
@@ -881,7 +905,7 @@ function renderNow(d,sc,q,nowIx,fast,pre){
   const el=$("tNow"),x=q[0];let h="";
   if(x){
     const it=x.it,L=it.label.length,fs=L<=5?72:L<=10?48:L<=20?36:29,tm=/^\d/.test(it.time||"")?it.time:"";
-    h='<div class="stack'+(q.length<2?" last":"")+'"><div class="ncard'+(x.k!==nowKey?" in":"")+'" id="nCard" data-k="'+esc(x.k)+'"><span class="nhint" aria-hidden="true"></span><div class="nwhen">'+esc(whenText(x,nowIx))+(it.core?" · Core":"")+'</div><div class="nttl" style="font-size:min('+fs+'px,'+(fs/3.9).toFixed(1)+'vw)">'+esc(it.label)+'</div><div class="nsub">'+esc([tm,it.sub].filter(Boolean).join(", ")+(tm||it.sub?". ":"")+ptsText(it.points))+'</div>'+artSvg(artOf(it))+'<button type="button" class="ndone" data-nd>Mark done</button><div class="ntwo"><button type="button" data-nr>Remark</button><button type="button" data-ns>Skip</button></div></div></div>';
+    h='<div class="stack'+(q.length<2?" last":"")+'"><div class="ncard'+(x.k!==nowKey?" in":"")+'" id="nCard"'+(it.kind==="Task"?' data-l="Edit"':"")+' data-k="'+esc(x.k)+'"><span class="nhint" aria-hidden="true"></span><div class="nwhen">'+esc(whenText(x,nowIx))+(it.core?" · Core":"")+'</div><div class="nttl" style="font-size:min('+fs+'px,'+(fs/3.9).toFixed(1)+'vw)">'+esc(it.label)+'</div><div class="nsub">'+esc([tm,it.sub].filter(Boolean).join(", ")+(it.kind==="Task"?"":(tm||it.sub?". ":"")+ptsText(it.points)))+'</div>'+artSvg(artOf(it))+'<button type="button" class="ndone" data-nd>Mark done</button><div class="ntwo"><button type="button" data-nr>'+(it.kind==="Task"?"Edit":"Remark")+'</button><button type="button" data-ns>Skip</button></div></div></div>';
     if(q.length>1)h+='<div class="nthen">'+q.slice(1,3).map((y,n)=>'<div><b>'+(n?"":"Then: ")+esc(y.it.label)+'</b><span>'+esc(/^\d/.test(y.it.time||"")?y.it.time:y.it.kind==="Routine"?y.it.time||"":"Any time")+'</span></div>').join("")+'</div>';
   }else{
     const all=sc.total>0&&sc.done===sc.total,tm=routineFor(addDays(d,1)).rows[0];
@@ -905,6 +929,11 @@ const ONDAY="You can tick this on the day.",tooSoon=d=>d>today()&&d>=START; /* d
 function tapItem(i,btn,now){
   const it=CUR_ITEMS[i],d=st.day;if(!it)return;
   if(tooSoon(d)&&!isDone(d,it)){toast(ONDAY);return}
+  if(it.kind==="Task"){
+    const w=isDone(d,it);clearTimeout(justT);JUST={i,d:iso(d)};
+    if(w)taskOpen(it.r);else{try{if(navigator.vibrate)navigator.vibrate(12)}catch{}remDone(it.item,today())}
+    justT=setTimeout(()=>{JUST=null;if(st.view==="today"&&!SWIPE)renderToday()},1600);return;
+  }
   const was=isDone(d,it),b=dayScore(d),r=btn&&btn.getBoundingClientRect(),k=itemKey(d,it);
   const coreNow=!was&&it.core&&!b.coreOk&&b.coreDone===b.coreN-1,allNow=!was&&b.done===b.total-1;
   clearTimeout(justT);JUST={i,d:iso(d)};if(was)BACK.add(k);
@@ -949,10 +978,10 @@ $("v-today").addEventListener("pointerdown",e=>{
 addEventListener("pointermove",e=>{
   const s=SWIPE;if(!s||!e.isPrimary)return;s.dx=e.clientX-s.x;const dy=e.clientY-s.y;
   if(!s.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(s.dx)){SWIPE=null;return}if(Math.abs(s.dx)<12)return;s.on=true;s.el.classList.remove("in","back")}
-  if(s.card){s.el.style.setProperty("--dx",s.dx+"px");s.el.style.setProperty("--rot",(s.dx/40).toFixed(1)+"deg");const h=s.el.querySelector(".nhint");h.textContent=s.dx>0?"Done":"Remark";h.classList.toggle("on",Math.abs(s.dx)>=90);return}
+  if(s.card){s.el.style.setProperty("--dx",s.dx+"px");s.el.style.setProperty("--rot",(s.dx/40).toFixed(1)+"deg");const h=s.el.querySelector(".nhint");h.textContent=s.dx>0?"Done":s.el.dataset.l||"Remark";h.classList.toggle("on",Math.abs(s.dx)>=90);return}
   if(!s.row)return;
   const dx=Math.max(-130,Math.min(130,s.dx)),on=s.el.classList.contains("ok");
-  s.el.dataset.sl=dx>0?(on?"Undo":"Done"):"Remark";
+  s.el.dataset.sl=dx>0?(on?"Undo":"Done"):s.el.dataset.l||"Remark";
   s.el.style.setProperty("--dx",dx+"px");s.el.style.setProperty("--sw",Math.abs(dx)+"px");
   s.el.classList.add("sl");s.el.classList.toggle("sr1",dx>0);s.el.classList.toggle("sr2",dx<0);s.el.classList.toggle("arm",Math.abs(dx)>=80);
 });
@@ -1399,6 +1428,7 @@ function setStatus(d,it,status,remark,btn){
 }
 function noteForm(i){
   const it=CUR_ITEMS[i],d=st.day;if(!it)return;
+  if(it.kind==="Task"){taskForm(it.r);return}
   if(tooSoon(d)){toast(ONDAY);return}
   const l=logOf(d,it),cur=l?l["Status"]:"";
   openSheet('<h3 id="shT">'+esc(it.label)+'</h3><p class="sub">'+esc(DAYL[d.getDay()]+", "+d.getDate()+" "+MONL[d.getMonth()]+" · "+it.points+" point"+(it.points===1?"":"s")+(it.core?" · core item":""))+'</p><form class="fl" id="nf"><div class="seg" role="radiogroup" aria-label="Status"><label><input type="radio" name="ns" value="Done" '+(/^done$/i.test(cur)?"checked":"")+'><span>Done</span></label><label><input type="radio" name="ns" value="Not done" '+(/^not done$/i.test(cur)?"checked":"")+'><span>Not done</span></label></div><label>Remark<textarea id="nfR" placeholder="Optional, e.g. ran 3 km, skipped because of rain">'+esc(l?l["Remark"]:"")+'</textarea></label><div class="chips">'+["Felt strong","Too tired","No time","Rain","Travelling"].map(x=>'<button type="button" data-qr="'+x+'">'+x+'</button>').join("")+'</div><div class="foot"><span class="msg"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri">Save</button></div></form>');
@@ -1590,7 +1620,7 @@ function remDescribe(r){
 }
 /* What the due lists and the bell show: a habit reminder goes once its routine or habit item is ticked that day. Kept out of remDue, which the server shares. */
 function remShow(r,d){
-  const u=remDue(r,d);if(!u||r["Type"]!=="Habit")return u;
+  const u=isTask(r)?null:remDue(r,d);if(!u||r["Type"]!=="Habit")return u; /* tasks show on Today itself */
   const n=[r["Linked to"],r["Title"]].map(x=>String(x||"").trim().toLowerCase()).filter(Boolean);
   return dayItems(d).some(it=>n.includes(it.item.trim().toLowerCase())&&isDone(d,it))?null:u;
 }
@@ -1608,21 +1638,77 @@ async function remDone(id,d){
   }catch(e){r["Last done"]=prev;render();if($("setBox"))remList();toast(errText(e))}
 }
 function remList(){
-  const L=(D.rem||[]),t=today();
+  const L=(D.rem||[]).filter(r=>!(isTask(r)&&pdate(r["Last done"]))),t=today();
   const groups={};L.forEach(r=>(groups[r["Type"]||"Custom"]=groups[r["Type"]||"Custom"]||[]).push(r));
-  const order=["Job","Habit","Money","Restock","Custom"];
+  const order=["Task","Job","Habit","Money","Restock","Custom"];
   const keys=Object.keys(groups).sort((a,b)=>(order.indexOf(a)+99)%99-(order.indexOf(b)+99)%99);
   const dl=L.map(r=>({r,u:remShow(r,t)})).filter(x=>x.u).sort((a,b)=>(a.u.state==="overdue"?0:1)-(b.u.state==="overdue"?0:1)||String(a.r["Time"]).localeCompare(String(b.r["Time"])));
   const dueTop=dl.length?'<div class="dueb">'+dl.map(x=>{const o=x.u.state==="overdue";return '<div class="due '+(o?"lt":"dn")+'"><div><div class="d">'+(o?"Overdue since "+esc(fdate(x.u.date)):"Today"+(x.r["Time"]?", "+esc(x.r["Time"]):""))+'</div><div class="w">'+esc(x.r["Title"])+'</div><div class="d">'+esc(remDescribe(x.r))+'</div></div><button type="button" class="btn sm" data-rdone="'+esc(x.r["ID"])+'">Done</button></div>'}).join("")+'</div>':"";
-  const tic={Job:"sparkle",Habit:"clock",Money:"wallet",Restock:"cart",Custom:"bell"};
-  const html='<div class="calh"><h3 id="shT" style="text-align:left">Reminders</h3><button type="button" class="btn pri" id="remNew">'+ic("plus")+'<span>New</span></button></div>'+dueTop+(calOn()?'<div class="calnote"><span class="d">'+(calReady()?"Calendar copies are kept in sync.":"Google Calendar isn't reachable right now.")+'</span><button type="button" class="btn sm" id="calAll">'+ic("refresh")+'<span>Sync all</span></button></div>':"")+''+(L.length?keys.map(k=>'<h2><span class="hl2">'+ic(tic[k]||"bell")+esc(k==="Job"?"Regular jobs":k==="Habit"?"Habits and routine":k==="Money"?"Money dates":k==="Restock"?"Restocks":"Custom")+'</span><span>'+groups[k].length+'</span></h2><div class="card"><ul class="plain">'+groups[k].map(r=>{const du=remShow(r,t),hid=!du&&!!remDue(r,t),nx=isOn(r)?remNext(r,hid?addDays(t,1):t):null;return '<li class="hl hh'+(isOn(r)?"":" off")+'"><span class="bx">'+ic(iconFor(r["Title"],k==="Job"?"grooming":""))+'</span><button type="button" class="tx" data-redit="'+esc(r["ID"])+'"><span class="w">'+esc(r["Title"])+(du?'<span class="tag'+(du.state==="overdue"?" hot":"")+'">'+(du.state==="overdue"?"Overdue":"Due today")+'</span>':"")+'</span><span class="d">'+esc(remDescribe(r))+'</span>'+(nx&&!du&&!(hid&&nx<=t)?'<span class="d">Next: '+esc(fdate(nx))+'</span>':"")+(calOn()&&isOn(r)&&!String(r["Calendar event"]||"").trim()?'<span class="d nd">Not in calendar yet</span>':"")+'</button>'+sw(r["ID"],"rem",isOn(r),"Reminder on or off: "+r["Title"])+'</li>'}).join("")+'</ul></div>').join(""):'<div class="card"><div class="empty">No reminders yet. Tap New to add one.</div></div>')+'<h2>Settings</h2><div class="card setg" id="setBox"><div id="setPush" class="srow"></div><div id="setCal" class="srow"></div><div id="setMe" class="srow"></div></div><div class="foot"><span class="msg"></span><button type="button" class="btn pri" data-close>Done</button></div>';
+  const tic={Task:"list",Job:"sparkle",Habit:"clock",Money:"wallet",Restock:"cart",Custom:"bell"};
+  const html='<div class="calh"><h3 id="shT" style="text-align:left">Reminders</h3><button type="button" class="btn pri" id="remNew">'+ic("plus")+'<span>New</span></button></div>'+dueTop+(calOn()?'<div class="calnote"><span class="d">'+(calReady()?"Calendar copies are kept in sync.":"Google Calendar isn't reachable right now.")+'</span><button type="button" class="btn sm" id="calAll">'+ic("refresh")+'<span>Sync all</span></button></div>':"")+''+(L.length?keys.map(k=>'<h2><span class="hl2">'+ic(tic[k]||"bell")+esc(k==="Task"?"Tasks":k==="Job"?"Regular jobs":k==="Habit"?"Habits and routine":k==="Money"?"Money dates":k==="Restock"?"Restocks":"Custom")+'</span><span>'+groups[k].length+'</span></h2><div class="card"><ul class="plain">'+groups[k].map(r=>{const du=remShow(r,t),hid=!du&&!!remDue(r,t),nx=isOn(r)?remNext(r,hid?addDays(t,1):t):null;return '<li class="hl hh'+(isOn(r)?"":" off")+'"><span class="bx">'+ic(iconFor(r["Title"],k==="Job"?"grooming":""))+'</span><button type="button" class="tx" data-redit="'+esc(r["ID"])+'"><span class="w">'+esc(r["Title"])+(du?'<span class="tag'+(du.state==="overdue"?" hot":"")+'">'+(du.state==="overdue"?"Overdue":"Due today")+'</span>':"")+'</span><span class="d">'+esc(remDescribe(r))+'</span>'+(nx&&!du&&!(hid&&nx<=t)?'<span class="d">Next: '+esc(fdate(nx))+'</span>':"")+(calOn()&&isOn(r)&&!String(r["Calendar event"]||"").trim()?'<span class="d nd">Not in calendar yet</span>':"")+'</button>'+sw(r["ID"],"rem",isOn(r),"Reminder on or off: "+r["Title"])+'</li>'}).join("")+'</ul></div>').join(""):'<div class="card"><div class="empty">No reminders yet. Tap New to add one.</div></div>')+'<h2>Settings</h2><div class="card setg" id="setBox"><div id="setPush" class="srow"></div><div id="setCal" class="srow"></div><div id="setMe" class="srow"></div></div><div class="foot"><span class="msg"></span><button type="button" class="btn pri" data-close>Done</button></div>';
   if($("scrim").classList.contains("on"))setSheet(html);else openSheet(html);
   $("remNew").addEventListener("click",()=>remForm(null));
   const ca=$("calAll");if(ca)ca.addEventListener("click",e=>calSyncAll(e.currentTarget));
   settingsUI();
 }
+/* Untick a task */
+async function taskOpen(r){
+  const id=r["ID"],prev=r["Last done"];r["Last done"]="";render();
+  try{const row=await findRow("Reminders","A",id);if(!row)throw{message:"task not found; tap Refresh"};await call("update_values",{spreadsheetId:SHEET,range:"Reminders!M"+row,values:[[""]]});calSave(r,"time");refreshKey("rem")}
+  catch(e){r["Last done"]=prev;render();toast(errText(e))}
+}
+async function taskClear(r){
+  const id=r["ID"],row=await findRow("Reminders","A",id);if(!row)throw{message:"not found; tap Refresh"};
+  const ev=String(r["Calendar event"]||"").trim();
+  await call("batch_clear_values",{spreadsheetId:SHEET,ranges:["Reminders!A"+row+":O"+row]});
+  D.rem=(D.rem||[]).filter(x=>x["ID"]!==id);
+  if(ev)try{await calDelete(ev)}catch{toast("Removed. Delete it from Google Calendar yourself.")}
+  render();refreshKey("rem");
+}
+/* Quick add: a one-off task for a day, with or without a time */
+function taskForm(r){
+  if(!D.rem){toast("Still loading your plan. Try again in a moment.");return}
+  const t=today(),tom=addDays(t,1),v=k=>r?r[k]||"":"",s0=r?pdate(r["Starts"]):st.view==="today"&&st.day>t?st.day:t,s=!s0||s0<t?t:s0,w=+s===+t?"t":+s===+tom?"m":"o";
+  const seg=[["t","Today"],["m","Tomorrow"],["o","Other day"]].map(x=>'<label><input type="radio" name="td" value="'+x[0]+'"'+(x[0]===w?" checked":"")+'><span>'+x[1]+'</span></label>').join("");
+  const tm=/^(\d{1,2}):(\d{2})/.exec(v("Time"));
+  const html='<h3 id="shT">'+(r?"Edit task":"New task")+'</h3><form class="fl" id="tf"><label>What<input id="tfT" maxlength="120" value="'+esc(v("Title"))+'" required placeholder="e.g. Call the bank" enterkeyhint="done" autocomplete="off"></label><div class="seg s3" role="radiogroup" aria-label="Day">'+seg+'</div><label id="tfDW">Date<input type="date" id="tfD" min="'+iso(t)+'" value="'+iso(s)+'"></label><label>Time, if it has one<input type="time" id="tfH" value="'+(tm?tm[1].padStart(2,"0")+":"+tm[2]:"")+'"></label><p class="sub" id="tfN" style="margin:0"></p><div class="foot"><span class="msg"></span>'+(r?'<button type="button" class="btn" id="tfDel"><span>Delete</span></button>':"")+'<button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri">'+(r?"Save":"Add")+'</button></div></form>';
+  if($("scrim").classList.contains("on")){hideToast();setSheet(html)}else openSheet(html);
+  const pick=()=>$("sheet").querySelector("input[name=td]:checked").value;
+  const day=()=>{const p=pick();return p==="t"?today():p==="m"?addDays(today(),1):pdate($("tfD").value)};
+  const sync=()=>{$("tfDW").hidden=pick()!=="o";$("tfN").textContent=$("tfH").value?"With phone notifications on, you'll be reminded at "+$("tfH").value+".":"Shows up in a free part of the day. If you don't finish it, it moves to the next day."};
+  $("tf").addEventListener("input",sync);$("tf").addEventListener("change",sync);sync();
+  let sureT=0;
+  if(r)$("tfDel").addEventListener("click",async()=>{const b=$("tfDel");if(!sureT){sureT=performance.now();b.querySelector("span").textContent="Tap again to delete";return}if(performance.now()-sureT<600)return;busy(true);try{await taskClear(r);closeSheet();toast("Task deleted")}catch(e){busy(false);msg(errText(e),1)}});
+  $("tf").addEventListener("submit",async e=>{e.preventDefault();
+    if(saving())return;
+    const title=$("tfT").value.trim().replace(/\s+/g," "),d=day(),time=$("tfH").value||"";
+    if(!title){msg("Type what you need to do.",1);return}
+    if(!d||d<today()){msg("Pick today or a later day.",1);return}
+    if(d.getFullYear()>today().getFullYear()+5){msg("Check the year.",1);return}
+    busy(true);
+    try{
+      let x=r;
+      if(r){
+        const row=await findRow("Reminders","A",r["ID"]);if(!row)throw{message:"not found; tap Refresh"};
+        await call("update_values",{spreadsheetId:SHEET,range:"Reminders!A"+row+":O"+row,values:[[null,cellText(title),null,null,null,null,null,null,time,iso(d),null,null,null,null,null]]});
+        x=D.rem.find(y=>y["ID"]===r["ID"])||r;Object.assign(x,{"Title":title,"Time":time,"Starts":iso(d)});
+      }else{
+        let mx=0;D.rem.forEach(y=>{const m=/^R(\d+)$/.exec(y["ID"]||"");if(m)mx=Math.max(mx,+m[1])});
+        const id="R"+String(mx+1).padStart(2,"0");
+        await call("append_values",{spreadsheetId:SHEET,range:"Reminders!A1",values:[[id,cellText(title),"Task","","Once","","","",time,iso(d),false,true,"","",""]]});
+        x={_row:0,"ID":id,"Title":title,"Type":"Task","Linked to":"","Repeat":"Once","Every":"","Days":"","Month day":"","Time":time,"Starts":iso(d),"After done":"FALSE","On":"TRUE","Last done":"","Calendar event":"","Notes":""};
+        D.rem=D.rem.concat([x]);
+      }
+      closeSheet();render();
+      const on=+d===+today()?"today":+d===+addDays(today(),1)?"tomorrow":fdate(d);
+      toast((r?"Saved for ":"Added for ")+on+(time?" at "+time:""),r?null:async()=>{try{await taskClear(x)}catch(e){toast(errText(e));return false}});
+      const okc=await calSave(x,"full");refreshKey("rem");return okc;
+    }catch(e){busy(false);msg(errText(e),1)}
+  });
+}
+$("qAdd").addEventListener("click",()=>taskForm(null));
 function remForm(id){
-  const r=id?(D.rem||[]).find(x=>x["ID"]===id):null;const v=k=>r?r[k]||"":"";
+  const r=id?(D.rem||[]).find(x=>x["ID"]===id):null;if(r&&isTask(r)){taskForm(r);return}const v=k=>r?r[k]||"":"";
   const days=r?remDays(r):[];
   const rep=r?String(r["Repeat"]||"Once"):"Daily";
   const html='<h3 id="shT">'+(r?"Edit reminder":"New reminder")+'</h3><p class="sub">'+(r?esc(remDescribe(r)):"Once, daily, weekly, monthly or yearly.")+'</p><form class="fl" id="rf"><label>Title<input id="rfT" value="'+esc(v("Title"))+'" required placeholder="e.g. Pay credit card bill"></label><div class="two"><label>Type<select id="rfY">'+["Job","Habit","Money","Restock","Custom"].map(x=>opt(x,v("Type")||"Custom")).join("")+'</select></label><label>Repeat<select id="rfR">'+["Once","Daily","Weekly","Monthly","Yearly"].map(x=>opt(x,rep)).join("")+'</select></label></div><label id="rfEW">Repeat every<span class="evr"><input type="number" inputmode="numeric" id="rfE" min="1" step="1" value="'+esc(v("Every")||1)+'"><span id="rfEU">days</span></span></label><div id="rfDW"><div style="font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px">On these days</div><div class="seg7">'+[1,2,3,4,5,6,0].map(i=>'<label><input type="checkbox" value="'+i+'" '+(days.includes(i)?"checked":"")+'><span>'+DAYS[i]+'</span></label>').join("")+'</div></div><label id="rfMW">Day of the month<input id="rfM" value="'+esc(v("Month day"))+'" placeholder="7, or last Sun, or first Mon"></label><div class="two"><label><span id="rfSL">Starts</span><input type="date" id="rfS" value="'+esc(r&&pdate(r["Starts"])?iso(pdate(r["Starts"])):iso(today()))+'" required></label><label>Time<input type="time" id="rfH" value="'+esc(v("Time"))+'"></label></div><label class="chk" id="rfAW"><input type="checkbox" id="rfA" '+(r&&isTrue(r["After done"])?"checked":"")+'> Count the next one from when I mark it done</label><label>Notes<input id="rfN" value="'+esc(v("Notes"))+'"></label><label class="chk"><input type="checkbox" id="rfO" '+(!r||isOn(r)?"checked":"")+'> On</label><div class="foot"><span class="msg"></span>'+(r?'<button type="button" class="btn" id="rfDel">'+ic("trash")+'<span>Delete</span></button>':"")+'<button type="button" class="btn" id="rfBack">Back</button><button type="submit" class="btn pri">Save</button></div></form>';

@@ -785,5 +785,38 @@ const colVals=(S,c)=>S.sheet.Budget.slice(1,17).map(r=>r[c]);
  ok(/@media\(max-height:480px\)\{\.ncard/.test(HTML),'short screens have their own card layout');
 }
 
+// Quick add: one-off tasks
+{const P=await boot({now:'2027-02-11T15:00:00'}),R=()=>P.api.sheet.Reminders,ttl=()=>P.txt('#nCard .nttl');
+ const n0=R().length,hn=P.txt('#hNum'),bell=P.txt('#remN');
+ const add=async(t,o={})=>{await P.click('#qAdd');P.$('#tfT').value=t;if(o.day)P.$('input[name=td][value='+o.day+']').checked=true;if(o.date)P.$('#tfD').value=o.date;if(o.time)P.$('#tfH').value=o.time;await P.submit('#tf');await sleep(30)};
+ await add('   ');ok(R().length===n0&&/Type what/.test(P.txt('#sheet .msg')),'empty task rejected');await P.click('#sheet [data-close]');
+ await add('Old',{day:'o',date:'2027-02-01'});ok(R().length===n0&&/today or a later/.test(P.txt('#sheet .msg')),'past date rejected');await P.click('#sheet [data-close]');
+ await add('Call the bank');
+ ok(R().length===n0+1,'task adds one row');const row=R()[n0];ok(row[1]==='Call the bank'&&row[2]==='Task'&&row[4]==='Once'&&row[9]==='2027-02-11'&&/true/i.test(row[11]),'row has the right columns');
+ ok(!R().slice(1,n0).some(r=>r[0]===row[0]),'task ID is new');
+ ok([...P.$$('#nCard .nttl,.nthen b')].some(x=>/Call the bank/.test(x.textContent)),'task shows on Now');
+ ok(P.txt('#remN')===bell,'task is not counted twice in the bell');
+ while(ttl()!=='Call the bank'){await P.click('[data-ns]');await sleep(460)}
+ ok(P.txt('[data-nr]')==='Edit'&&!/point/.test(P.txt('.nsub')),'task card offers Edit and no points');
+ await P.click('[data-nd]');await sleep(40);ok(R()[n0][12]==='2027-02-11'&&P.api.sheet.Log.length===1,'done is written to the task only');ok(P.txt('#hNum')===hn,'tasks leave the score alone');
+ await P.click('#toastUndo');await sleep(40);ok(!R()[n0][12],'undo clears it');
+ await add('Pay rent',{time:'14:00'});ok(ttl()==='Pay rent'&&/Since 14:00/.test(P.txt('.nwhen')),'a task whose time has passed comes first');
+ await add('Post office',{day:'m',time:'10:00'});ok(R()[n0+2][9]==='2027-02-12','tomorrow works');
+ await P.click('#tSeg [data-tv=all]');ok(P.$$('#tTasks .row').length===2&&!P.$('#tTaskW').hidden,'Whole day lists today\'s tasks');
+ await P.click('#tTasks [data-tick]');await sleep(40);ok(P.$$('#tTasks .row.ok').length===1,'tick in Whole day');await sleep(480);await P.click('#tTasks .row.ok [data-tick]');await sleep(40);ok(P.$$('#tTasks .row.ok').length===0&&!R().slice(n0).some(r=>r[12]),'untick clears it');
+ await P.click('#dNext');ok(P.$$('#tTasks .row').length===1&&/Post office/.test(P.txt('#tTasks')),'tomorrow shows its own task');
+ await P.click('#tTasks [data-tick]');await sleep(30);ok(!R()[n0+2][12],'a future task can\'t be ticked');
+ await P.click('#tTasks [data-note]');ok(P.$('#tfT').value==='Post office','tapping a task edits it');P.$('#tfT').value='Post office <b>x</b>';await P.submit('#tf');await sleep(30);ok(R()[n0+2][1]==='Post office <b>x</b>'&&R()[n0+2][2]==='Task'&&!P.$('#tTasks b'),'edit keeps the row and escapes HTML');
+ await P.click('#tTasks [data-note]');await P.click('#tfDel');await sleep(620);await P.click('#tfDel');await sleep(40);ok(!R()[n0+2][0]&&!P.$$('#tTasks .row').length,'delete clears the row');
+ P.sane('tasks');P.close();
+ const S=makeSheet();S.sheet.Reminders.push(['R90','Renew licence','Task','','Once','','','','09:00','2027-02-08','FALSE','TRUE','','',''],['R91','Finished','Task','','Once','','','','','2027-02-08','FALSE','TRUE','2027-02-09','','']);
+ const Q=await boot({now:'2027-02-11T15:00:00',sheet:S});await Q.click('#tSeg [data-tv=all]');
+ ok(/Renew licence/.test(Q.txt('#tTasks'))&&/From/.test(Q.txt('#tTasks'))&&!/Finished/.test(Q.txt('#tTasks')),'unfinished task carries over, finished one stays on its day');
+ ok(!/Renew licence/.test(Q.txt('#tDueWrap')),'task is not repeated under Due');
+ await Q.click('#remBtn');ok(/Renew licence/.test(Q.txt('#sheet'))&&!/Finished/.test(Q.txt('#sheet')),'open tasks are listed in Reminders');
+ await Q.click(Q.$('[data-redit=R90]'));ok(!!Q.$('#tf'),'Reminders opens the task form');Q.sane('tasks2');Q.close();
+ const F=makeSheet();const G=await boot({now:'2027-02-11T15:00:00',sheet:F});const f0=G.w.fetch;G.w.fetch=()=>Promise.reject(new Error('x'));const c0=F.sheet.Reminders.length;await G.click('#qAdd');G.$('#tfT').value='Offline';await G.submit('#tf');await sleep(40);
+ ok(!!G.$('#tf')&&G.$('#tfT').value==='Offline'&&G.txt('#sheet .msg')!=='','failed add keeps the text and says so');G.w.fetch=f0;await G.submit('#tf');await sleep(40);ok(F.sheet.Reminders.length===c0+1,'retry adds it once');G.close()}
+
 console.log(log.join('\n'));console.log(`\n${passes} passed, ${fails} failed`);process.exit(fails?1:0);
 })().catch(e=>{console.log(log.join('\n'));console.log('CRASH',e.stack);process.exit(2)});
