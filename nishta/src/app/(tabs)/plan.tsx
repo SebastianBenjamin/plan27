@@ -60,6 +60,27 @@ export default function PlanTab() {
               : `Next: ${phaseName(p, f.next)}. Do all your must-dos on ${plural(f.need, 'more day')} to be ready.`
             : plural(n, 'habit')}
         </T>
+        {st !== 'ended' && !f?.time && (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            {(
+              [
+                ['Add a habit', () => router.push({ pathname: '/item', params: { plan: p.id } })],
+                ['See all', () => router.push({ pathname: '/goal', params: { id: p.id } })],
+              ] as [string, () => void][]
+            ).map(([t, go]) => (
+              <Tap
+                key={t}
+                label={`${t}, ${p.name}`}
+                onPress={go}
+                style={{ borderRadius: r, backgroundColor: main ? ink : c.line, paddingHorizontal: 16 }}
+              >
+                <T b size={14} color={main ? c.acc : c.ink}>
+                  {t}
+                </T>
+              </Tap>
+            ))}
+          </View>
+        )}
         {f?.time && (p.asked === undefined || p.asked + 7 <= now) && (
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
             {(

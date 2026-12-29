@@ -7,7 +7,7 @@ import { Item, MAX_MUST, newId, newItem, Phase, Plan } from '../core/model';
 import { clash, falls, phaseName, repeatWords, weekdaysOf } from '../core/rules';
 import { act, load } from '../store';
 import { Btn, Card, Chips, DateRow, Days, Err, Field, goBack, Label, Page, Sheet, Stepper, T, Tap, TimeRow } from '../ui/kit';
-import { RepeatPick } from '../ui/Repeat';
+import { HabitForm, itemLine, remindLine } from '../ui/HabitForm';
 import { Bar } from '../ui/motion';
 import { useApp } from '../ui/use';
 type Ends = 'none' | '1' | '3' | '6' | '12' | 'date';
@@ -23,47 +23,54 @@ export default function NewPlan() {
     [date, setDate] = useState<Day | undefined>(old?.end),
     [phases, setPhases] = useState<Phase[]>(old?.phases ?? []),
     [items, setItems] = useState<Item[]>(() => (old ? s.items.filter(i => i.plan === old.id) : [])),
-    [typed, setTyped] = useState(''),
-    [open, setOpen] = useState<string | null>(null),
+    // The habit that is being written, on its own page
+    [form, setForm] = useState<Item | null>(null),
     [err, setErr] = useState('');
   const end = ends === 'none' ? undefined : ends === 'date' ? date : addMonths(start, Number(ends)),
     must = items.filter(i => i.must).length,
-    one = items.find(i => i.id === open),
-    set = (id: string, p: Partial<Item>) => {
-      setErr('');
-      setItems(l => l.map(i => (i.id === id ? { ...i, ...p } : i)));
-    },
     span = `From ${fullYear(start)}${end === undefined ? ', no end date' : ` to ${fullYear(end)}, ${plural(end - start, 'day')}`}`;
   const back = () => {
     setErr('');
+    if (form) return setForm(null);
     if (step) setStep(step - 1);
     else goBack();
   };
   useEffect(() => {
     const l = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!step) return false;
+      if (!step && !form) return false;
       back();
       return true;
     });
     return () => l.remove();
   });
-  const withTyped = () => (typed.trim() ? [...items, newItem(start, { name: typed.trim(), made: now })] : items);
-  const add = () => {
-    if (!typed.trim()) return setErr('Type a habit or task first.');
-    setItems(withTyped());
-    setTyped('');
+  const write = () => {
     setErr('');
+    setForm(newItem(start, { made: now }));
+  };
+  const keep = (again: boolean) => {
+    if (!form) return;
+    const n = {
+        ...form,
+        name: form.name.trim(),
+        note: form.note.trim(),
+        fromDone: form.fromDone && ['every', 'monthly'].includes(form.rep.type),
+      },
+      e = checkItem(
+        { ...s, items: [...s.items.filter(i => i.plan !== old?.id || !old), ...items].map(i => ({ ...i, plan: undefined })) },
+        { ...n, plan: undefined },
+        now,
+      );
+    if (e) return setErr(e);
+    setItems(items.some(i => i.id === n.id) ? items.map(i => (i.id === n.id ? n : i)) : [...items, n]);
+    if (again) write();
+    else setForm(null);
   };
   const next = () => {
     if (step === 0 && !name.trim()) return setErr('Give your plan a name first.');
     if (step === 1 && ends === 'date' && date === undefined) return setErr('Pick the end date first.');
     if (step === 1 && end !== undefined && end <= start) return setErr('The end must be after the start.');
     if (step === 3) {
-      const l = withTyped();
-      if (!l.length) return setErr('Add at least one habit or task.');
-      if (l.some(i => i.rep.type === 'days' && !i.rep.days.length)) return setErr('Pick at least one day for each.');
-      setItems(l);
-      setTyped('');
+      if (!items.length) return setErr('Add at least one habit or task.');
     }
     setErr('');
     setStep(step + 1);
@@ -118,6 +125,24 @@ export default function NewPlan() {
     ['What will you do?', 'Add the habits and tasks for this plan.'],
     [name.trim(), span],
   ];
+  if (form)
+    return (
+      <HabitForm
+        key={form.id}
+        item={form}
+        fresh={!items.some(i => i.id === form.id)}
+        err={err}
+        onChange={p => {
+          setForm(x => x && { ...x, ...p });
+          setErr('');
+        }}
+        onBack={back}
+        onSave={() => keep(false)}
+        onAnother={items.some(i => i.id === form.id) ? undefined : () => keep(true)}
+        phases={phases}
+        inPlan={name.trim()}
+      />
+    );
   return (
     <Page
       onBack={back}
@@ -128,7 +153,11 @@ export default function NewPlan() {
           <Err text={err} />
           <View style={{ height: err ? 10 : 0 }} />
           {step < 4 ? (
-            <Btn text={step === 2 && !phases.length ? 'Skip phases' : 'Next'} onPress={next} />
+            <Btn
+              kind={step === 3 && !items.length ? 'soft' : 'main'}
+              text={step === 2 && !phases.length ? 'Skip phases' : 'Next'}
+              onPress={next}
+            />
           ) : (
             <View style={{ gap: 8 }}>
               <Btn text={old && !old.draft ? 'Save' : 'Start this plan'} onPress={() => save(false)} />
@@ -214,56 +243,66 @@ export default function NewPlan() {
       )}
       {step === 3 && (
         <>
-          <Field label="Habit or task" value={typed} onChange={t => (setTyped(t), setErr(''))} hint="Type a habit or task" onDone={add} />
-          <Btn small kind="soft" text="Add" onPress={add} style={{ marginTop: 10 }} />
-          <View style={{ gap: 10, marginTop: 14 }}>
+          {!items.length && (
+            <Card style={{ marginTop: 18 }}>
+              <T b size={17}>
+                Nothing added yet
+              </T>
+              <T dim style={{ marginTop: 4 }}>
+                Add one habit at a time. For each one you choose the days, the time and the reminder on one page.
+              </T>
+            </Card>
+          )}
+          <View style={{ gap: 10, marginTop: items.length ? 18 : 0 }}>
             {items.map(i => (
-              <Card key={i.id} pad={14}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <T b size={16} style={{ flex: 1 }}>
+              <Card key={i.id}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <T b size={18} style={{ flex: 1 }}>
                     {i.name}
                   </T>
-                  <Btn small kind="plain" text="Remove" onPress={() => setItems(items.filter(x => x.id !== i.id))} />
+                  {i.must && (
+                    <View style={{ backgroundColor: c.acc, borderRadius: pill, paddingHorizontal: 11, paddingVertical: 4 }}>
+                      <T b size={12.5} color={c.on}>
+                        Must-do
+                      </T>
+                    </View>
+                  )}
                 </View>
-                {i.rep.type === 'daily' || i.rep.type === 'days' ? (
-                  <Days
-                    value={weekdaysOf(i)}
-                    onChange={days => set(i.id, { rep: days.length === 7 ? { type: 'daily' } : { type: 'days', days } })}
-                  />
-                ) : (
-                  <T dim>{repeatWords(i.rep, i.start)}</T>
+                <T style={{ marginTop: 6 }}>{itemLine(i)}</T>
+                <T dim size={14}>
+                  {remindLine(i)}
+                </T>
+                {phases.length > 1 && i.rep.type !== 'once' && (
+                  <T dim size={14}>
+                    From phase {Math.min(i.phase, phases.length - 1) + 1},{' '}
+                    {phaseName({ phases } as Plan, Math.min(i.phase, phases.length - 1))}
+                  </T>
                 )}
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
-                  <Tap
-                    role="checkbox"
-                    on={i.must}
-                    label={`${i.name} is a must-do`}
-                    onPress={() =>
-                      !i.must && must >= MAX_MUST
-                        ? setErr(`You already have ${MAX_MUST} must-dos. Turn one off first.`)
-                        : set(i.id, { must: !i.must })
-                    }
-                    style={{ borderRadius: pill, paddingHorizontal: 14, backgroundColor: i.must ? c.acc : c.line }}
-                  >
-                    <T b size={14} color={i.must ? c.on : c.ink}>
-                      Must-do
-                    </T>
-                  </Tap>
-                  <Tap
-                    label={`More for ${i.name}`}
-                    onPress={() => setOpen(i.id)}
-                    style={{ borderRadius: pill, paddingHorizontal: 14, backgroundColor: c.line }}
-                  >
-                    <T b size={14}>
-                      {[i.time, phases.length ? `from ${phaseName({ phases } as Plan, Math.min(i.phase, phases.length - 1))}` : '']
-                        .filter(Boolean)
-                        .join(', ') || 'Time and repeat'}
-                    </T>
-                  </Tap>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                  <Btn
+                    small
+                    kind="soft"
+                    text="Edit"
+                    onPress={() => (setErr(''), setForm(i))}
+                    style={{ flex: 1, backgroundColor: c.line }}
+                  />
+                  <Btn
+                    small
+                    kind="soft"
+                    text="Remove"
+                    onPress={() => setItems(items.filter(x => x.id !== i.id))}
+                    style={{ flex: 1, backgroundColor: c.line }}
+                  />
                 </View>
               </Card>
             ))}
           </View>
+          <Btn
+            kind={items.length ? 'soft' : 'main'}
+            text={items.length ? 'Add another habit' : 'Add a habit'}
+            onPress={write}
+            style={{ marginTop: 14 }}
+          />
         </>
       )}
       {step === 4 && (
@@ -314,25 +353,6 @@ export default function NewPlan() {
           </T>
         </>
       )}
-      <Sheet open={!!one} onClose={() => setOpen(null)} title={one?.name ?? ''}>
-        {one && (
-          <>
-            <TimeRow title="Time" value={one.time} none onChange={time => set(one.id, { time, remind: !!time })} />
-            <RepeatPick rep={one.rep} start={start} onChange={rep => set(one.id, { rep })} />
-            {phases.length > 0 && (
-              <>
-                <Label>Starts in</Label>
-                <Chips
-                  items={phases.map((_, k) => [k, phaseName({ phases } as Plan, k)] as [number, string])}
-                  value={Math.min(one.phase, phases.length - 1)}
-                  onChange={phase => set(one.id, { phase })}
-                />
-              </>
-            )}
-            <Btn text="OK" onPress={() => setOpen(null)} style={{ marginTop: 20 }} />
-          </>
-        )}
-      </Sheet>
     </Page>
   );
 }

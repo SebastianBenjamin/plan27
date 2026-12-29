@@ -27,18 +27,33 @@ export const pushWords = (p: P) =>
   ]
     .filter(Boolean)
     .join(', ');
-export function PushPick({ value, onChange, small }: { value: P; onChange: (p: Partial<P>) => void; small?: boolean }) {
+export function PushPick({
+  value,
+  onChange,
+  small,
+  shown,
+}: {
+  value: P;
+  onChange: (p: Partial<P>) => void;
+  small?: boolean;
+  shown?: boolean;
+}) {
   return (
     <>
-      <Label>How it shows</Label>
-      <Chips
-        items={[
-          [0, 'Notification'],
-          [1, 'Full screen'],
-        ]}
-        value={value.full ? 1 : 0}
-        onChange={k => onChange({ full: k === 1 })}
-      />
+      {/* The habit page asks this itself */}
+      {!shown && (
+        <>
+          <Label>How it shows</Label>
+          <Chips
+            items={[
+              [0, 'Notification'],
+              [1, 'Full screen'],
+            ]}
+            value={value.full ? 1 : 0}
+            onChange={k => onChange({ full: k === 1 })}
+          />
+        </>
+      )}
       <Label>How it sounds</Label>
       <Chips items={SOUNDS} value={value.sound} onChange={sound => onChange({ sound })} />
       {!small && (

@@ -6,7 +6,7 @@ import { copyPlan, canStart, dropPlan, endPlan, extendPlan, nextPhase, pausePlan
 import { fullYear, plural, range } from '../core/dates';
 import { itemWords, phaseAt, phaseName, phaseReady, planState, stat } from '../core/rules';
 import { act, say } from '../store';
-import { Btn, Card, goBack, H, Nothing, Page, Round, Row, Sure, T } from '../ui/kit';
+import { Btn, Card, Icon, goBack, H, Nothing, Page, Round, Row, Sure, T } from '../ui/kit';
 import { useApp } from '../ui/use';
 export default function Goal() {
   const { id } = useLocalSearchParams<{ id: string }>(),
@@ -90,7 +90,10 @@ export default function Goal() {
           )}
         </>
       )}
-      <H right={plural(items.length, 'habit')}>Habits and tasks</H>
+      <H right={String(items.length)}>Habits and tasks</H>
+      {st !== 'ended' && (
+        <Btn text="Add a habit" onPress={() => router.push({ pathname: '/item', params: { plan: p.id } })} style={{ marginBottom: 10 }} />
+      )}
       {items.length > 0 && (
         <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
           {items.map(i => (
@@ -100,12 +103,19 @@ export default function Goal() {
               sub={[i.must ? 'Must-do' : '', itemWords(i), p.phases.length && i.phase ? `from ${phaseName(p, i.phase)}` : '']
                 .filter(Boolean)
                 .join(', ')}
+              right={<Icon name="pen" size={19} color={c.mut} />}
               onPress={() => router.push({ pathname: '/item', params: { id: i.id } })}
             />
           ))}
         </Card>
       )}
       <View style={{ gap: 10, marginTop: 20 }}>
+        <Btn
+          small
+          kind="soft"
+          text="Change name, dates or phases"
+          onPress={() => router.push({ pathname: '/newplan', params: { id: p.id } })}
+        />
         {st === 'draft' && (
           <Btn
             text="Start this plan"

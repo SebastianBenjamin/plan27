@@ -4,10 +4,10 @@ import { Day, plural, utc } from '../core/dates';
 import type { End, Repeat } from '../core/model';
 import { Chips, DateRow, Days, Label, Stepper } from './kit';
 const lim = (n: number, a: number, z: number) => Math.max(a, Math.min(z, n));
-export function RepeatPick({ rep, start, onChange }: { rep: Repeat; start: Day; onChange: (r: Repeat) => void }) {
+export function RepeatPick({ rep, start, onChange, bare }: { rep: Repeat; start: Day; onChange: (r: Repeat) => void; bare?: boolean }) {
   return (
     <>
-      <Label>Repeat</Label>
+      {bare ? <View style={{ height: 10 }} /> : <Label>Repeat</Label>}
       <Chips
         items={[
           ['once', 'Once'],
@@ -71,13 +71,13 @@ export function RepeatPick({ rep, start, onChange }: { rep: Repeat; start: Day; 
     </>
   );
 }
-export function EndPick({ end, start, onChange }: { end: End; start: Day; onChange: (e: End) => void }) {
+export function EndPick({ end, start, onChange, never = 'Never' }: { end: End; start: Day; onChange: (e: End) => void; never?: string }) {
   return (
     <>
       <Label>Ends</Label>
       <Chips
         items={[
-          ['never', 'Never'],
+          ['never', never],
           ['date', 'On a date'],
           ['count', 'After some times'],
         ]}

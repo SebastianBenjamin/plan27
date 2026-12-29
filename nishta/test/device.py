@@ -103,7 +103,7 @@ def back():
 step('Back leaves the plan, not the app', back)
 def plan():
     start(); tap('Create my first plan', wait=3); field('Plan name', 'Run 5 km'); hide(); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Skip phases', wait=2)
-    field('Habit or task', 'Morning run'); hide(); tap('Add', wait=2); tap('Morning run is a must-do', wait=1); shot('plan-habits'); tap('Next', wait=2); has('A full week'); tap('Start this plan', wait=4)
+    shot('plan-empty'); tap('Add a habit', wait=2); field('Name', 'Morning run'); shot('habit-form'); tap('Yes, a must-do', scroll=6, wait=1); shot('habit-must'); tap('Save', wait=2); has('Morning run', 'Must-do', 'Every day'); shot('plan-habits'); tap('Next', wait=2); has('A full week'); tap('Start this plan', wait=4)
     has('What are you using now?'); field('Product', 'Shampoo'); hide(); tap('Add', wait=2); tap('Next', wait=2); tap('1 month', wait=1); shot('product-date'); tap('Next', wait=2, scroll=2); tap('Open my day', wait=3); has('Morning run')
 step('Make a plan and add a product', plan)
 def done(): tap('Mark done', wait=2); has('Morning run done'); stop(); start(); has('1 of 1')
@@ -193,6 +193,11 @@ def pickers():
     [sh('input', 'keyevent', '67') for _ in range(0)]; shot('picked'); tap('Cancel', wait=3)
     link('nishta-quick://add'); time.sleep(2); typed('Bike insurance, january 4th'); has('Bike insurance, 4 Jan'); tap('Add', wait=5); link('nishta://calendar?view=month'); tap('The next month', wait=2) if when() >= 0 and sh('date', '+%m').strip() == '12' else None; shot('january'); assert find('4 January, 1 thing', exact=False), text()[:600]
 step('Date and time buttons in quick add', pickers)
+def habit():
+    # A habit with a time, a full screen alarm and chosen days, made in one page of a running plan
+    link('nishta://plan'); tap('Add a habit, Run 5 km', wait=3); field('Name', 'Swim'); tap('Chosen days', wait=1); tap('Monday', wait=0.5); tap('Thursday', wait=0.5); tap('At a set time', scroll=2, wait=3); shot('habit-time'); tap('OK', wait=2); tap('Full screen alarm', scroll=2, wait=1); shot('habit-alarm'); has('Every Mon, Thu', 'full screen'); tap('Save', wait=3)
+    link('nishta://plan'); tap('See all, Run 5 km', wait=3); shot('plan-page'); assert find('Swim') or (swipe() or find('Swim')), text()[:500]
+step('Add a habit to a running plan', habit)
 def cal():
     link('nishta://calendar?view=day'); shot('cal-day'); has('Day', 'Week', 'Month'); tap('Week', wait=2); shot('cal-week'); tap('Month', wait=2); shot('cal-month'); tap('The next month', wait=2); tap('Today', last=False, wait=2)
     link('nishta-quick://add'); time.sleep(2); typed('Dentist tomorrow 11:00'); tap('Add', wait=5); link('nishta://calendar?view=day'); tap('The next day', wait=2) if find('The next day') else None; shot('cal-tomorrow'); seen('Dentist', 3, exact=False)

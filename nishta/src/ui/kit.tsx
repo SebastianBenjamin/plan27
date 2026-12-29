@@ -518,7 +518,8 @@ const pickDate = (value: Day | undefined, onChange: (d: Day) => void, min?: Day)
       if (e.type === 'set' && d) onChange(dayOf(d.getFullYear(), d.getMonth(), d.getDate()));
     },
   });
-const pickTime = (value: string | undefined, onChange: (t: string) => void) => {
+export const pickTime = (value: string | undefined, onChange: (t: string) => void) => {
+  if (Platform.OS === 'web') return;
   const d = new Date(),
     m = mins(value) ?? Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30;
   d.setHours(Math.floor((m % 1440) / 60), m % 60, 0, 0);
