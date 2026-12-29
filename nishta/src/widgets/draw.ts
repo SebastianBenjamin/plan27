@@ -1,7 +1,8 @@
 // What each widget shows, for any size. Pure, so the app's previews, the tests and Android all use the same.
-import { Day, full, short, WEEKDAY, weekday } from '../core/dates';
+import { calList, monthDays, move, special, weekOf } from '../core/cal';
+import { clock, Day, full, monthName, monthOf, plural, short, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { State, WHYS } from '../core/model';
-import { dayList, Due, isMust, productWords, queue, shownAt, shownName, stat } from '../core/rules';
+import { dayList, Due, isMust, lateBy, productWords, queue, shownAt, shownName, stat } from '../core/rules';
 import { hero, middle } from '../theme/hero';
 import { Colors, Look, lookOf } from '../theme/looks';
 import type { WidgetId } from './list';
@@ -15,7 +16,7 @@ const pic = (l: Look, c: Colors, w: number, h: number, n: number, of: number): N
   h,
   svg: hero(l.name, c, w, h, n, of),
 });
-export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number, ask: Ask): Node {
+export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number, ask: Ask, by = 0): Node {
   const l = lookFor(s, box.id),
     c = dark ? l.dark : l.light,
     { w, h } = box,
@@ -268,6 +269,167 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
             ),
           ),
       );
+    }
+    case 'CalDay':
+    case 'CalWeek':
+    case 'CalMonth': {
+      const kind = box.id === 'CalDay' ? 'day' : box.id === 'CalWeek' ? 'week' : 'month',
+        d = move(kind, now, by),
+        page = (n: number, t: string, label: string): Node =>
+          row(
+            { w: 40, h: 36, align: 'center', justify: 'center' },
+            [
+              svg(
+                18,
+                18,
+                `<path d="${t}" fill="none" stroke="${c.ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+              ),
+            ],
+            { do: 'page', id: box.id, by: n },
+            label,
+          ),
+        go = (x: Day, view: string) => open(`calendar?view=${view}&day=${x}&at=${by}`),
+        name =
+          kind === 'day'
+            ? `${w > 280 ? WEEKDAY[weekday(d)] : WEEK[weekday(d)]}, ${w > 280 ? full(d) : short(d)}`
+            : monthName(monthOf(kind === 'week' ? weekOf(d)[3] : d), w > 250),
+        P = Math.min(pad, 12),
+        top = row({ w: 'fill', h: 36, align: 'center' }, [
+          row({ flex: 1, h: 36, align: 'center', pl: 4 }, [text(name, z(16), by ? c.ink : c.tint, { bold: true })], go(d, kind), name),
+          w > 170 && page(by - 1, 'M11 4L6 9l5 5', `The ${kind} before`),
+          w > 170 && page(by + 1, 'M7 4l5 5-5 5', `The next ${kind}`),
+        ]),
+        tone = (y: Due, k: Day): [string, string] => (y.mark ? [c.card, c.mut] : isMust(y, k) ? [c.acc, c.on] : [c.line, c.ink]),
+        small = (y: Due, k: Day, hh: number, size: number): Node => {
+          const [b, i] = tone(y, k);
+          return row({ w: 'fill', h: hh, bg: b, r: l.r ? 4 : 0, px: 3, mt: 2, align: 'center' }, [
+            text(shownName(s, y.item), z(size), i, { bold: true, s: { flex: 1 } }),
+          ]);
+        },
+        num = (k: Day, dim: boolean, z0: number): Node =>
+          row({ w: z0, h: z0, r: l.r ? z0 / 2 : 0, bg: k === now ? c.acc : c.bg, align: 'center', justify: 'center' }, [
+            text(String(utc(k).getUTCDate()), z(z0 * 0.54), k === now ? c.on : dim ? c.mut : c.ink, { bold: true }),
+          ]);
+      if (kind === 'day') {
+        const list = calList(s, d, now),
+          any = special(list.filter(y => y.at === null)),
+          timed = list.filter(y => y.at !== null),
+          tap = (y: Due): Tap => (d <= now ? { do: 'tick', id: y.item.id, day: d } : go(d, 'day')),
+          chip = (y: Due): Node => {
+            const [b, i] = tone(y, d),
+              did = y.mark?.s === 'done';
+            return row(
+              { flex: 1, h: 38, bg: b, r: l.r ? Math.min(l.r, 12) : 0, px: 8, gap: 6, align: 'center' },
+              [
+                did &&
+                  svg(
+                    14,
+                    14,
+                    `<path d="M2 7.500l3.300 3.300L12 4" fill="none" stroke="${c.tint}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`,
+                  ),
+                text(shownName(s, y.item), z(13.5), i, { bold: true, s: { flex: 1 } }),
+              ],
+              tap(y),
+              `${did ? 'Open again' : 'Done'}: ${shownName(s, y.item)}, ${shownAt(s, y, d) || 'any time'}`,
+            );
+          },
+          across = w > 300 ? 3 : 2,
+          line = (label: string, l2: Due[], hot: boolean): Node =>
+            row({ w: 'fill', h: 44, align: 'center', gap: 4 }, [
+              row({ w: 42, h: 44, align: 'center' }, [text(label, z(12), hot ? c.tint : c.mut, { bold: hot })]),
+              ...l2.slice(0, l2.length > across ? across - 1 : across).map(chip),
+              l2.length > across &&
+                row(
+                  { w: 34, h: 38, align: 'center', justify: 'center' },
+                  [text(`+${l2.length - across + 1}`, z(12.5), c.mut, { bold: true })],
+                  go(d, 'day'),
+                  plural(l2.length - across + 1, 'more thing'),
+                ),
+              !l2.length && row({ flex: 1, h: 1, bg: c.line }, []),
+            ]),
+          n = Math.max(1, Math.floor((h - 2 * P - 36) / 44)),
+          rows = n - (any.length ? 1 : 0),
+          hourOf = (y: Due) => Math.floor(Math.min(1439, y.at! + (y.mark ? 0 : lateBy(s, d))) / 60),
+          open1 = timed.filter(y => !y.mark).map(hourOf)[0],
+          first = timed.length ? hourOf(timed[0]) : 8,
+          start = Math.max(0, Math.min(24 - Math.max(1, rows), d === now ? Math.min(Math.floor(minute / 60), open1 ?? 24) : first)),
+          // Hours without anything are left out when the rest would not fit
+          used = [...new Set(timed.map(hourOf))].filter(k => k >= start).sort((a, b) => a - b),
+          span = Array.from({ length: Math.max(0, rows) }, (_, i) => start + i),
+          hours = used.some(k => k >= start + rows) ? used.slice(0, Math.max(0, rows)) : span;
+        return col({ ...base, p: P }, [
+          top,
+          any.length > 0 && line('Any', any, false),
+          ...hours.map(k =>
+            line(
+              clock(k * 60),
+              timed.filter(y => hourOf(y) === k),
+              d === now && k === Math.floor(minute / 60),
+            ),
+          ),
+        ]);
+      }
+      if (kind === 'week') {
+        const fit = Math.max(0, Math.floor((h - 2 * P - 36 - 46) / 19));
+        return col({ ...base, p: P }, [
+          top,
+          row(
+            { w: 'fill', flex: 1, gap: 3 },
+            weekOf(d).map(k => {
+              const l2 = special(calList(s, k, now)),
+                m = l2.length > fit ? Math.max(Math.min(1, fit), fit - 1) : fit;
+              return col(
+                { flex: 1, h: 'fill', align: 'center' },
+                [
+                  text(w > 260 ? WEEK[weekday(k)] : WEEK[weekday(k)][0], z(11), k === now ? c.tint : c.mut, { bold: k === now }),
+                  num(k, false, 26),
+                  ...l2.slice(0, m).map(y => small(y, k, 17, 10)),
+                  fit !== 1 && l2.length > m && text(`+${l2.length - m}`, z(10.5), c.mut),
+                ],
+                go(k, 'day'),
+                `${full(k)}, ${plural(l2.length, 'thing')}`,
+              );
+            }),
+          ),
+        ]);
+      }
+      const days = monthDays(monthOf(d)),
+        weeks = days.length / 7,
+        ch = (h - 2 * P - 36 - 16) / weeks,
+        z0 = Math.max(14, Math.min(22, ch - 8)),
+        fit = Math.max(0, Math.floor((ch - z0 - 2) / 15));
+      return col({ ...base, p: P }, [
+        top,
+        row(
+          { w: 'fill', h: 16 },
+          WEEK.map(k => row({ flex: 1, justify: 'center' }, [text(k[0], z(11), c.mut)])),
+        ),
+        ...Array.from({ length: weeks }, (_, i) =>
+          row(
+            { w: 'fill', flex: 1, gap: 2 },
+            days.slice(i * 7, i * 7 + 7).map(k => {
+              const l2 = special(calList(s, k, now)),
+                left = l2.filter(y => !y.mark).length,
+                m = l2.length > fit ? Math.max(Math.min(1, fit), fit - 1) : fit;
+              return col(
+                { flex: 1, h: 'fill', align: 'center' },
+                [
+                  num(k, monthOf(k) !== monthOf(d), z0),
+                  // No room for names: a line that is strong while something is left
+                  ...(fit
+                    ? l2.slice(0, m).map(y => small(y, k, 13, 8.5))
+                    : l2.length
+                      ? [row({ w: 14, h: 4, r: l.r ? 2 : 0, bg: left ? c.acc : c.line, mt: 1 }, [])]
+                      : []),
+                  fit > 1 && l2.length > m && text(`+${l2.length - m}`, z(9), c.mut),
+                ],
+                go(k, 'day'),
+                `${full(k)}, ${plural(l2.length, 'thing')}`,
+              );
+            }),
+          ),
+        ),
+      ]);
     }
   }
   return say('Nishta', '', '');

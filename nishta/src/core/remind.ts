@@ -1,6 +1,6 @@
 // The reminders for the coming days, as plain data. The phone sets them itself, so they come without internet.
 import { clock, Day, full, mins, minutesNow, range, weekday } from './dates';
-import type { Push, State } from './model';
+import type { Push, Sound, State } from './model';
 import { dayList, isMust, lateBy, missed, phaseReady, phaseName, shownName } from './rules';
 export type Nudge = {
   key: string;
@@ -9,6 +9,8 @@ export type Nudge = {
   title: string;
   text: string;
   push: Push;
+  full?: boolean;
+  sound?: Sound;
   kind: 'item' | 'product' | 'sunday' | 'phase';
   id: string;
   times: number;
@@ -23,8 +25,8 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
     q = s.set;
   const add = (n: Nudge, must: boolean) => {
     if (n.day === now && n.min <= minute) return;
-    // An alarm is asked for by name, so quiet hours let it through. Others wait for the morning, or are left out at work.
-    if (n.push !== 'alarm' && q.sleep.on && inside(n.min, q.sleep.from, q.sleep.to)) return;
+    // A full screen one is asked for by name, so quiet hours let it through. Others wait for the morning, or are left out at work.
+    if (!n.full && q.sleep.on && inside(n.min, q.sleep.from, q.sleep.to)) return;
     if (!must && q.work.on && weekday(n.day) < 5 && inside(n.min, q.work.from, q.work.to)) return;
     out.push(n);
   };
@@ -48,7 +50,9 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
             ? 'You missed this yesterday. Do it today and your streak stays.'
             : [must ? 'Must-do' : '', x.at === null ? '' : clock(at), i.hidden && s.set.hide ? '' : i.note].filter(Boolean).join(', ') ||
               'Today',
-          push: bad && i.push === 'once' ? 'repeat' : i.push,
+          push: bad ? 'repeat' : i.push,
+          full: i.full,
+          sound: i.sound,
           kind: 'item',
           id: i.id,
           times: 0,

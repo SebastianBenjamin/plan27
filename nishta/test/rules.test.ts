@@ -1,3 +1,4 @@
+import { blocks, calList, monthDays } from '../src/core/cal';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as A from '../src/core/actions';
@@ -181,7 +182,7 @@ test('reminders: times, quiet hours, late, missed and hidden names', () => {
   let s = st([
     I('Gym', { time: '18:30', remind: true, must: true }),
     I('Trim', { time: '23:00', remind: true, hidden: true }),
-    I('Wake', { time: '06:00', remind: true, push: 'alarm' }),
+    I('Wake', { time: '06:00', remind: true, full: true }),
     I('No', { time: '12:00' }),
   ]);
   let n = nudges(s, mon, 0, 0);
@@ -297,4 +298,29 @@ test('quick add understands days, dates and times', () => {
   assert.deepEqual(q('call 25:99'), ['Call 25:99', 0, undefined]);
   assert.deepEqual(q('sunday 12 am'), ['', 6, '00:00']);
   assert.deepEqual(q('  '), ['', 0, undefined]);
+});
+
+test('calendar: things at the same time stand side by side, later ones start again on the left', () => {
+  const s = {
+      ...empty(),
+      items: [
+        I('A', { time: '09:00', long: 60 }),
+        I('B', { time: '09:30', long: 30 }),
+        I('C', { time: '10:00', long: 30 }),
+        I('D', { time: '23:50', long: 60 }),
+        I('E'),
+      ],
+    },
+    b = blocks(s, calList(s, mon, mon), mon);
+  assert.deepEqual(
+    b.map(x => [x.x.item.name, x.lane, x.lanes, x.to]),
+    [
+      ['A', 0, 2, 600],
+      ['B', 1, 2, 600],
+      ['C', 0, 1, 630],
+      ['D', 0, 1, 1440],
+    ],
+  );
+  assert.equal(monthDays(2027 * 12 + 1).length, 28); // February 2027 starts on a Monday
+  assert.equal(monthDays(2027 * 12 + 4).length % 7, 0);
 });

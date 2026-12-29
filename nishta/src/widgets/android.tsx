@@ -111,11 +111,21 @@ function draw(n: Node, font: Fonts, key: number, inRow: boolean): React.JSX.Elem
 // "Late" and "Skip" ask their question inside the widget. The question goes away by itself after a minute.
 let ask: { what: Ask; at: number } = { what: '', at: 0 };
 const asking = () => (Date.now() - ask.at < 60_000 ? ask.what : '');
+// Another day, week or month stays on a calendar widget for ten minutes, then it is the present one again.
+const paged: Record<string, { by: number; at: number }> = {};
+const pageOf = (id: string) => (paged[id] && Date.now() - paged[id].at < 600_000 ? paged[id].by : 0);
 export function widget(s: State, info: Pick<WidgetInfo, 'widgetName' | 'width' | 'height'>) {
   const l = lookFor(s, info.widgetName),
     font: Fonts = { ...l.font, big: l.big },
     one = (dark: boolean) =>
-      draw(named(plan(s, { id: info.widgetName, w: info.width, h: info.height }, dark, today(), minutesNow(), asking())), font, 0, false);
+      draw(
+        named(
+          plan(s, { id: info.widgetName, w: info.width, h: info.height }, dark, today(), minutesNow(), asking(), pageOf(info.widgetName)),
+        ),
+        font,
+        0,
+        false,
+      );
   return s.set.mode === 'phone' ? { light: one(false), dark: one(true) } : one(s.set.mode === 'dark');
 }
 function change(s: State, t: Tap): State {
@@ -148,11 +158,12 @@ export async function onWidget({ widgetInfo, widgetAction, clickAction, clickAct
   catchUp();
   const t = clickActionData as Tap | undefined;
   if (widgetAction === 'WIDGET_CLICK' && t && clickAction !== 'OPEN_URI') {
-    ask = { what: t.do === 'ask' ? t.what : '', at: Date.now() };
-    if (t.do !== 'ask') quiet(s => change(s, t));
+    if (t.do === 'page') paged[t.id] = { by: t.by, at: Date.now() };
+    else ask = { what: t.do === 'ask' ? t.what : '', at: Date.now() };
+    if (t.do !== 'ask' && t.do !== 'page') quiet(s => change(s, t));
   }
   renderWidget(widget(load(), widgetInfo));
-  if (widgetAction === 'WIDGET_CLICK' && t?.do !== 'ask') await redraw();
+  if (widgetAction === 'WIDGET_CLICK' && t?.do !== 'ask' && t?.do !== 'page') await redraw();
   setNow(load());
 }
 // Every widget shows the same day, so all of them are drawn again after a change.

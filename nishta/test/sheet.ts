@@ -35,6 +35,11 @@ let body = '';
 if (mode === 'picker')
   for (const w of WIDGETS)
     body += cell('Stack', w.id, w.size[0] * 73 - 16, w.size[1] * 118 - 16 > 400 ? 330 : [0, 60, 146, 250, 330][w.size[1]], true);
+else if (mode === 'cal')
+  LOOKS.forEach(
+    (l, i) =>
+      (body += `<section>${cell(l.name, 'CalDay', 330, 330, i % 2 === 0)}${cell(l.name, 'CalWeek', 330, 240, i % 2 === 1)}${cell(l.name, 'CalMonth', 330, 330, i % 2 === 0)}${i < 2 ? cell(l.name, 'CalDay', 200, 200, true) + cell(l.name, 'CalWeek', 240, 140, true) + cell(l.name, 'CalMonth', 240, 210, true) + cell(l.name, 'CalMonth', 330, 500, true) : ''}</section>`),
+  );
 else if (mode === 'looks')
   LOOKS.forEach(
     (l, i) =>

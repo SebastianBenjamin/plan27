@@ -39,6 +39,7 @@ class NudgeModule : Module() {
     // ---------- Reminders
     Function("setAll") { json: String, live: List<String> -> Nudges.replace(c, json, live.toSet()) }
     Function("take") { Nudges.take(c) }
+    Function("tryOut") { full: Boolean, sound: String -> Nudges.tryOut(c, full, sound) }
     Function("allowed") {
       val m = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
       val n = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -306,3 +306,5 @@ export const ending = (s: State, now: Day) =>
     p => p.on && p.have && p.days > 0 && p.finish !== undefined && p.finish <= now && (p.ask === undefined || p.ask <= now),
   );
 export const goodLink = (l: string) => /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(l.trim());
+export const longWords = (m: number) =>
+  [m >= 60 ? plural(Math.floor(m / 60), 'hour') : '', m % 60 ? `${m % 60} minutes` : ''].filter(Boolean).join(' ');

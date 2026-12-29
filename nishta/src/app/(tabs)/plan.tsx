@@ -165,18 +165,20 @@ export default function PlanTab() {
       )}
       {v === 'products' && <Products />}
       {v !== 'products' && s.items.length > 0 && (
-        <Tap
-          label="Sunday reset"
-          onPress={() => router.push('/reset')}
-          style={{ backgroundColor: c.card, borderRadius: r, paddingHorizontal: 16, marginTop: 16, minHeight: 58 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T b style={{ flex: 1 }}>
-              Sunday reset
-            </T>
-            <Icon name="right" size={20} />
-          </View>
-        </Tap>
+        <Card pad={0} style={{ paddingHorizontal: 16, marginTop: 16 }}>
+          <Row
+            title="Stats"
+            sub="Streaks and how each must-do goes"
+            onPress={() => router.push('/stats')}
+            right={<Icon name="right" size={20} />}
+          />
+          <Row
+            title="Sunday reset"
+            sub="Look back and plan the week"
+            onPress={() => router.push('/reset')}
+            right={<Icon name="right" size={20} />}
+          />
+        </Card>
       )}
     </Page>
   );

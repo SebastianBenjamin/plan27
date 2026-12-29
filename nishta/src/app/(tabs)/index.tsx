@@ -9,8 +9,8 @@ import { act } from '../../store';
 import { Btn, Card, Chips, Field, H, Icon, Nothing, Page, Round, Seg, Sheet, T, Tap, TickBox } from '../../ui/kit';
 import { Cheer, Hero } from '../../ui/motion';
 import { NowCard } from '../../ui/NowCard';
+import { Ask, DueSheets } from '../../ui/DueSheets';
 import { useApp } from '../../ui/use';
-type Ask = { kind: 'skip' | 'late' | 'more'; x: Due } | null;
 export default function Today() {
   const { s, now, minute, c, r } = useApp(),
     [view, setView] = useState<'now' | 'all'>('now'),
@@ -52,14 +52,18 @@ export default function Today() {
         </View>
       </Tap>
       {of > 0 && (
-        <View accessible accessibilityLabel={`${st.ok.length} of ${plural(of, 'must-do')} done`} style={{ alignItems: 'flex-end' }}>
+        <Tap
+          onPress={() => router.push('/stats')}
+          label={`${st.ok.length} of ${plural(of, 'must-do')} done. Open stats`}
+          style={{ alignItems: 'flex-end' }}
+        >
           <T b size={17} color={c.tint}>
             {st.ok.length} of {of}
           </T>
           <T dim size={12}>
             must-dos
           </T>
-        </View>
+        </Tap>
       )}
       <Round name="bell" label="Reminders" onPress={() => router.push('/alerts')} />
       <Round
@@ -82,7 +86,7 @@ export default function Today() {
         label={`${y.item.name}${y.at !== null ? `, ${shownAt(s, y, d)}` : ''}${sk ? ', skipped' : ''}`}
         hint="Hold for a note, skip or change"
         onPress={() => done(y)}
-        onLong={() => setAsk({ kind: 'more', x: y })}
+        onLong={() => setAsk({ kind: 'more', x: y, d })}
         style={{
           width: '48.5%',
           minHeight: 82,
@@ -130,7 +134,7 @@ export default function Today() {
                     label={y.item.name}
                     hint="Hold for a note, skip or change"
                     onPress={() => done(y)}
-                    onLong={() => setAsk({ kind: 'more', x: y })}
+                    onLong={() => setAsk({ kind: 'more', x: y, d })}
                     style={{ minHeight: 50, paddingHorizontal: 10 }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -188,7 +192,6 @@ export default function Today() {
       </View>
     );
   };
-  const m = ask?.x;
   return (
     <Page tabs plain>
       {head}
@@ -217,9 +220,9 @@ export default function Today() {
             done={st.ok.length}
             of={of}
             onDone={() => done(x)}
-            onSkip={() => setAsk({ kind: 'skip', x })}
-            onLate={() => setAsk({ kind: 'late', x })}
-            onOpen={() => setAsk({ kind: 'more', x })}
+            onSkip={() => setAsk({ kind: 'skip', x, d })}
+            onLate={() => setAsk({ kind: 'late', x, d })}
+            onOpen={() => setAsk({ kind: 'more', x, d })}
           />
           <View style={{ marginTop: 18, marginHorizontal: 4, gap: 8 }}>
             {q.slice(1, 4).map(y => (
@@ -235,31 +238,7 @@ export default function Today() {
       ) : (
         end()
       )}
-      <Sheet
-        open={ask?.kind === 'skip'}
-        onClose={() => setAsk(null)}
-        title="Why are you skipping?"
-        sub="Your Sunday reset uses this to fix the plan."
-      >
-        <Chips
-          items={WHYS.map(w => [w, w])}
-          value={undefined}
-          onChange={w => {
-            act(`Skipped: ${w.toLowerCase()}`, t => skip(t, d, m!.item.id, w, now));
-            setAsk(null);
-          }}
-        />
-        <Btn
-          small
-          kind="soft"
-          text="Do it tomorrow instead"
-          style={{ marginTop: 14 }}
-          onPress={() => {
-            act(`${m!.item.name} moved to tomorrow`, t => putOff(t, d, m!.item.id));
-            setAsk(null);
-          }}
-        />
-      </Sheet>
+      <DueSheets ask={ask} setAsk={setAsk} />
       <Sheet
         open={ask?.kind === 'late'}
         onClose={() => setAsk(null)}
@@ -292,14 +271,6 @@ export default function Today() {
           />
         )}
       </Sheet>
-      <Sheet
-        open={ask?.kind === 'more'}
-        onClose={() => setAsk(null)}
-        title={m?.item.name ?? ''}
-        sub={m ? [m.item.time ?? '', m.item.note].filter(Boolean).join(', ') : ''}
-      >
-        {m && <More key={m.item.id + d} x={m} d={d} close={() => setAsk(null)} onSkip={() => setAsk({ kind: 'skip', x: m })} />}
-      </Sheet>
       <Sheet open={cal} onClose={() => setCal(false)} title="Go to a day">
         <Calendar
           value={d}
@@ -310,49 +281,6 @@ export default function Today() {
         />
       </Sheet>
     </Page>
-  );
-}
-function More({ x, d, close, onSkip }: { x: Due; d: Day; close: () => void; onSkip: () => void }) {
-  const { s, now } = useApp(),
-    mk = s.log[d]?.[x.item.id],
-    [note, setNote] = useState(mk?.note ?? '');
-  return (
-    <>
-      <Field label="Note for this day" value={note} onChange={setNote} lines={2} hint="How did it go?" />
-      <View style={{ gap: 10, marginTop: 14 }}>
-        <Btn
-          small
-          text={mk?.s === 'done' ? 'Save the note' : 'Mark done'}
-          onPress={() => {
-            act(mk?.s === 'done' ? 'Note saved' : `${x.item.name} done`, t =>
-              setMark(t, d, x.item.id, { s: 'done', note: note.trim() || undefined }, now),
-            );
-            close();
-          }}
-        />
-        {mk && (
-          <Btn
-            small
-            kind="soft"
-            text="Open it again"
-            onPress={() => {
-              act(`${x.item.name} is open again`, t => setMark(t, d, x.item.id, null, now));
-              close();
-            }}
-          />
-        )}
-        {!mk && <Btn small kind="soft" text="Skip or move" onPress={onSkip} />}
-        <Btn
-          small
-          kind="soft"
-          text="Change it"
-          onPress={() => {
-            close();
-            router.push({ pathname: '/item', params: { id: x.item.id } });
-          }}
-        />
-      </View>
-    </>
   );
 }
 function Calendar({ value, onPick }: { value: Day; onPick: (d: Day) => void }) {

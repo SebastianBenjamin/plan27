@@ -16,7 +16,14 @@ const subs = new Set<() => void>(),
 const tell = () => subs.forEach(f => f());
 const merge = (d: Partial<State>): State => {
   const e = empty();
-  return { ...e, ...d, set: { ...e.set, ...d.set, sleep: { ...e.set.sleep, ...d.set?.sleep }, work: { ...e.set.work, ...d.set?.work } } };
+  // Fill in what an older version did not have
+  const items = (d.items ?? []).map(i => ({ ...i, full: i.full ?? false, sound: i.sound ?? 'both', long: i.long ?? 30 }));
+  return {
+    ...e,
+    ...d,
+    items,
+    set: { ...e.set, ...d.set, sleep: { ...e.set.sleep, ...d.set?.sleep }, work: { ...e.set.work, ...d.set?.work } },
+  };
 };
 export function load(): State {
   if (!state) {

@@ -39,3 +39,4 @@ export const vault = {
   copy: (_: string) => {},
   secret: (_: boolean) => {},
 };
+export const tryOut = (_full: boolean, _sound: string) => {};

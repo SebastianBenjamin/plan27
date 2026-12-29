@@ -3,25 +3,17 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { checkItem, dropItem, saveItem } from '../core/actions';
 import { plural } from '../core/dates';
-import { Item, Kind, newItem, Push } from '../core/model';
+import { Item, Kind, newItem } from '../core/model';
 import { allowed, askNotes } from '../core/nudge';
-import { itemWords, phaseName, planState } from '../core/rules';
+import { itemWords, longWords, phaseName, planState } from '../core/rules';
 import { act } from '../store';
-import { Btn, Card, Chips, DateRow, Err, Field, goBack, Label, Page, Seg, Stepper, Sure, SwitchRow, T, TimeRow } from '../ui/kit';
+import { Btn, Card, Chips, DateRow, Err, Field, goBack, Label, Page, Round, Seg, Stepper, Sure, SwitchRow, T, TimeRow } from '../ui/kit';
+import { PushPick } from '../ui/PushPick';
 import { EndPick, RepeatPick } from '../ui/Repeat';
 import { useApp } from '../ui/use';
-export const PUSH: [Push, string][] = [
-  ['once', 'One notification'],
-  ['repeat', 'Repeat until I answer'],
-  ['alarm', 'Ring like an alarm'],
-];
-export const PUSH_WORDS: Record<Push, string> = {
-  once: 'You get it one time.',
-  repeat: 'It comes back every 10 minutes, for up to 2 hours, until you answer it.',
-  alarm: 'It fills the screen and rings until you answer it.',
-};
+const LONG = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360, 420, 480];
 export default function ItemForm() {
-  const q = useLocalSearchParams<{ id?: string; day?: string; name?: string; kind?: Kind }>(),
+  const q = useLocalSearchParams<{ id?: string; day?: string; time?: string; name?: string; kind?: Kind }>(),
     { s, now, c, dark, r } = useApp(),
     old = s.items.find(i => i.id === q.id),
     [i, setI] = useState<Item>(
@@ -30,6 +22,7 @@ export default function ItemForm() {
         newItem(q.day ? Number(q.day) : now, {
           made: now,
           name: q.name ?? '',
+          time: q.time || undefined,
           kind: q.kind ?? 'habit',
           ...(q.kind === 'task' ? { rep: { type: 'once' } } : {}),
         }),
@@ -91,6 +84,18 @@ export default function ItemForm() {
       <Label>Time and options</Label>
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         <TimeRow bare title="Time" value={i.time} none onChange={time => set({ time })} />
+        {!!i.time && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 6 }}>
+            <View style={{ flex: 1 }}>
+              <T b>How long</T>
+              <T dim size={13} live>
+                {longWords(i.long)}
+              </T>
+            </View>
+            <Round name="minus" label="Shorter" size={44} onPress={() => set({ long: LONG.filter(x => x < i.long).pop() ?? 15 })} />
+            <Round name="plus" label="Longer" size={44} onPress={() => set({ long: LONG.find(x => x > i.long) ?? 480 })} />
+          </View>
+        )}
         {['every', 'monthly'].includes(i.rep.type) && (
           <SwitchRow
             title="Count from when I do it"
@@ -110,15 +115,7 @@ export default function ItemForm() {
           onChange={hidden => set({ hidden })}
         />
       </Card>
-      {i.remind && (
-        <>
-          <Label>How should it push you?</Label>
-          <Chips items={PUSH} value={i.push} onChange={push => set({ push })} />
-          <T dim size={13.5} style={{ marginTop: 8, marginHorizontal: 4 }}>
-            {PUSH_WORDS[i.push]}
-          </T>
-        </>
-      )}
+      {i.remind && <PushPick value={i} onChange={set} />}
       {i.kind !== 'reminder' && (
         <>
           <Label>Points when done</Label>

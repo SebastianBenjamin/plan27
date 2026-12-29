@@ -8,7 +8,7 @@ import { itemWords } from '../core/rules';
 import { quiet } from '../store';
 import { Btn, Card, Chips, H, Page, Round, Sheet, SwitchRow, T, TimeRow } from '../ui/kit';
 import { useApp } from '../ui/use';
-import { PUSH, PUSH_WORDS } from './item';
+import { PushPick, pushWords } from '../ui/PushPick';
 export default function Alerts() {
   const { s, c } = useApp(),
     [ok, setOk] = useState(allowed),
@@ -17,7 +17,7 @@ export default function Alerts() {
     put = (p: Partial<Settings>) => quiet(t => ({ ...t, set: { ...t.set, ...p } })),
     q = s.set,
     on = s.items.filter(i => i.on),
-    alarm = on.some(i => i.remind && i.push === 'alarm'),
+    alarm = on.some(i => i.remind && i.full),
     x = one && s.items.find(i => i.id === one.id);
   useFocusEffect(look);
   useEffect(() => {
@@ -63,8 +63,8 @@ export default function Alerts() {
       )}
       {ok.notes && alarm && !ok.full && (
         <Card style={{ marginTop: 14 }}>
-          <T b>Alarms cannot fill the screen</T>
-          <T dim>They still ring. Allow full screen to see them on a locked phone.</T>
+          <T b>Reminders cannot fill the screen</T>
+          <T dim>They still come. Allow full screen to see them on a locked phone.</T>
           <Btn small text="Allow" onPress={() => settings('full')} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
         </Card>
       )}
@@ -77,9 +77,7 @@ export default function Alerts() {
               <SwitchRow
                 key={i.id}
                 title={i.name}
-                sub={[i.must ? 'Must-do' : '', itemWords(i), i.remind ? PUSH.find(p => p[0] === i.push)![1].toLowerCase() : '']
-                  .filter(Boolean)
-                  .join(', ')}
+                sub={[i.must ? 'Must-do' : '', itemWords(i), i.remind ? pushWords(i) : ''].filter(Boolean).join(', ')}
                 on={i.remind}
                 onChange={remind => (quiet(t => saveItem(t, { ...i, remind })), remind && setOne(i))}
               />
@@ -115,7 +113,7 @@ export default function Alerts() {
       <Card pad={0} style={box}>
         <SwitchRow
           title="While I sleep"
-          sub={q.sleep.on ? `${q.sleep.from} to ${q.sleep.to}, only alarms ring` : 'Off'}
+          sub={q.sleep.on ? `${q.sleep.from} to ${q.sleep.to}, only full screen ones come` : 'Off'}
           on={q.sleep.on}
           onChange={v => put({ sleep: { ...q.sleep, on: v } })}
         />
@@ -132,15 +130,11 @@ export default function Alerts() {
       <Card pad={0} style={box}>
         <SwitchRow title="Hide private tasks" sub="Say Personal task instead of the name" on={q.hide} onChange={hide => put({ hide })} />
       </Card>
-      <Sheet open={!!x && x.remind} onClose={() => setOne(null)} title={x?.name ?? ''} sub="How should it push you?">
+      <Sheet open={!!x && x.remind} onClose={() => setOne(null)} title={x?.name ?? ''}>
         {x && (
           <>
-            <Chips items={PUSH} value={x.push} onChange={push => quiet(t => saveItem(t, { ...x, push }))} />
-            <T dim style={{ marginTop: 10 }}>
-              {PUSH_WORDS[x.push]}
-            </T>
-            <View style={{ height: 14 }} />
             <TimeRow title="Time" value={x.time} none onChange={time => quiet(t => saveItem(t, { ...x, time }))} />
+            <PushPick value={x} onChange={p => quiet(t => saveItem(t, { ...x, ...p }))} />
             <Btn text="OK" onPress={() => setOne(null)} style={{ marginTop: 16 }} />
           </>
         )}

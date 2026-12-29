@@ -2,7 +2,7 @@
 import { requireNativeModule } from 'expo-modules-core';
 import { AppRegistry, PermissionsAndroid, Platform } from 'react-native';
 import { Day, today, utc } from './dates';
-import type { State } from './model';
+import type { Sound, State } from './model';
 import { nudges } from './remind';
 import { dayList, ending } from './rules';
 export type VaultState = { made: boolean; question: string; finger: boolean; waitPin: number; waitAnswer: number };
@@ -21,6 +21,8 @@ export function setNow(s: State) {
       day: n.day,
       kind: n.kind,
       push: n.push,
+      full: !!n.full,
+      sound: n.sound ?? 'both',
       title: n.title,
       text: n.text,
       at: at(n.day, n.min),
@@ -64,6 +66,8 @@ export async function askNotes(): Promise<boolean> {
   } else if (!allowed().notes) settings('notes');
   return allowed().notes;
 }
+// Shows a sample in 5 seconds
+export const tryOut = (full: boolean, sound: Sound) => N.tryOut(full, sound);
 export const setIcon = (name: 'tally' | 'steps') => N.setIcon(name === 'tally' ? 'Tally' : 'Steps');
 export const vault = {
   state: (): VaultState => JSON.parse(N.vaultState()),

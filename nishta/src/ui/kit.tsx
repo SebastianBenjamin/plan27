@@ -634,6 +634,7 @@ export function Page({
   tabs,
   onBack,
   plain,
+  fixed,
 }: Kids & {
   title?: string;
   sub?: string;
@@ -643,42 +644,52 @@ export function Page({
   tabs?: boolean;
   onBack?: () => void;
   plain?: boolean;
+  fixed?: boolean; // no scrolling of its own
 }) {
   const { c } = useApp();
+  const top = !plain && (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
+      {(back || onBack) && <Round name="left" label="Back" onPress={onBack ?? goBack} />}
+      <View style={{ flex: 1 }}>
+        <T b size={back || onBack ? 21 : 25} head lines={2}>
+          {title}
+        </T>
+        {!!sub && (
+          <T dim size={14}>
+            {sub}
+          </T>
+        )}
+      </View>
+      {right}
+    </View>
+  );
   return (
     <SafeAreaView edges={tabs ? ['top'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 16,
-            paddingBottom: 28,
-            flexGrow: 1,
-            width: '100%',
-            maxWidth: 620,
-            alignSelf: 'center',
-          }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {!plain && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
-              {(back || onBack) && <Round name="left" label="Back" onPress={onBack ?? goBack} />}
-              <View style={{ flex: 1 }}>
-                <T b size={back || onBack ? 21 : 25} head lines={2}>
-                  {title}
-                </T>
-                {!!sub && (
-                  <T dim size={14}>
-                    {sub}
-                  </T>
-                )}
-              </View>
-              {right}
-            </View>
-          )}
-          {enterAll(children)}
-        </ScrollView>
+        {fixed && (
+          <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+            {top}
+            {children}
+          </View>
+        )}
+        {!fixed && (
+          <ScrollView
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 16,
+              paddingBottom: 28,
+              flexGrow: 1,
+              width: '100%',
+              maxWidth: 620,
+              alignSelf: 'center',
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {top}
+            {enterAll(children)}
+          </ScrollView>
+        )}
         {foot && (
           <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
             {foot}

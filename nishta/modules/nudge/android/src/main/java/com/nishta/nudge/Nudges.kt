@@ -12,6 +12,8 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
@@ -26,6 +28,13 @@ object Nudges {
   private const val EVERY = 10 * 60_000L // a "repeat" reminder comes back after this long
   private const val MOST = 12 // and at most this many times
   private const val OLD = 90 * 60_000L // after a phone was off, older ones are not shown any more
+
+  private val LONG = longArrayOf(0, 700, 400, 700, 400)
+  private val SHORT = longArrayOf(0, 250, 150, 250)
+  private val WAYS = listOf(
+    "n_both" to "Sound and vibration", "n_vib" to "Vibration only", "n_none" to "Silent",
+    "f_both" to "Full screen, sound and vibration", "f_vib" to "Full screen, vibration only", "f_none" to "Full screen, silent"
+  )
 
   fun prefs(c: Context): SharedPreferences = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -74,7 +83,7 @@ object Nudges {
       val at = o.optLong("at", Long.MAX_VALUE)
       if (at in 1 until first) {
         first = at
-        ring = o.optString("push") == "alarm"
+        ring = o.optBoolean("full")
       }
     }
     val m = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -165,16 +174,34 @@ object Nudges {
   private fun channels(c: Context) {
     if (Build.VERSION.SDK_INT < 26) return
     val m = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    m.createNotificationChannel(NotificationChannel("remind", "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
-    m.createNotificationChannel(NotificationChannel("must", "Must-dos", NotificationManager.IMPORTANCE_HIGH))
-    val ring = NotificationChannel("alarm", "Alarms", NotificationManager.IMPORTANCE_HIGH)
-    ring.setSound(
-      RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-      AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-    )
-    ring.enableVibration(true)
-    ring.vibrationPattern = longArrayOf(0, 600, 400, 600, 400)
-    m.createNotificationChannel(ring)
+    // Android keeps sound and vibration with the channel, so each way to come has its own.
+    if (m.getNotificationChannel("n_both") != null) return
+    val alarm = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+    val note = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    for ((id, name) in WAYS) {
+      val full = id.startsWith("f_")
+      val ch = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)
+      if (id.endsWith("both")) {
+        ch.setSound(
+          if (full) alarm else note,
+          AudioAttributes.Builder().setUsage(if (full) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        )
+      } else ch.setSound(null, null)
+      if (id.endsWith("none")) ch.enableVibration(false)
+      else {
+        ch.enableVibration(true)
+        ch.vibrationPattern = if (full) LONG else SHORT
+      }
+      m.createNotificationChannel(ch)
+    }
+  }
+
+  /** A sample of one way to come, after a moment to lock the phone. */
+  fun tryOut(c: Context, full: Boolean, sound: String) {
+    Handler(Looper.getMainLooper()).postDelayed({
+      show(c, JSONObject().put("key", "try").put("kind", "try").put("title", "This is how it comes").put("text", "Answer it to close it").put("full", full).put("sound", sound))
+    }, 5000)
   }
 
   private fun act(c: Context, key: String, what: String): PendingIntent {
@@ -186,20 +213,21 @@ object Nudges {
   private fun show(c: Context, o: JSONObject) {
     channels(c)
     val key = o.getString("key")
-    val push = o.optString("push", "once")
+    val full = o.optBoolean("full")
+    val sound = o.optString("sound", "both").let { if (it == "vib" || it == "none") it else "both" }
     val item = o.optString("kind") == "item"
     val open = Intent(Intent.ACTION_VIEW, Uri.parse(o.optString("to", "nishta://"))).setPackage(c.packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     val icon = c.resources.getIdentifier("nudge_icon", "drawable", c.packageName).takeIf { it != 0 } ?: android.R.drawable.ic_popup_reminder
-    val b = NotificationCompat.Builder(c, if (push == "alarm") "alarm" else if (push == "repeat") "must" else "remind")
+    val b = NotificationCompat.Builder(c, (if (full) "f_" else "n_") + sound)
       .setSmallIcon(icon)
       .setColor(0xFF5B8F2B.toInt())
       .setContentTitle(o.optString("title"))
       .setContentText(o.optString("text"))
       .setStyle(NotificationCompat.BigTextStyle().bigText(o.optString("text")))
       .setContentIntent(PendingIntent.getActivity(c, code(key), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-      .setPriority(if (push == "once") NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_MAX)
-      .setCategory(if (push == "alarm") NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+      .setPriority(NotificationCompat.PRIORITY_MAX)
+      .setCategory(if (full) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setAutoCancel(!item)
       .setDeleteIntent(act(c, key, "swipe"))
@@ -208,15 +236,18 @@ object Nudges {
       b.addAction(0, "Snooze 15 min", act(c, key, "snooze"))
       b.addAction(0, "Tomorrow", act(c, key, "tomorrow"))
     } else if (o.optString("kind") == "product") b.addAction(0, "Later", act(c, key, "snooze"))
-    if (push == "alarm") {
-      val full = Intent(c, AlarmActivity::class.java).putExtra("key", key).putExtra("title", o.optString("title")).putExtra("text", o.optString("text"))
+    if (Build.VERSION.SDK_INT < 26) {
+      if (sound == "both") b.setSound(RingtoneManager.getDefaultUri(if (full) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION))
+      if (sound != "none") b.setVibrate(if (full) LONG else SHORT)
+    }
+    if (full) {
+      val page = Intent(c, AlarmActivity::class.java).putExtra("key", key).putExtra("title", o.optString("title")).putExtra("text", o.optString("text"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-      b.setFullScreenIntent(PendingIntent.getActivity(c, code("full$key"), full, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE), true)
+      b.setFullScreenIntent(PendingIntent.getActivity(c, code("full$key"), page, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE), true)
       b.setOngoing(true)
-      if (Build.VERSION.SDK_INT < 26) b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
     }
     val n = b.build()
-    if (push == "alarm") n.flags = n.flags or Notification.FLAG_INSISTENT
+    if (full && sound != "none") n.flags = n.flags or Notification.FLAG_INSISTENT
     try {
       NotificationManagerCompat.from(c).notify(code(key), n)
     } catch (e: SecurityException) {

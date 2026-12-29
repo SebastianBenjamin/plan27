@@ -7,6 +7,7 @@ export type Tap =
   | { do: 'ask'; what: '' | 'late' | 'skip' }
   | { do: 'add'; name: string }
   | { do: 'buy' | 'left' | 'wait'; id: string }
+  | { do: 'page'; id: string; by: number } // another day, week or month on a calendar widget
   | { do: 'open'; path: string };
 export type Size = number | 'fill';
 export type Style = {

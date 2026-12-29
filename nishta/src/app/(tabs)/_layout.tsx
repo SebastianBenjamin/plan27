@@ -6,11 +6,12 @@ import { Icon, T, Tap } from '../../ui/kit';
 import type { IconName } from '../../ui/icons';
 import { Pop, useStill } from '../../ui/motion';
 import { useApp } from '../../ui/use';
+// Stats opens from the counter on Today, so the bar keeps five places.
 const L: [string, string, IconName][] = [
   ['index', 'Today', 'today'],
-  ['month', 'Month', 'month'],
+  ['calendar', 'Calendar', 'calendar'],
   ['plan', 'Plan', 'plan'],
-  ['stats', 'Stats', 'stats'],
+  ['month', 'Buy', 'month'],
   ['vault', 'Vault', 'vault'],
 ];
 export default function Layout() {
@@ -53,7 +54,7 @@ export default function Layout() {
         </View>
       )}
     >
-      {L.map(([k]) => (
+      {[...L.map(x => x[0]), 'stats'].map(k => (
         <Tabs.Screen key={k} name={k} />
       ))}
     </Tabs>

@@ -355,3 +355,24 @@ export function Cheer({ wait = 500 }: { wait?: number }) {
     </View>
   );
 }
+// The next day, week or month slides in from its side
+export function Slide({ dir, children }: { dir: number; children: React.ReactNode }) {
+  const still = useStill(),
+    m = useMove(),
+    v = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) v.setValue(1);
+    else run(v, 1, Math.min(380, m.ms), 'soft').start();
+  }, [still]);
+  return (
+    <Animated.View
+      style={{
+        flex: 1,
+        opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+        transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [dir * 60, 0] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}

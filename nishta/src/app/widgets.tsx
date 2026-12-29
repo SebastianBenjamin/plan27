@@ -29,7 +29,12 @@ export default function WidgetsPage() {
             <View
               style={{ backgroundColor: dark ? '#33505b' : '#b9cbd1', borderRadius: r, padding: 16, marginTop: 10, alignItems: 'center' }}
             >
-              <WidgetPic s={s} id={x.id} w={x.size[0] === 2 ? 150 : w} h={x.size[1] === 1 ? 64 : x.size[1] === 2 ? 156 : 320} />
+              <WidgetPic
+                s={s}
+                id={x.id}
+                w={x.size[0] === 2 ? 150 : w}
+                h={x.size[1] === 1 ? 64 : x.size[1] === 2 ? 156 : x.size[1] === 3 ? 240 : 330}
+              />
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <Btn

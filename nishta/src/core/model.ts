@@ -7,7 +7,8 @@ export type Repeat =
   | { type: 'times'; n: number } // so many times a week, on any day
   | { type: 'monthly'; date: number }; // 1 to 31; a short month uses its last day
 export type End = { type: 'never' } | { type: 'date'; day: Day } | { type: 'count'; n: number };
-export type Push = 'once' | 'repeat' | 'alarm';
+export type Push = 'once' | 'repeat'; // repeat: again and again until it is answered
+export type Sound = 'both' | 'vib' | 'none';
 export type Kind = 'habit' | 'task' | 'reminder';
 export type Item = {
   id: string;
@@ -24,6 +25,9 @@ export type Item = {
   must: boolean;
   remind: boolean;
   push: Push;
+  full: boolean; // fills the screen
+  sound: Sound;
+  long: number; // minutes it takes, for the calendar
   hidden: boolean; // shown as "Personal task" on widgets and notifications
   points: number;
   on: boolean;
@@ -148,6 +152,9 @@ export const newItem = (day: Day, more: Partial<Item> = {}): Item => ({
   must: false,
   remind: false,
   push: 'once',
+  full: false,
+  sound: 'both',
+  long: 30,
   hidden: false,
   points: 1,
   on: true,
