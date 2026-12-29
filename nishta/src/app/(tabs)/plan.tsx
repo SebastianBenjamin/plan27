@@ -25,7 +25,7 @@ export default function PlanTab() {
       total = p.end === undefined ? 0 : p.end - p.start,
       main = st === 'on',
       ink = main ? c.on : c.ink,
-      n = s.items.filter(i => i.plan === p.id).length;
+      n = s.items.filter(i => i.plan === p.id && i.rep.type !== 'once').length;
     return (
       <Tap
         key={p.id}

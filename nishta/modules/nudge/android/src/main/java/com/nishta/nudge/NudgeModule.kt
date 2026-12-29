@@ -112,6 +112,16 @@ class NudgeModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
+    // ---------- Text from other apps
+    Function("pasteText") {
+      val m = c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+      m.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(c)?.toString()?.take(200_000)
+    }
+    Function("copyText") { text: String ->
+      (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Nishta", text))
+    }
+    Function("takeShared") { ShareActivity.take(c) }
+
     // A copied password is marked as secret, so the keyboard does not show it.
     Function("copySecret") { text: String ->
       val clip = ClipData.newPlainText("", text)

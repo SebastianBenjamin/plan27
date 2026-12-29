@@ -40,3 +40,7 @@ export const vault = {
   secret: (_: boolean) => {},
 };
 export const tryOut = (_full: boolean, _sound: string) => {};
+const clip = globalThis as { nishtaClip?: string };
+export const pasteText = () => clip.nishtaClip ?? '';
+export const takeShared = () => '';
+export const copyText = (t: string) => void (clip.nishtaClip = t);

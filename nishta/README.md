@@ -7,3 +7,5 @@ An Android app for plans, habits, products and passwords. Everything stays on th
 
 `npm run check` runs the type check and the tests. `npx expo start --web` opens it in a browser.
 A push to the `nishta` branch builds the APK (branch `nishta-apk`) and tries it on an emulator.
+
+An AI can write plans, habits and tasks for it: Settings, "Add from an AI", has the instructions to give it. `src/core/share.ts` reads the answer, and nothing is added before you have seen it.

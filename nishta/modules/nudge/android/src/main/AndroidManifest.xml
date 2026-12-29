@@ -17,6 +17,21 @@
         <action android:name="android.intent.action.TIMEZONE_CHANGED" />
       </intent-filter>
     </receiver>
+    <activity
+      android:name=".ShareActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:label="Nishta"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="application/json" />
+      </intent-filter>
+    </activity>
     <service android:name=".AnswerService" android:exported="false" />
     <activity
       android:name=".AlarmActivity"

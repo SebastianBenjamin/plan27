@@ -257,6 +257,13 @@ def vault():
     stop(); start(); link('nishta://vault'); has('Vault is locked'); field('PIN', '111111'); hide(); tap('Open', wait=6); has('not right'); tap('I forgot my PIN', wait=3); has('First robot'); field('Your answer', 'cubit'); hide(); tap('Check the answer', wait=8); has('New PIN')
     adb('root'); time.sleep(3); x = sh(f'grep -rl abc123xyz /data/data/{APP}'); assert '/data/data' not in x or 'No such' in x, 'readable on the phone: ' + x[:300]
 step('Vault', vault)
+def ai():
+    # Another app shares an AI's answer to Nishta
+    t = '{"plan":{"name":"Plan from an AI","start":"%s","phases":[["Base",2]]},"items":[{"name":"Morning walk","repeat":"daily","time":"07:00","remind":"full","sound":"vib"}]}' % sh('date', '+%F').strip()
+    subprocess.run(['adb', 'shell', f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{t}' -n {APP}/com.nishta.nudge.ShareActivity"]); time.sleep(6); shot('ai-shared')
+    has('Plan from an AI', 'Morning walk', 'full screen, vibration'); tap('Add this plan', wait=5); shot('ai-added'); has('Plan from an AI')
+    link('nishta://import'); tap('Copy the instructions', wait=3); tap('Paste', wait=3); shot('ai-pasted'); has('Get fit', 'Gym'); tap('Not this', wait=2)
+step('A plan shared by an AI', ai)
 def icon():
     link('nishta://look'); tap('Steps', scroll=9, wait=4); x = sh('cmd', 'package', 'resolve-activity', '--brief', '-c', 'android.intent.category.LAUNCHER', APP); assert 'IconSteps' in x, x[:300]
 step('Change the app icon', icon)

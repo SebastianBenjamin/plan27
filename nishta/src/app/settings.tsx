@@ -18,6 +18,12 @@ export default function Settings() {
           right={go}
           onPress={() => router.push('/look')}
         />
+        <Row
+          title="Add from an AI"
+          sub="Paste a plan, habits or tasks from Claude or Gemini"
+          right={go}
+          onPress={() => router.push('/import')}
+        />
         <Row title="Widgets" sub="Put Nishta on your home screen" right={go} onPress={() => router.push('/widgets')} />
         <Row title="Reminders" sub="What reminds you, and quiet hours" right={go} onPress={() => router.push('/alerts')} />
         <Row

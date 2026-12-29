@@ -68,6 +68,10 @@ export async function askNotes(): Promise<boolean> {
 }
 // Shows a sample in 5 seconds
 export const tryOut = (full: boolean, sound: Sound) => N.tryOut(full, sound);
+// Text from the clipboard, and text that another app shared to Nishta
+export const pasteText = (): string => N.pasteText() ?? '';
+export const takeShared = (): string => N.takeShared() ?? '';
+export const copyText = (t: string) => N.copyText(t);
 export const setIcon = (name: 'tally' | 'steps') => N.setIcon(name === 'tally' ? 'Tally' : 'Steps');
 export const vault = {
   state: (): VaultState => JSON.parse(N.vaultState()),

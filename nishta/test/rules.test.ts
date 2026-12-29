@@ -1,3 +1,4 @@
+import { addShared, howTo, readShared, repeat, twins, Incoming } from '../src/core/share';
 import { blocks, calList, monthDays } from '../src/core/cal';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -345,4 +346,52 @@ test('quick add reads dates the way people type them', () => {
   assert.deepEqual(g('Run march 10 km'), ['Run march 10 km', 0, undefined, false]);
   assert.deepEqual(g('Mark the marching band'), ['Mark the marching band', 0, undefined, false]);
   assert.equal(g('Tax 30/2')[1], 0);
+});
+
+test('a plan written by an AI is read, checked and added', () => {
+  const t =
+      'Sure! Here it is:\n```json\n{"plan":{"name":"Get fit","why":"x","start":"2027-01-04","end":"2027-04-04","phases":[["A",2],["B",6]]},"items":[{"name":"Gym","repeat":"4 a week","time":"18:30","phase":2,"must":true,"remind":"full","sound":"vib","again":true},{"name":"Walk","repeat":"mon-fri","time":"7:05"},{"name":"Pay","kind":"task","repeat":"once","start":"2027-01-09","plan":false},{"name":"Old","repeat":"once","start":"2026-12-01"},{"name":"Odd","repeat":"sometimes"},]}\n```\nEnjoy!',
+    x = readShared(t, mon) as Incoming;
+  assert.equal(x.plan!.name, 'Get fit');
+  assert.deepEqual(
+    x.items.map(i => [i.name, i.rep.type, i.time, i.phase, i.must, i.remind, i.full, i.sound, i.push, !!i.plan]),
+    [
+      ['Gym', 'times', '18:30', 1, true, true, true, 'vib', 'repeat', true],
+      ['Walk', 'days', '07:05', 0, false, true, false, 'both', 'once', true],
+      ['Pay', 'once', undefined, 0, false, false, false, 'both', 'once', false],
+    ],
+  );
+  assert.equal(x.notes.length, 2);
+  const s = addShared(empty(), x, mon);
+  assert.ok(typeof s !== 'string' && s.ready && s.plans.length === 1 && s.items.length === 3);
+  assert.deepEqual(twins(s as State, x), { plan: true, items: 3 });
+  // The example in the instructions must be readable too
+  assert.equal((readShared(howTo(mon), mon) as Incoming).items[0].name, 'Gym');
+});
+test('text from outside cannot break anything', () => {
+  for (const t of [
+    '',
+    'hello',
+    '{',
+    '[]',
+    '{"items":"x"}',
+    '{"items":[null,5,{"name":{}},{"name":""}]}',
+    '{"plan":{"name":"P","start":"2027-13-40"}}'.replace('"P"', '""'),
+  ])
+    assert.equal(typeof readShared(t, mon), 'string', t);
+  const x = readShared(
+    '{"plan":{"name":"P","phases":"no"},"items":[{"name":"A","time":"99:99","minutes":1e9,"phase":50,"repeat":"daily","must":"yes","sound":"loud"}]}',
+    mon,
+  ) as Incoming;
+  assert.deepEqual(
+    [x.items[0].time, x.items[0].long, x.items[0].phase, x.items[0].must, x.items[0].sound],
+    [undefined, 720, 0, false, 'both'],
+  );
+  const many = readShared(
+    JSON.stringify({ items: Array.from({ length: 6 }, (_, i) => ({ name: 'M' + i, repeat: 'daily', must: true })) }),
+    mon,
+  ) as Incoming;
+  assert.equal(typeof addShared(empty(), many, mon), 'string');
+  assert.equal(repeat('sat-mon')!.type, 'days');
+  assert.equal(repeat('mon-xyz'), null);
 });
