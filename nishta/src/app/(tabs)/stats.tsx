@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { full, monday, monthOf, monthName, monthStart, plural, range, short, WEEK } from '../../core/dates';
 import { kept, missed, stat, streaks, firstDay } from '../../core/rules';
 import { Btn, Card, H, Nothing, Page, Round, Seg, T } from '../../ui/kit';
+import { Bar, Enter } from '../../ui/motion';
 import { useApp } from '../../ui/use';
 type V = 'week' | 'month' | 'year';
 export default function Stats() {
@@ -14,7 +15,12 @@ export default function Stats() {
     first = firstDay(s, now),
     m = monthOf(now) + (v === 'month' ? k : 0),
     y = Math.floor(monthOf(now) / 12) + (v === 'year' ? k : 0),
-    [a, z] = v === 'week' ? [monday(now) + 7 * k, monday(now) + 7 * k + 6] : v === 'month' ? [monthStart(m), monthStart(m + 1) - 1] : [monthStart(y * 12), monthStart(y * 12 + 12) - 1],
+    [a, z] =
+      v === 'week'
+        ? [monday(now) + 7 * k, monday(now) + 7 * k + 6]
+        : v === 'month'
+          ? [monthStart(m), monthStart(m + 1) - 1]
+          : [monthStart(y * 12), monthStart(y * 12 + 12) - 1],
     days = range(Math.max(a, first), Math.min(z, now)),
     all = days.map(d => ({ d, p: stat(s, d, now) })),
     // Today counts only once it is complete.
@@ -24,7 +30,9 @@ export default function Stats() {
     did = all.reduce((t, x) => t + x.p.done, 0),
     name = v === 'week' ? (k === 0 ? 'This week' : `${short(a)} to ${short(z)}`) : v === 'month' ? monthName(m, true) : String(y),
     ids = [...new Set(score.flatMap(x => x.p.must))].filter(id => s.items.some(i => i.id === id)),
-    miss = missed(s, now).filter(id => s.items.some(i => i.id === id) && stat(s, now, now).must.includes(id) && !stat(s, now, now).ok.includes(id)),
+    miss = missed(s, now).filter(
+      id => s.items.some(i => i.id === id) && stat(s, now, now).must.includes(id) && !stat(s, now, now).ok.includes(id),
+    ),
     shade = (d: number) => {
       const p = d >= first && d <= now ? stat(s, d, now) : null;
       if (!p || !p.must.length) return { bg: c.card, o: 1 };
@@ -34,12 +42,32 @@ export default function Stats() {
   if (!s.items.length)
     return (
       <Page tabs title="Stats">
-        <Nothing title="No streak yet" text="Finish your must-dos for one day to start it." act="Create a plan" onPress={() => router.push('/newplan')} />
+        <Nothing
+          title="No streak yet"
+          text="Finish your must-dos for one day to start it."
+          act="Create a plan"
+          onPress={() => router.push('/newplan')}
+        />
       </Page>
     );
   const box = (d: number, h: number) => {
     const x = shade(d);
-    return <View key={d} accessible accessibilityLabel={`${full(d)}, ${d >= first && d <= now ? `${stat(s, d, now).ok.length} of ${stat(s, d, now).must.length}` : 'nothing'}`} style={{ flex: 1, height: h, borderRadius: r ? 8 : 0, backgroundColor: x.bg, opacity: x.o, borderWidth: d === now ? 2 : 0, borderColor: c.tint }} />;
+    return (
+      <View
+        key={d}
+        accessible
+        accessibilityLabel={`${full(d)}, ${d >= first && d <= now ? `${stat(s, d, now).ok.length} of ${stat(s, d, now).must.length}` : 'nothing'}`}
+        style={{
+          flex: 1,
+          height: h,
+          borderRadius: r ? 8 : 0,
+          backgroundColor: x.bg,
+          opacity: x.o,
+          borderWidth: d === now ? 2 : 0,
+          borderColor: c.tint,
+        }}
+      />
+    );
   };
   return (
     <Page tabs title="Stats" right={<Round name="gear" label="Settings" onPress={() => router.push('/settings')} />}>
@@ -56,14 +84,14 @@ export default function Stats() {
           <T size={14} dim>
             Longest
           </T>
-          <T b size={28}>{plural(st.best, 'day')}</T>
+          <T b size={28}>
+            {plural(st.best, 'day')}
+          </T>
         </Card>
       </View>
       {miss.length > 0 && st.now > 0 && (
         <Card style={{ marginTop: 10, borderWidth: 2, borderColor: c.tint }}>
-          <T>
-            You missed {s.items.find(i => i.id === miss[0])!.name.toLowerCase()} yesterday. Do it today and your streak stays.
-          </T>
+          <T>You missed {s.items.find(i => i.id === miss[0])!.name.toLowerCase()} yesterday. Do it today and your streak stays.</T>
         </Card>
       )}
       <Seg
@@ -93,9 +121,14 @@ export default function Stats() {
                 g = l.filter(kept).length,
                 w = l.length ? g / l.length : 0;
               return (
-                <View key={q} accessible accessibilityLabel={`${monthName(y * 12 + q)}, ${g} of ${l.length} days`} style={{ width: '16.66%', alignItems: 'center' }}>
-                  <View style={{ height: 70, width: 24, justifyContent: 'flex-end', backgroundColor: c.line, borderRadius: r ? 6 : 0, overflow: 'hidden' }}>
-                    <View style={{ height: 70 * w, backgroundColor: c.acc }} />
+                <View
+                  key={q}
+                  accessible
+                  accessibilityLabel={`${monthName(y * 12 + q)}, ${g} of ${l.length} days`}
+                  style={{ width: '16.66%', alignItems: 'center' }}
+                >
+                  <View style={{ width: 24 }}>
+                    <Bar up part={w} height={70} color={c.acc} back={c.line} r={r ? 6 : 0} />
                   </View>
                   <T size={12} dim style={{ marginTop: 4 }}>
                     {monthName(y * 12 + q).slice(0, 3)}
@@ -114,9 +147,11 @@ export default function Stats() {
               ))}
             </View>
             {Array.from({ length: v === 'week' ? 1 : Math.ceil((z - monday(a) + 1) / 7) }, (_, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
-                {range(monday(a) + 7 * i, monday(a) + 7 * i + 6).map(d => (d >= a && d <= z ? box(d, v === 'week' ? 48 : 32) : <View key={d} style={{ flex: 1 }} />))}
-              </View>
+              <Enter key={`${v}${k}${i}`} i={i + 2} style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+                {range(monday(a) + 7 * i, monday(a) + 7 * i + 6).map(d =>
+                  d >= a && d <= z ? box(d, v === 'week' ? 48 : 32) : <View key={d} style={{ flex: 1 }} />,
+                )}
+              </Enter>
             ))}
             <T size={13} dim>
               Stronger colour: more must-dos kept
@@ -150,12 +185,17 @@ export default function Stats() {
               const l = score.filter(x => x.p.must.includes(id)),
                 q = Math.round((100 * l.filter(x => x.p.ok.includes(id)).length) / l.length);
               return (
-                <View key={id} accessible accessibilityLabel={`${s.items.find(i => i.id === id)!.name}, ${q} percent`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+                <View
+                  key={id}
+                  accessible
+                  accessibilityLabel={`${s.items.find(i => i.id === id)!.name}, ${q} percent`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}
+                >
                   <T size={14} lines={1} style={{ width: 120 }}>
                     {s.items.find(i => i.id === id)!.name}
                   </T>
-                  <View style={{ flex: 1, height: 10, borderRadius: r ? 5 : 0, backgroundColor: c.line }}>
-                    <View style={{ width: `${q}%`, height: 10, borderRadius: r ? 5 : 0, backgroundColor: c.acc }} />
+                  <View style={{ flex: 1 }}>
+                    <Bar part={q / 100} color={c.acc} back={c.line} r={r ? 5 : 0} />
                   </View>
                   <T b size={14} style={{ width: 46, textAlign: 'right' }}>
                     {q}%

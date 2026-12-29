@@ -16,16 +16,34 @@ test('fifteen looks, each readable in light and dark', () => {
   assert.equal(LOOKS.length, 15);
   for (const l of LOOKS)
     for (const c of [l.light, l.dark])
-      for (const [a, b] of [[c.ink, c.bg], [c.ink, c.card], [c.mut, c.bg], [c.mut, c.card], [c.on, c.acc], [c.tint, c.bg], [c.tint, c.card]]) assert.ok(ratio(a, b) >= 4.5, `${l.name} ${a} on ${b}`);
+      for (const [a, b] of [
+        [c.ink, c.bg],
+        [c.ink, c.card],
+        [c.mut, c.bg],
+        [c.mut, c.card],
+        [c.on, c.acc],
+        [c.tint, c.bg],
+        [c.tint, c.card],
+      ])
+        assert.ok(ratio(a, b) >= 4.5, `${l.name} ${a} on ${b}`);
 });
 test('every font file exists', () => {
   const r = createRequire(process.cwd() + '/package.json'),
-    FILES = Object.fromEntries([...readFileSync('src/theme/fonts.ts', 'utf8').matchAll(/(\w+): require\('([^']+)'\)/g)].map(m => [m[1], m[2]]));
+    FILES = Object.fromEntries(
+      [...readFileSync('src/theme/fonts.ts', 'utf8').matchAll(/(\w+): require\('([^']+)'\)/g)].map(m => [m[1], m[2]]),
+    );
   for (const f of Object.values(FILES)) assert.ok(r.resolve(f));
   for (const l of LOOKS) for (const f of [l.font.regular, l.font.bold, l.big].filter(Boolean)) assert.ok(f! in FILES, f);
 });
 test('every picture can be drawn at any size and progress', () => {
   for (const l of LOOKS)
-    for (const [w, h] of [[350, 120], [130, 126], [60, 40], [390, 200]])
-      for (let of = 1; of <= 5; of++) for (let n = 0; n <= of; n++) assert.ok(!/NaN|undefined|Infinity|\de-\d/.test(hero(l.name, l.dark, w, h, n, of)), `${l.name} ${n}/${of} ${w}x${h}`);
+    for (const [w, h] of [
+      [350, 120],
+      [130, 126],
+      [60, 40],
+      [390, 200],
+    ])
+      for (let of = 1; of <= 5; of++)
+        for (let n = 0; n <= of; n++)
+          assert.ok(!/NaN|undefined|Infinity|\de-\d/.test(hero(l.name, l.dark, w, h, n, of)), `${l.name} ${n}/${of} ${w}x${h}`);
 });

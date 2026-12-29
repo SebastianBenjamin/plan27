@@ -26,7 +26,9 @@ export default function WidgetsPage() {
             <T dim size={14}>
               {x.about}
             </T>
-            <View style={{ backgroundColor: dark ? '#33505b' : '#b9cbd1', borderRadius: r, padding: 16, marginTop: 10, alignItems: 'center' }}>
+            <View
+              style={{ backgroundColor: dark ? '#33505b' : '#b9cbd1', borderRadius: r, padding: 16, marginTop: 10, alignItems: 'center' }}
+            >
               <WidgetPic s={s} id={x.id} w={x.size[0] === 2 ? 150 : w} h={x.size[1] === 1 ? 64 : x.size[1] === 2 ? 156 : 320} />
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
@@ -45,10 +47,16 @@ export default function WidgetsPage() {
         ))}
       </View>
       <T dim size={13.5} style={{ marginTop: 20, color: c.mut }}>
-        {s.set.same ? 'Widgets match the app. To give each its own theme, turn that off in Appearance.' : 'Tap a theme name to change it for one widget.'}
+        {s.set.same
+          ? 'Widgets match the app. To give each its own theme, turn that off in Appearance.'
+          : 'Tap a theme name to change it for one widget.'}
       </T>
       <Sheet open={!!one} onClose={() => setOne('')} title="Theme for this widget">
-        <Chips items={LOOKS.map(l => [l.name, l.name] as [string, string])} value={one ? lookFor(s, one).name : ''} onChange={k => (quiet(t => ({ ...t, set: { ...t.set, widgets: { ...t.set.widgets, [one]: k } } })), setOne(''))} />
+        <Chips
+          items={LOOKS.map(l => [l.name, l.name] as [string, string])}
+          value={one ? lookFor(s, one).name : ''}
+          onChange={k => (quiet(t => ({ ...t, set: { ...t.set, widgets: { ...t.set.widgets, [one]: k } } })), setOne(''))}
+        />
       </Sheet>
     </Page>
   );

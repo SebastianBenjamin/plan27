@@ -30,7 +30,19 @@ function N({ n, l }: { n: Node; l: Look }): React.JSX.Element {
   if (n.k === 'svg') return <SvgXml xml={n.svg} width={n.w} height={n.h} />;
   if (n.k === 'text')
     return (
-      <Text numberOfLines={n.lines ?? 1} allowFontScaling={false} style={[css(n.s) as object, { fontFamily: n.big && l.big ? l.big : n.bold ? l.font.bold : l.font.regular, fontSize: n.size, color: n.color, textAlign: n.align }]}>
+      <Text
+        numberOfLines={n.lines ?? 1}
+        allowFontScaling={false}
+        style={[
+          css(n.s) as object,
+          {
+            fontFamily: n.big && l.big ? l.big : n.bold ? l.font.bold : l.font.regular,
+            fontSize: n.size,
+            color: n.color,
+            textAlign: n.align,
+          },
+        ]}
+      >
         {n.t}
       </Text>
     );
@@ -38,7 +50,10 @@ function N({ n, l }: { n: Node; l: Look }): React.JSX.Element {
     return (
       <View style={[css(n.s), { overflow: 'hidden' }]}>
         {n.c.map((x, i) => (
-          <View key={i} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            key={i}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}
+          >
             <N n={x} l={l} />
           </View>
         ))}

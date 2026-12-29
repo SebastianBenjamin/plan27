@@ -25,7 +25,12 @@ export function quick(text: string, now: Day): Typed {
     return (set = true);
   };
   const mon = MON.map(m => m.slice(0, 3)).join('|');
-  cut(new RegExp(` (?:on )?(\\d{1,2})(?:st|nd|rd|th)? (${mon})[a-z]*(?= )`, 'i'), m => date(+m[1], MON.findIndex(x => x.toLowerCase().startsWith(m[2].toLowerCase()))));
+  cut(new RegExp(` (?:on )?(\\d{1,2})(?:st|nd|rd|th)? (${mon})[a-z]*(?= )`, 'i'), m =>
+    date(
+      +m[1],
+      MON.findIndex(x => x.toLowerCase().startsWith(m[2].toLowerCase())),
+    ),
+  );
   if (!set)
     cut(/ (today|tonight|tomorrow)(?= )/i, m => {
       day = m[1].toLowerCase() === 'tomorrow' ? now + 1 : now;
@@ -40,4 +45,5 @@ export function quick(text: string, now: Day): Typed {
   const name = t.trim().replace(/\s+/g, ' ');
   return { name: name ? name[0].toUpperCase() + name.slice(1) : '', day, time };
 }
-export const whenWords = (q: { day: Day; time?: string }, now: Day) => [q.day === now ? 'today' : q.day === now + 1 ? 'tomorrow' : short(q.day), q.time].filter(Boolean).join(', ');
+export const whenWords = (q: { day: Day; time?: string }, now: Day) =>
+  [q.day === now ? 'today' : q.day === now + 1 ? 'tomorrow' : short(q.day), q.time].filter(Boolean).join(', ');

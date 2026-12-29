@@ -13,7 +13,17 @@ import { html } from './html';
 const [out, mode] = process.argv.slice(2),
   mon = dayOf(2027, 0, 4),
   item = (name: string, m = {}) => newItem(mon, { name, ...m });
-let s: State = { ...empty(), ready: true, items: [item('Wake up early', { time: '06:00', must: true }), item('Exercise', { time: '18:30', must: true }), item('Read', { time: '21:00', must: true }), item('Call home', { time: '20:00' }), item('Drink water')] };
+let s: State = {
+  ...empty(),
+  ready: true,
+  items: [
+    item('Wake up early', { time: '06:00', must: true }),
+    item('Exercise', { time: '18:30', must: true }),
+    item('Read', { time: '21:00', must: true }),
+    item('Call home', { time: '20:00' }),
+    item('Drink water'),
+  ],
+};
 s = A.tick(s, mon, s.items[0].id, mon);
 s = A.saveProduct(s, newProduct({ name: 'Shampoo', finish: mode === 'sizes' ? mon : mon + 9 }));
 s = A.saveProduct(s, newProduct({ name: 'Toothpaste', finish: mon + 16 }));
@@ -22,13 +32,31 @@ const cell = (look: string, id: string, w: number, h: number, dark: boolean, ask
   return `<div class="w" id="${id}" style="width:${w}px;height:${h}px;--fam:'${look}';--big:'${look} big';font-family:'${look}'">${html(draw({ ...s, set: { ...s.set, theme: l.name } }, { id, w, h }, dark, mon, 1110, ask))}</div>`;
 };
 let body = '';
-if (mode === 'picker') for (const w of WIDGETS) body += cell('Stack', w.id, w.size[0] * 73 - 16, w.size[1] * 118 - 16 > 400 ? 330 : [0, 60, 146, 250, 330][w.size[1]], true);
-else if (mode === 'looks') LOOKS.forEach((l, i) => (body += `<section>${cell(l.name, 'Now', 330, 150, i % 2 === 0)}${cell(l.name, 'DayRing', 150, 150, i % 2 === 0)}${cell(l.name, 'NextUp', 276, 150, i % 2 === 1)}${cell(l.name, 'QuickAdd', 276, 60, i % 2 === 1)}</section>`));
+if (mode === 'picker')
+  for (const w of WIDGETS)
+    body += cell('Stack', w.id, w.size[0] * 73 - 16, w.size[1] * 118 - 16 > 400 ? 330 : [0, 60, 146, 250, 330][w.size[1]], true);
+else if (mode === 'looks')
+  LOOKS.forEach(
+    (l, i) =>
+      (body += `<section>${cell(l.name, 'Now', 330, 150, i % 2 === 0)}${cell(l.name, 'DayRing', 150, 150, i % 2 === 0)}${cell(l.name, 'NextUp', 276, 150, i % 2 === 1)}${cell(l.name, 'QuickAdd', 276, 60, i % 2 === 1)}</section>`),
+  );
 else
-  for (const [w, h] of [[57, 57], [130, 60], [130, 130], [200, 110], [276, 110], [330, 150], [330, 330]])
-    for (const look of ['Stack', 'Sunrise']) body += `<section>${WIDGETS.map(x => cell(look, x.id, w, h, true)).join('')}${cell(look, 'Now', w, h, true, 'late')}${cell(look, 'Now', w, h, true, 'skip')}</section>`;
+  for (const [w, h] of [
+    [57, 57],
+    [130, 60],
+    [130, 130],
+    [200, 110],
+    [276, 110],
+    [330, 150],
+    [330, 330],
+  ])
+    for (const look of ['Stack', 'Sunrise'])
+      body += `<section>${WIDGETS.map(x => cell(look, x.id, w, h, true)).join('')}${cell(look, 'Now', w, h, true, 'late')}${cell(look, 'Now', w, h, true, 'skip')}</section>`;
 const faces = LOOKS.map(l => {
   const f = fontFile(l);
   return `@font-face{font-family:'${l.name}';src:url('file://${resolve(f.text)}');font-weight:400}@font-face{font-family:'${l.name}';src:url('file://${resolve(f.bold)}');font-weight:700}@font-face{font-family:'${l.name} big';src:url('file://${resolve(f.big)}');font-weight:100 900}`;
 }).join('');
-writeFileSync(out, `<meta charset="utf-8"><style>${faces}*{box-sizing:border-box}body{margin:10px;background:${mode === 'picker' ? 'transparent' : '#3b5866'};width:max-content}section{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}.w{overflow:hidden;flex:none;}.row,.col,.stack{display:flex;min-width:0;min-height:0;flex-shrink:0}.flex{}.col{flex-direction:column}.stack{display:grid;place-items:center}.stack>*{grid-area:1/1}.t{min-width:0;overflow:hidden;text-overflow:ellipsis}.g{display:inline-flex;flex:none}</style>${body}`);
+writeFileSync(
+  out,
+  `<meta charset="utf-8"><style>${faces}*{box-sizing:border-box}body{margin:10px;background:${mode === 'picker' ? 'transparent' : '#3b5866'};width:max-content}section{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}.w{overflow:hidden;flex:none;}.row,.col,.stack{display:flex;min-width:0;min-height:0;flex-shrink:0}.flex{}.col{flex-direction:column}.stack{display:grid;place-items:center}.stack>*{grid-area:1/1}.t{min-width:0;overflow:hidden;text-overflow:ellipsis}.g{display:inline-flex;flex:none}</style>${body}`,
+);

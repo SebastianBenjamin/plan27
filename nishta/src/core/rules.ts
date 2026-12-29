@@ -1,5 +1,21 @@
 // Which things belong to a day, and what counts for the streak. Pure, so all of it can be tested.
-import { addMonths, clock, Day, daysIn, full, fullYear, mins, monday, monthOf, monthName, plural, range, utc, WEEK, weekday } from './dates';
+import {
+  addMonths,
+  clock,
+  Day,
+  daysIn,
+  full,
+  fullYear,
+  mins,
+  monday,
+  monthOf,
+  monthName,
+  plural,
+  range,
+  utc,
+  WEEK,
+  weekday,
+} from './dates';
 import type { End, Item, Mark, Past, Plan, Product, Repeat, State } from './model';
 export const mark = (s: State, d: Day, id: string): Mark | undefined => s.log[d]?.[id];
 export const doneOn = (s: State, d: Day, id: string) => mark(s, d, id)?.s === 'done';
@@ -9,7 +25,9 @@ export function doneDays(s: State, id: string): Day[] {
   let m = DONE.get(s.log);
   if (!m) {
     m = new Map();
-    for (const d of Object.keys(s.log).map(Number).sort((a, b) => a - b))
+    for (const d of Object.keys(s.log)
+      .map(Number)
+      .sort((a, b) => a - b))
       for (const [k, x] of Object.entries(s.log[d])) if (x.s === 'done') m.set(k, [...(m.get(k) ?? []), d]);
     DONE.set(s.log, m);
   }
@@ -46,7 +64,13 @@ function planAllows(s: State, i: Item, d: Day) {
 const step = (from: Day, r: Extract<Repeat, { type: 'every' }>, k: number) =>
   r.unit === 'day' ? from + r.n * k : r.unit === 'week' ? from + 7 * r.n * k : addMonths(from, r.n * k);
 export const nextAfter = (from: Day, r: Repeat): Day =>
-  r.type === 'every' ? step(from, r, 1) : r.type === 'monthly' ? monthDate(monthOf(from) + 1, r.date) : r.type === 'times' ? from + 7 : from + 1;
+  r.type === 'every'
+    ? step(from, r, 1)
+    : r.type === 'monthly'
+      ? monthDate(monthOf(from) + 1, r.date)
+      : r.type === 'times'
+        ? from + 7
+        : from + 1;
 const monthDate = (m: number, date: number): Day => {
   const y = Math.floor(m / 12);
   return Math.floor(Date.UTC(y, m % 12, Math.min(date, daysIn(y, m % 12))) / 864e5);
@@ -195,7 +219,13 @@ export function clash(list: { name: string; time?: string; days: number[] }[]) {
   return null;
 }
 export const weekdaysOf = (i: Pick<Item, 'rep' | 'start'>): number[] =>
-  i.rep.type === 'days' ? i.rep.days : i.rep.type === 'daily' || i.rep.type === 'times' ? [0, 1, 2, 3, 4, 5, 6] : i.rep.type === 'every' && i.rep.unit === 'week' ? [weekday(i.start)] : [];
+  i.rep.type === 'days'
+    ? i.rep.days
+    : i.rep.type === 'daily' || i.rep.type === 'times'
+      ? [0, 1, 2, 3, 4, 5, 6]
+      : i.rep.type === 'every' && i.rep.unit === 'week'
+        ? [weekday(i.start)]
+        : [];
 // ---------- Phases
 export type Ready = { next: number; kept: number; of: number; need: number; time: boolean; ok: boolean };
 export function phaseReady(s: State, p: Plan, now: Day): Ready | null {
@@ -221,7 +251,15 @@ export function repeatWords(r: Repeat, start?: Day): string {
     case 'days': {
       const l = [...r.days].sort();
       const k = l.join('');
-      return k === '0123456' ? 'Every day' : k === '01234' ? 'Monday to Friday' : k === '56' ? 'Weekends' : l.length ? 'Every ' + l.map(d => WEEK[d]).join(', ') : 'Pick a day';
+      return k === '0123456'
+        ? 'Every day'
+        : k === '01234'
+          ? 'Monday to Friday'
+          : k === '56'
+            ? 'Weekends'
+            : l.length
+              ? 'Every ' + l.map(d => WEEK[d]).join(', ')
+              : 'Pick a day';
     }
     case 'every':
       return r.n === 1 ? `Every ${r.unit}` : `Every ${r.n} ${r.unit}s`;
@@ -231,7 +269,8 @@ export function repeatWords(r: Repeat, start?: Day): string {
       return `Day ${r.date} of each month`;
   }
 }
-export const endWords = (e: End) => (e.type === 'date' ? `until ${fullYear(e.day)}` : e.type === 'count' ? `${plural(e.n, 'time')} in all` : '');
+export const endWords = (e: End) =>
+  e.type === 'date' ? `until ${fullYear(e.day)}` : e.type === 'count' ? `${plural(e.n, 'time')} in all` : '';
 export const itemWords = (i: Item) => [repeatWords(i.rep, i.start), i.time, endWords(i.end)].filter(Boolean).join(', ');
 export const PRIVATE = 'Personal task';
 export const shownName = (s: State, i: Item) => (i.hidden && s.set.hide ? PRIVATE : i.name);
@@ -242,12 +281,28 @@ export const lastsFor = (p: Product) => {
 };
 export const spanWords = (n: number) =>
   !n ? 'One-time buy' : n % 30 === 0 ? plural(n / 30, 'month') : n % 7 === 0 ? plural(n / 7, 'week') : plural(n, 'day');
-export const toBuy = (s: State, m: number) => s.products.filter(p => p.on && !p.spare && ((!p.have && (p.buy ?? m) <= m) || (p.have && p.days > 0 && p.finish !== undefined && monthOf(p.finish) <= m)));
+export const toBuy = (s: State, m: number) =>
+  s.products.filter(
+    p => p.on && !p.spare && ((!p.have && (p.buy ?? m) <= m) || (p.have && p.days > 0 && p.finish !== undefined && monthOf(p.finish) <= m)),
+  );
 export function productWords(p: Product, now: Day) {
-  if (p.spare && p.have) return `${p.spare > 1 ? `${p.spare} spares` : 'Spare'} ready${p.finish !== undefined ? `, opens ${full(p.finish)}` : ''}`;
-  if (!p.have) return p.ask !== undefined && p.ask > now ? `Buy on ${full(p.ask)}` : p.buy !== undefined && p.buy > monthOf(now) ? `Buy in ${monthName(p.buy)}` : 'To buy';
+  if (p.spare && p.have)
+    return `${p.spare > 1 ? `${p.spare} spares` : 'Spare'} ready${p.finish !== undefined ? `, opens ${full(p.finish)}` : ''}`;
+  if (!p.have)
+    return p.ask !== undefined && p.ask > now
+      ? `Buy on ${full(p.ask)}`
+      : p.buy !== undefined && p.buy > monthOf(now)
+        ? `Buy in ${monthName(p.buy)}`
+        : 'To buy';
   if (p.finish === undefined) return p.days ? 'No finish date yet' : 'You have it';
-  return p.finish < now ? `Should have finished ${full(p.finish)}` : p.finish === now ? 'Should finish today' : `Should finish ${full(p.finish)}`;
+  return p.finish < now
+    ? `Should have finished ${full(p.finish)}`
+    : p.finish === now
+      ? 'Should finish today'
+      : `Should finish ${full(p.finish)}`;
 }
-export const ending = (s: State, now: Day) => s.products.filter(p => p.on && p.have && p.days > 0 && p.finish !== undefined && p.finish <= now && (p.ask === undefined || p.ask <= now));
+export const ending = (s: State, now: Day) =>
+  s.products.filter(
+    p => p.on && p.have && p.days > 0 && p.finish !== undefined && p.finish <= now && (p.ask === undefined || p.ask <= now),
+  );
 export const goodLink = (l: string) => /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(l.trim());

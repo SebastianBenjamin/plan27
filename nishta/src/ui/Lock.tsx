@@ -6,7 +6,12 @@ import { vault } from '../core/nudge';
 import { Btn, Err, Field, Icon, Page, T, Tap } from './kit';
 import { useApp } from './use';
 const waitWords = (ms: number) => (ms > 90_000 ? plural(Math.ceil(ms / 60_000), 'minute') : plural(Math.ceil(ms / 1000), 'second'));
-export const badPin = (p: string) => (!/^\d{4,8}$/.test(p) ? 'Use 4 to 8 digits.' : /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) ? 'That PIN is too easy to guess.' : '');
+export const badPin = (p: string) =>
+  !/^\d{4,8}$/.test(p)
+    ? 'Use 4 to 8 digits.'
+    : /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p)
+      ? 'That PIN is too easy to guess.'
+      : '';
 export const plainLength = (a: string) => a.replace(/[^\p{L}\p{N}]/gu, '').length;
 export function Unlock({ onOpen, title, text }: { onOpen: () => void; title: string; text: string }) {
   const { c, r } = useApp(),
@@ -50,7 +55,20 @@ export function Unlock({ onOpen, title, text }: { onOpen: () => void; title: str
   const wait = left > 0;
   return (
     <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 20 }}>
-      <Tap label={st.finger ? 'Unlock with fingerprint' : 'Locked'} disabled={!st.finger} onPress={() => void finger()} style={{ alignSelf: 'center', width: 112, height: 112, borderRadius: r ? 56 : 0, backgroundColor: c.acc, alignItems: 'center', opacity: 1 }}>
+      <Tap
+        label={st.finger ? 'Unlock with fingerprint' : 'Locked'}
+        disabled={!st.finger}
+        onPress={() => void finger()}
+        style={{
+          alignSelf: 'center',
+          width: 112,
+          height: 112,
+          borderRadius: r ? 56 : 0,
+          backgroundColor: c.acc,
+          alignItems: 'center',
+          opacity: 1,
+        }}
+      >
         <Icon name={st.finger ? 'finger' : 'vault'} size={54} color={c.on} />
       </Tap>
       <T b size={26} style={{ textAlign: 'center', marginTop: 22 }} head>
@@ -61,8 +79,20 @@ export function Unlock({ onOpen, title, text }: { onOpen: () => void; title: str
       </T>
       {mode === 'pin' && (
         <>
-          <Field label="PIN" kind="pin" secure value={pin} onChange={t => (setPin(t.replace(/\D/g, '')), setErr(''))} onDone={() => pin && !wait && void go(() => vault.pin(pin), 'That PIN is not right.', onOpen)} />
-          <Btn text={busy ? 'Checking' : wait ? `Wait ${waitWords(left)}` : 'Open'} disabled={busy || wait || pin.length < 4} onPress={() => void go(() => vault.pin(pin), 'That PIN is not right.', onOpen)} style={{ marginTop: 14 }} />
+          <Field
+            label="PIN"
+            kind="pin"
+            secure
+            value={pin}
+            onChange={t => (setPin(t.replace(/\D/g, '')), setErr(''))}
+            onDone={() => pin && !wait && void go(() => vault.pin(pin), 'That PIN is not right.', onOpen)}
+          />
+          <Btn
+            text={busy ? 'Checking' : wait ? `Wait ${waitWords(left)}` : 'Open'}
+            disabled={busy || wait || pin.length < 4}
+            onPress={() => void go(() => vault.pin(pin), 'That PIN is not right.', onOpen)}
+            style={{ marginTop: 14 }}
+          />
           <Btn small kind="plain" text="I forgot my PIN" onPress={() => (setMode('answer'), setErr(''))} style={{ marginTop: 6 }} />
         </>
       )}
@@ -72,7 +102,18 @@ export function Unlock({ onOpen, title, text }: { onOpen: () => void; title: str
           <T dim size={13} style={{ marginTop: 6, marginHorizontal: 4 }}>
             Capital letters, spaces and dots do not matter.
           </T>
-          <Btn text={busy ? 'Checking' : wait ? `Wait ${waitWords(left)}` : 'Check the answer'} disabled={busy || wait || !plainLength(answer)} onPress={() => void go(() => vault.answer(answer), 'That is not the answer.', () => (setAnswer(''), setMode('new')))} style={{ marginTop: 14 }} />
+          <Btn
+            text={busy ? 'Checking' : wait ? `Wait ${waitWords(left)}` : 'Check the answer'}
+            disabled={busy || wait || !plainLength(answer)}
+            onPress={() =>
+              void go(
+                () => vault.answer(answer),
+                'That is not the answer.',
+                () => (setAnswer(''), setMode('new')),
+              )
+            }
+            style={{ marginTop: 14 }}
+          />
           <Btn small kind="plain" text="Use my PIN" onPress={() => (setMode('pin'), setErr(''))} style={{ marginTop: 6 }} />
         </>
       )}
@@ -86,7 +127,9 @@ export function Unlock({ onOpen, title, text }: { onOpen: () => void; title: str
             onPress={() => {
               const e = badPin(pin) || (pin !== pin2 ? 'The two PINs are not the same.' : '');
               if (e) return setErr(e);
-              void vault.newPin(pin).then(ok => (ok ? onOpen() : (setErr('It took too long. Answer the question again.'), setMode('answer'))));
+              void vault
+                .newPin(pin)
+                .then(ok => (ok ? onOpen() : (setErr('It took too long. Answer the question again.'), setMode('answer'))));
             }}
             style={{ marginTop: 14 }}
           />

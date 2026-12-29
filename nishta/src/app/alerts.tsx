@@ -33,14 +33,25 @@ export default function Alerts() {
     );
   const box = { paddingHorizontal: 16, paddingVertical: 4 };
   return (
-    <Page back title="Reminders" sub="Set on this phone, no internet needed" right={<Round name="gear" label="Settings" onPress={() => router.push('/settings')} />}>
+    <Page
+      back
+      title="Reminders"
+      sub="Set on this phone, no internet needed"
+      right={<Round name="gear" label="Settings" onPress={() => router.push('/settings')} />}
+    >
       {!ok.notes && (
         <Card main style={{ marginTop: 14 }}>
           <T b color={c.on}>
             Notifications are off
           </T>
           <T color={c.on}>Nishta cannot remind you until you allow them.</T>
-          <Btn small kind="soft" text="Allow" onPress={() => void askNotes().then(look)} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+          <Btn
+            small
+            kind="soft"
+            text="Allow"
+            onPress={() => void askNotes().then(look)}
+            style={{ marginTop: 10, alignSelf: 'flex-start' }}
+          />
         </Card>
       )}
       {ok.notes && !ok.exact && (
@@ -63,7 +74,15 @@ export default function Alerts() {
           {[...on]
             .sort((a, b) => Number(b.must) - Number(a.must) || (a.time ?? '99').localeCompare(b.time ?? '99'))
             .map(i => (
-              <SwitchRow key={i.id} title={i.name} sub={[i.must ? 'Must-do' : '', itemWords(i), i.remind ? PUSH.find(p => p[0] === i.push)![1].toLowerCase() : ''].filter(Boolean).join(', ')} on={i.remind} onChange={remind => (quiet(t => saveItem(t, { ...i, remind })), remind && setOne(i))} />
+              <SwitchRow
+                key={i.id}
+                title={i.name}
+                sub={[i.must ? 'Must-do' : '', itemWords(i), i.remind ? PUSH.find(p => p[0] === i.push)![1].toLowerCase() : '']
+                  .filter(Boolean)
+                  .join(', ')}
+                on={i.remind}
+                onChange={remind => (quiet(t => saveItem(t, { ...i, remind })), remind && setOne(i))}
+              />
             ))}
         </Card>
       ) : (
@@ -73,16 +92,40 @@ export default function Alerts() {
       )}
       <H>Also</H>
       <Card pad={0} style={box}>
-        <SwitchRow title="Products" sub={`On the day one should finish, ${q.products.time}`} on={q.products.on} onChange={v => put({ products: { ...q.products, on: v } })} />
-        {q.products.on && <TimeRow bare title="Product time" value={q.products.time} onChange={t => t && put({ products: { ...q.products, time: t } })} />}
-        <SwitchRow title="Sunday reset" sub={`Every Sunday, ${q.sunday.time}`} on={q.sunday.on} onChange={v => put({ sunday: { ...q.sunday, on: v } })} />
-        {q.sunday.on && <TimeRow bare title="Sunday time" value={q.sunday.time} onChange={t => t && put({ sunday: { ...q.sunday, time: t } })} />}
+        <SwitchRow
+          title="Products"
+          sub={`On the day one should finish, ${q.products.time}`}
+          on={q.products.on}
+          onChange={v => put({ products: { ...q.products, on: v } })}
+        />
+        {q.products.on && (
+          <TimeRow bare title="Product time" value={q.products.time} onChange={t => t && put({ products: { ...q.products, time: t } })} />
+        )}
+        <SwitchRow
+          title="Sunday reset"
+          sub={`Every Sunday, ${q.sunday.time}`}
+          on={q.sunday.on}
+          onChange={v => put({ sunday: { ...q.sunday, on: v } })}
+        />
+        {q.sunday.on && (
+          <TimeRow bare title="Sunday time" value={q.sunday.time} onChange={t => t && put({ sunday: { ...q.sunday, time: t } })} />
+        )}
       </Card>
       <H>Quiet hours</H>
       <Card pad={0} style={box}>
-        <SwitchRow title="While I sleep" sub={q.sleep.on ? `${q.sleep.from} to ${q.sleep.to}, only alarms ring` : 'Off'} on={q.sleep.on} onChange={v => put({ sleep: { ...q.sleep, on: v } })} />
+        <SwitchRow
+          title="While I sleep"
+          sub={q.sleep.on ? `${q.sleep.from} to ${q.sleep.to}, only alarms ring` : 'Off'}
+          on={q.sleep.on}
+          onChange={v => put({ sleep: { ...q.sleep, on: v } })}
+        />
         {times('sleep', q.sleep)}
-        <SwitchRow title="At work" sub={q.work.on ? `Monday to Friday, ${q.work.from} to ${q.work.to}, only must-dos` : 'Off'} on={q.work.on} onChange={v => put({ work: { ...q.work, on: v } })} />
+        <SwitchRow
+          title="At work"
+          sub={q.work.on ? `Monday to Friday, ${q.work.from} to ${q.work.to}, only must-dos` : 'Off'}
+          on={q.work.on}
+          onChange={v => put({ work: { ...q.work, on: v } })}
+        />
         {times('work', q.work)}
       </Card>
       <H>Privacy</H>

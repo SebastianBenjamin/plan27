@@ -1,6 +1,14 @@
 // Draws a widget with the parts Android gives home screen widgets, and answers taps on it.
 import React from 'react';
-import { FlexWidget, OverlapWidget, requestWidgetUpdate, SvgWidget, TextWidget, WidgetInfo, WidgetTaskHandlerProps } from 'react-native-android-widget';
+import {
+  FlexWidget,
+  OverlapWidget,
+  requestWidgetUpdate,
+  SvgWidget,
+  TextWidget,
+  WidgetInfo,
+  WidgetTaskHandlerProps,
+} from 'react-native-android-widget';
 import { buy, finished, late, moreLeft, saveItem, saveProduct, skip, tick } from '../core/actions';
 import { minutesNow, today, weekday } from '../core/dates';
 import { newItem, State } from '../core/model';
@@ -35,6 +43,9 @@ const click = (t?: Tap): object =>
     : t.do === 'open'
       ? { clickAction: 'OPEN_URI', clickActionData: { uri: t.path === 'add' ? 'nishta-quick://add' : `nishta://${t.path}` } }
       : { clickAction: t.do.toUpperCase(), clickActionData: { ...t } };
+// Android keeps the spoken name of the widget drawn before, unless each one says its own.
+const words = (n: Node): string[] => (n.k === 'text' ? [n.t] : n.k === 'svg' ? [] : n.c.flatMap(words));
+const named = (n: Node): Node => (n.k === 'text' || n.k === 'svg' || n.label ? n : { ...n, label: words(n).join(', ') });
 function draw(n: Node, font: Fonts, key: number, inRow: boolean): React.JSX.Element {
   if (n.k === 'text' && n.s?.flex)
     return (
@@ -103,7 +114,8 @@ const asking = () => (Date.now() - ask.at < 60_000 ? ask.what : '');
 export function widget(s: State, info: Pick<WidgetInfo, 'widgetName' | 'width' | 'height'>) {
   const l = lookFor(s, info.widgetName),
     font: Fonts = { ...l.font, big: l.big },
-    one = (dark: boolean) => draw(plan(s, { id: info.widgetName, w: info.width, h: info.height }, dark, today(), minutesNow(), asking()), font, 0, false);
+    one = (dark: boolean) =>
+      draw(named(plan(s, { id: info.widgetName, w: info.width, h: info.height }, dark, today(), minutesNow(), asking())), font, 0, false);
   return s.set.mode === 'phone' ? { light: one(false), dark: one(true) } : one(s.set.mode === 'dark');
 }
 function change(s: State, t: Tap): State {
@@ -145,7 +157,8 @@ export async function onWidget({ widgetInfo, widgetAction, clickAction, clickAct
 }
 // Every widget shows the same day, so all of them are drawn again after a change.
 export const redraw = async () => {
-  for (const w of WIDGETS) await requestWidgetUpdate({ widgetName: w.id, renderWidget: info => widget(load(), info), widgetNotFound: () => {} }).catch(() => {});
+  for (const w of WIDGETS)
+    await requestWidgetUpdate({ widgetName: w.id, renderWidget: info => widget(load(), info), widgetNotFound: () => {} }).catch(() => {});
 };
 // An answer given on a notification, with the app closed.
 export async function onAnswer() {

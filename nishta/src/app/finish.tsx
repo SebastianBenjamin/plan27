@@ -31,7 +31,10 @@ export default function Finish() {
       act(text, f);
       goBack();
     };
-  const later = (d: Day) => end(p.have ? `On your buying list. I will remind you on ${full(d)}.` : `I will remind you on ${full(d)}.`, t => (p.have ? finished(t, p.id, now, d) : saveProduct(t, { ...p, ask: d, buy: monthOf(d) })));
+  const later = (d: Day) =>
+    end(p.have ? `On your buying list. I will remind you on ${full(d)}.` : `I will remind you on ${full(d)}.`, t =>
+      p.have ? finished(t, p.id, now, d) : saveProduct(t, { ...p, ask: d, buy: monthOf(d) }),
+    );
   return (
     <Page onBack={mode ? () => setMode('') : goBack} title={p.name} sub={p.brand || undefined}>
       {mode === '' && (
@@ -41,7 +44,11 @@ export default function Finish() {
               Today, {full(now)}
             </T>
             <T b size={29} color={c.on} style={{ marginTop: 10 }}>
-              {!p.have ? `Buy ${p.name.toLowerCase()}` : p.finish === undefined || p.finish <= now ? `Your ${p.name.toLowerCase()} should ${p.finish !== undefined && p.finish < now ? 'have finished' : 'finish today'}` : productWords(p, now)}
+              {!p.have
+                ? `Buy ${p.name.toLowerCase()}`
+                : p.finish === undefined || p.finish <= now
+                  ? `Your ${p.name.toLowerCase()} should ${p.finish !== undefined && p.finish < now ? 'have finished' : 'finish today'}`
+                  : productWords(p, now)}
             </T>
             {last && (
               <T color={c.on} style={{ marginTop: 6 }}>
@@ -50,14 +57,24 @@ export default function Finish() {
             )}
           </Card>
           <View style={{ gap: 10, marginTop: 12 }}>
-            {p.have && p.spare > 0 && <Btn text="Finished, open the spare" onPress={() => end(`New ${p.name.toLowerCase()} opened`, t => finished(t, p.id, now))} />}
+            {p.have && p.spare > 0 && (
+              <Btn text="Finished, open the spare" onPress={() => end(`New ${p.name.toLowerCase()} opened`, t => finished(t, p.id, now))} />
+            )}
             <Btn kind={p.spare ? 'soft' : 'main'} text="I bought a new one" onPress={() => setMode('bought')} />
             {goodLink(p.link) && <Btn kind="soft" text={`Buy it: open ${p.store || 'the link'}`} onPress={() => openLink(p.link)} />}
           </View>
           <Card pad={0} style={{ paddingHorizontal: 16, marginTop: 12 }}>
             {p.have && <Row title="I still have some left" sub="Move the finish date" onPress={() => setMode('left')} />}
-            <Row title={p.have ? 'Finished, but I will buy later' : 'I will buy it later'} sub="Remind me on another day" onPress={() => setMode('later')} />
-            <Row title="I stopped using it" sub="No more reminders" onPress={() => end(`${p.name} is hidden`, t => saveProduct(t, { ...p, on: false }))} />
+            <Row
+              title={p.have ? 'Finished, but I will buy later' : 'I will buy it later'}
+              sub="Remind me on another day"
+              onPress={() => setMode('later')}
+            />
+            <Row
+              title="I stopped using it"
+              sub="No more reminders"
+              onPress={() => end(`${p.name} is hidden`, t => saveProduct(t, { ...p, on: false }))}
+            />
           </Card>
         </>
       )}
@@ -74,9 +91,21 @@ export default function Finish() {
           <Chips
             items={[...new Set([lastsFor(p) || 60, 14, 30, 60, 90])].map(d => [d, spanWords(d)] as [number, string])}
             value={undefined}
-            onChange={d => end(`It should finish on ${full(now + d)}`, t => (p.have ? renew(t, p.id, now, d, cost) : saveAfter(buy(t, p.id, now, cost), p.id, d, now)))}
+            onChange={d =>
+              end(`It should finish on ${full(now + d)}`, t =>
+                p.have ? renew(t, p.id, now, d, cost) : saveAfter(buy(t, p.id, now, cost), p.id, d, now),
+              )
+            }
           />
-          {p.have && p.finish !== undefined && p.finish > now && <Btn small kind="soft" text="Keep it as a spare for later" style={{ marginTop: 16 }} onPress={() => end(`Spare ${p.name.toLowerCase()} saved`, t => buy(t, p.id, now, cost))} />}
+          {p.have && p.finish !== undefined && p.finish > now && (
+            <Btn
+              small
+              kind="soft"
+              text="Keep it as a spare for later"
+              style={{ marginTop: 16 }}
+              onPress={() => end(`Spare ${p.name.toLowerCase()} saved`, t => buy(t, p.id, now, cost))}
+            />
+          )}
         </>
       )}
       {mode === 'left' && (
@@ -108,7 +137,13 @@ export default function Finish() {
             It stays on your buying list until you do.
           </T>
           <Chips
-            items={[...new Map([[now + 1, 'Tomorrow'], [sat, 'Saturday'], [salary, full(salary)]] as [number, string][])]}
+            items={[
+              ...new Map([
+                [now + 1, 'Tomorrow'],
+                [sat, 'Saturday'],
+                [salary, full(salary)],
+              ] as [number, string][]),
+            ]}
             value={undefined}
             onChange={later}
           />

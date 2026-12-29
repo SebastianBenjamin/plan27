@@ -6,7 +6,20 @@ export const minutesNow = (now = new Date()) => now.getHours() * 60 + now.getMin
 export const utc = (d: Day) => new Date(d * MS);
 export const dayOf = (y: number, m: number, date: number): Day => Math.floor(Date.UTC(y, m, date) / MS);
 export const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-export const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MON = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 export const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const weekday = (d: Day) => (((d + 3) % 7) + 7) % 7; // 0 = Monday
@@ -26,7 +39,8 @@ export const addMonths = (d: Day, k: number): Day => {
 };
 export const range = (a: Day, z: Day) => Array.from({ length: Math.max(0, z - a + 1) }, (_, i) => a + i);
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-export const inDays = (n: number) => (n < -1 ? `${-n} days ago` : n === -1 ? 'yesterday' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
+export const inDays = (n: number) =>
+  n < -1 ? `${-n} days ago` : n === -1 ? 'yesterday' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
 // Times are kept as "HH:MM" and counted in minutes after midnight.
 export const mins = (t?: string) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : null);
 export const clock = (m: number) => {

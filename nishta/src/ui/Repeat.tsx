@@ -20,7 +20,17 @@ export function RepeatPick({ rep, start, onChange }: { rep: Repeat; start: Day; 
         value={rep.type}
         onChange={k => {
           if (k === rep.type) return;
-          onChange(k === 'days' ? { type: k, days: [] } : k === 'every' ? { type: k, n: 3, unit: 'day' } : k === 'times' ? { type: k, n: 3 } : k === 'monthly' ? { type: k, date: utc(start).getUTCDate() } : { type: k });
+          onChange(
+            k === 'days'
+              ? { type: k, days: [] }
+              : k === 'every'
+                ? { type: k, n: 3, unit: 'day' }
+                : k === 'times'
+                  ? { type: k, n: 3 }
+                  : k === 'monthly'
+                    ? { type: k, date: utc(start).getUTCDate() }
+                    : { type: k },
+          );
         }}
       />
       <View style={{ marginTop: rep.type === 'once' || rep.type === 'daily' ? 0 : 12, gap: 10 }}>
@@ -36,11 +46,27 @@ export function RepeatPick({ rep, start, onChange }: { rep: Repeat; start: Day; 
               value={rep.unit}
               onChange={unit => onChange({ ...rep, unit, n: Math.min(rep.n, unit === 'day' ? 90 : 24) })}
             />
-            <Stepper text={rep.n === 1 ? `Every ${rep.unit}` : `Every ${rep.n} ${rep.unit}s`} less={() => onChange({ ...rep, n: lim(rep.n - 1, 1, 90) })} more={() => onChange({ ...rep, n: lim(rep.n + 1, 1, rep.unit === 'day' ? 90 : 24) })} />
+            <Stepper
+              text={rep.n === 1 ? `Every ${rep.unit}` : `Every ${rep.n} ${rep.unit}s`}
+              less={() => onChange({ ...rep, n: lim(rep.n - 1, 1, 90) })}
+              more={() => onChange({ ...rep, n: lim(rep.n + 1, 1, rep.unit === 'day' ? 90 : 24) })}
+            />
           </>
         )}
-        {rep.type === 'times' && <Stepper text={rep.n === 1 ? 'Once a week, any day' : `${rep.n} times a week, any day`} less={() => onChange({ ...rep, n: lim(rep.n - 1, 1, 6) })} more={() => onChange({ ...rep, n: lim(rep.n + 1, 1, 6) })} />}
-        {rep.type === 'monthly' && <Stepper text={rep.date === 31 ? 'The last day of each month' : `Day ${rep.date} of each month`} less={() => onChange({ ...rep, date: lim(rep.date - 1, 1, 31) })} more={() => onChange({ ...rep, date: lim(rep.date + 1, 1, 31) })} />}
+        {rep.type === 'times' && (
+          <Stepper
+            text={rep.n === 1 ? 'Once a week, any day' : `${rep.n} times a week, any day`}
+            less={() => onChange({ ...rep, n: lim(rep.n - 1, 1, 6) })}
+            more={() => onChange({ ...rep, n: lim(rep.n + 1, 1, 6) })}
+          />
+        )}
+        {rep.type === 'monthly' && (
+          <Stepper
+            text={rep.date === 31 ? 'The last day of each month' : `Day ${rep.date} of each month`}
+            less={() => onChange({ ...rep, date: lim(rep.date - 1, 1, 31) })}
+            more={() => onChange({ ...rep, date: lim(rep.date + 1, 1, 31) })}
+          />
+        )}
       </View>
     </>
   );
@@ -56,11 +82,21 @@ export function EndPick({ end, start, onChange }: { end: End; start: Day; onChan
           ['count', 'After some times'],
         ]}
         value={end.type}
-        onChange={k => k !== end.type && onChange(k === 'date' ? { type: k, day: start + 30 } : k === 'count' ? { type: k, n: 10 } : { type: k })}
+        onChange={k =>
+          k !== end.type && onChange(k === 'date' ? { type: k, day: start + 30 } : k === 'count' ? { type: k, n: 10 } : { type: k })
+        }
       />
       <View style={{ marginTop: end.type === 'never' ? 0 : 12 }}>
-        {end.type === 'date' && <DateRow title="Last day" value={end.day} min={start} onChange={d => d !== undefined && onChange({ type: 'date', day: d })} />}
-        {end.type === 'count' && <Stepper text={`After it is done ${plural(end.n, 'time')}`} less={() => onChange({ type: 'count', n: lim(end.n - 1, 1, 999) })} more={() => onChange({ type: 'count', n: lim(end.n + 1, 1, 999) })} />}
+        {end.type === 'date' && (
+          <DateRow title="Last day" value={end.day} min={start} onChange={d => d !== undefined && onChange({ type: 'date', day: d })} />
+        )}
+        {end.type === 'count' && (
+          <Stepper
+            text={`After it is done ${plural(end.n, 'time')}`}
+            less={() => onChange({ type: 'count', n: lim(end.n - 1, 1, 999) })}
+            more={() => onChange({ type: 'count', n: lim(end.n + 1, 1, 999) })}
+          />
+        )}
       </View>
     </>
   );

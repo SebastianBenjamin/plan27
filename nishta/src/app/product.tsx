@@ -66,7 +66,11 @@ export default function ProductForm() {
       </View>
       <Field label="Link to buy it" kind="url" value={p.link} onChange={l => set({ link: l })} hint="Paste the product link" />
       <T dim size={13} style={{ marginTop: 6, marginHorizontal: 4 }}>
-        {!link ? 'Copy it from any shop app or website.' : goodLink(link) ? 'The product will open this page.' : 'This does not look like a full link yet.'}
+        {!link
+          ? 'Copy it from any shop app or website.'
+          : goodLink(link)
+            ? 'The product will open this page.'
+            : 'This does not look like a full link yet.'}
       </T>
       <Field label="Type, optional" value={p.type} onChange={type => set({ type })} hint="For your own groups, such as Face" />
       {types.length > 0 && (
@@ -75,11 +79,22 @@ export default function ProductForm() {
         </View>
       )}
       <Label>One pack lasts</Label>
-      <Chips items={LASTS.some(l => l[0] === p.days) ? LASTS : [[p.days, `${p.days} days`], ...LASTS]} value={p.days} onChange={days => set({ days, ...(old?.finish ? {} : { finish: (p.open ?? now) + days }) })} />
+      <Chips
+        items={LASTS.some(l => l[0] === p.days) ? LASTS : [[p.days, `${p.days} days`], ...LASTS]}
+        value={p.days}
+        onChange={days => set({ days, ...(old?.finish ? {} : { finish: (p.open ?? now) + days }) })}
+      />
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 18 }}>
-        <SwitchRow title="I have it now" sub="Off puts it on your buying list" on={p.have} onChange={have => set({ have, ...(have && p.finish === undefined && p.days ? { finish: now + p.days } : {}) })} />
+        <SwitchRow
+          title="I have it now"
+          sub="Off puts it on your buying list"
+          on={p.have}
+          onChange={have => set({ have, ...(have && p.finish === undefined && p.days ? { finish: now + p.days } : {}) })}
+        />
         <SwitchRow title="Remind me" sub="On the day it should finish" on={p.remind} onChange={remind => set({ remind })} />
-        {p.remind && p.days > 0 && <SwitchRow title="Also 3 days before" sub="For things you order online" on={p.early} onChange={early => set({ early })} />}
+        {p.remind && p.days > 0 && (
+          <SwitchRow title="Also 3 days before" sub="For things you order online" on={p.early} onChange={early => set({ early })} />
+        )}
         {old && <SwitchRow title="I use this" sub="Off hides it but keeps its history" on={p.on} onChange={on => set({ on })} />}
       </Card>
       {p.have ? (
@@ -91,7 +106,11 @@ export default function ProductForm() {
       ) : (
         <>
           <Label>Buy it in</Label>
-          <Chips items={[0, 1, 2, 3, 4, 5].map(k => [m + k, monthName(m + k)] as [number, string])} value={Math.max(m, p.buy ?? m)} onChange={b => set({ buy: b })} />
+          <Chips
+            items={[0, 1, 2, 3, 4, 5].map(k => [m + k, monthName(m + k)] as [number, string])}
+            value={Math.max(m, p.buy ?? m)}
+            onChange={b => set({ buy: b })}
+          />
         </>
       )}
       <Err text={err} />

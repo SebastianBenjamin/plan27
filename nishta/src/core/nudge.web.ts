@@ -24,7 +24,11 @@ export const vault = {
   read: () => (open ? get()!.data : null),
   write: (data: string) => (open ? (put({ ...get()!, data }), true) : false),
   erase: () => (localStorage.removeItem('dev-vault'), void (open = false)),
-  create: async (pin: string, question: string, answer: string) => (put({ pin, question, answer: plain(answer), data: '[]' }), (seen = Date.now()), void (open = true)),
+  create: async (pin: string, question: string, answer: string) => (
+    put({ pin, question, answer: plain(answer), data: '[]' }),
+    (seen = Date.now()),
+    void (open = true)
+  ),
   pin: async (p: string) => ((seen = Date.now()), (open = get()?.pin === p)),
   answer: async (a: string) => ((seen = Date.now()), (open = get()?.answer === plain(a))),
   newPin: async (pin: string) => (open ? (put({ ...get()!, pin }), true) : false),

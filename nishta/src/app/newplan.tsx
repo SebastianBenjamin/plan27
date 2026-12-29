@@ -8,6 +8,7 @@ import { clash, falls, phaseName, repeatWords, weekdaysOf } from '../core/rules'
 import { act, load } from '../store';
 import { Btn, Card, Chips, DateRow, Days, Err, Field, goBack, Label, Page, Sheet, Stepper, T, Tap, TimeRow } from '../ui/kit';
 import { RepeatPick } from '../ui/Repeat';
+import { Bar } from '../ui/motion';
 import { useApp } from '../ui/use';
 type Ends = 'none' | '1' | '3' | '6' | '12' | 'date';
 export default function NewPlan() {
@@ -100,10 +101,16 @@ export default function NewPlan() {
     if (first) router.push('/products');
   };
   const from = Math.max(start, now),
-    wk = range(monday(from) + 7, monday(from) + 13).map(d => items.filter(i => i.rep.type === 'times' || falls({ rep: i.rep, start: monday(from) }, d)).length),
+    wk = range(monday(from) + 7, monday(from) + 13).map(
+      d => items.filter(i => i.rep.type === 'times' || falls({ rep: i.rep, start: monday(from) }, d)).length,
+    ),
     top = Math.max(1, ...wk),
     bad = clash(items.map(i => ({ name: i.name, time: i.time, days: weekdaysOf(i) }))),
-    tip = bad ? `${bad.a} and ${bad.b} are both at ${bad.time} on ${WEEKDAY[bad.day]}.` : top > 10 ? `${WEEKDAY[wk.indexOf(top)]} has ${top} things. Move a few to another day.` : 'No clashes, and no day is overloaded.';
+    tip = bad
+      ? `${bad.a} and ${bad.b} are both at ${bad.time} on ${WEEKDAY[bad.day]}.`
+      : top > 10
+        ? `${WEEKDAY[wk.indexOf(top)]} has ${top} things. Move a few to another day.`
+        : 'No clashes, and no day is overloaded.';
   const TITLES = [
     ['What is your goal?', 'Only the name is needed.'],
     ['How long is it?', 'You can change the dates later.'],
@@ -132,7 +139,7 @@ export default function NewPlan() {
       }
     >
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.line, marginTop: 14 }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.acc, width: `${(step + 1) * 20}%` }} />
+        <Bar part={(step + 1) / 5} color={c.acc} height={8} r={4} />
       </View>
       <T b size={29} style={{ marginTop: 20 }} head>
         {TITLES[step][0]}
@@ -177,16 +184,27 @@ export default function NewPlan() {
         <View style={{ gap: 12, marginTop: 6 }}>
           {phases.map((p, k) => (
             <View key={k}>
-              <Field label={`Phase ${k + 1}`} value={p.name} onChange={t => setPhases(phases.map((x, j) => (j === k ? { ...x, name: t } : x)))} hint="Name it, or leave it empty" />
+              <Field
+                label={`Phase ${k + 1}`}
+                value={p.name}
+                onChange={t => setPhases(phases.map((x, j) => (j === k ? { ...x, name: t } : x)))}
+                hint="Name it, or leave it empty"
+              />
               <View style={{ height: 8 }} />
-              <Stepper text={plural(p.weeks, 'week')} less={() => setPhases(phases.map((x, j) => (j === k ? { ...x, weeks: Math.max(1, x.weeks - 1) } : x)))} more={() => setPhases(phases.map((x, j) => (j === k ? { ...x, weeks: Math.min(52, x.weeks + 1) } : x)))} />
+              <Stepper
+                text={plural(p.weeks, 'week')}
+                less={() => setPhases(phases.map((x, j) => (j === k ? { ...x, weeks: Math.max(1, x.weeks - 1) } : x)))}
+                more={() => setPhases(phases.map((x, j) => (j === k ? { ...x, weeks: Math.min(52, x.weeks + 1) } : x)))}
+              />
               <Btn
                 small
                 kind="plain"
                 text="Remove"
                 onPress={() => {
                   setPhases(phases.filter((_, j) => j !== k));
-                  setItems(items.map(i => ({ ...i, phase: i.phase > k ? i.phase - 1 : Math.min(i.phase, Math.max(0, phases.length - 2)) })));
+                  setItems(
+                    items.map(i => ({ ...i, phase: i.phase > k ? i.phase - 1 : Math.min(i.phase, Math.max(0, phases.length - 2)) })),
+                  );
                 }}
               />
             </View>
@@ -208,7 +226,10 @@ export default function NewPlan() {
                   <Btn small kind="plain" text="Remove" onPress={() => setItems(items.filter(x => x.id !== i.id))} />
                 </View>
                 {i.rep.type === 'daily' || i.rep.type === 'days' ? (
-                  <Days value={weekdaysOf(i)} onChange={days => set(i.id, { rep: days.length === 7 ? { type: 'daily' } : { type: 'days', days } })} />
+                  <Days
+                    value={weekdaysOf(i)}
+                    onChange={days => set(i.id, { rep: days.length === 7 ? { type: 'daily' } : { type: 'days', days } })}
+                  />
                 ) : (
                   <T dim>{repeatWords(i.rep, i.start)}</T>
                 )}
@@ -217,16 +238,26 @@ export default function NewPlan() {
                     role="checkbox"
                     on={i.must}
                     label={`${i.name} is a must-do`}
-                    onPress={() => (!i.must && must >= MAX_MUST ? setErr(`You already have ${MAX_MUST} must-dos. Turn one off first.`) : set(i.id, { must: !i.must }))}
+                    onPress={() =>
+                      !i.must && must >= MAX_MUST
+                        ? setErr(`You already have ${MAX_MUST} must-dos. Turn one off first.`)
+                        : set(i.id, { must: !i.must })
+                    }
                     style={{ borderRadius: pill, paddingHorizontal: 14, backgroundColor: i.must ? c.acc : c.line }}
                   >
                     <T b size={14} color={i.must ? c.on : c.ink}>
                       Must-do
                     </T>
                   </Tap>
-                  <Tap label={`More for ${i.name}`} onPress={() => setOpen(i.id)} style={{ borderRadius: pill, paddingHorizontal: 14, backgroundColor: c.line }}>
+                  <Tap
+                    label={`More for ${i.name}`}
+                    onPress={() => setOpen(i.id)}
+                    style={{ borderRadius: pill, paddingHorizontal: 14, backgroundColor: c.line }}
+                  >
                     <T b size={14}>
-                      {[i.time, phases.length ? `from ${phaseName({ phases } as Plan, Math.min(i.phase, phases.length - 1))}` : ''].filter(Boolean).join(', ') || 'Time and repeat'}
+                      {[i.time, phases.length ? `from ${phaseName({ phases } as Plan, Math.min(i.phase, phases.length - 1))}` : '']
+                        .filter(Boolean)
+                        .join(', ') || 'Time and repeat'}
                     </T>
                   </Tap>
                 </View>
@@ -246,9 +277,20 @@ export default function NewPlan() {
             <T b>A full week</T>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
               {wk.map((n, d) => (
-                <View key={d} accessible accessibilityLabel={`${WEEKDAY[d]}, ${plural(n, 'thing')}`} style={{ flex: 1, alignItems: 'center' }}>
+                <View
+                  key={d}
+                  accessible
+                  accessibilityLabel={`${WEEKDAY[d]}, ${plural(n, 'thing')}`}
+                  style={{ flex: 1, alignItems: 'center' }}
+                >
                   <View style={{ height: 90, width: '100%', justifyContent: 'flex-end' }}>
-                    <View style={{ height: Math.max(6, (90 * n) / top), backgroundColor: n > 10 ? c.two : n ? c.acc : c.line, borderRadius: Math.min(r, 8) }} />
+                    <View
+                      style={{
+                        height: Math.max(6, (90 * n) / top),
+                        backgroundColor: n > 10 ? c.two : n ? c.acc : c.line,
+                        borderRadius: Math.min(r, 8),
+                      }}
+                    />
                   </View>
                   <T b style={{ marginTop: 6 }}>
                     {n}
@@ -260,7 +302,13 @@ export default function NewPlan() {
               ))}
             </View>
           </Card>
-          {bad || top > 10 ? <Err text={tip} /> : <Card style={{ marginTop: 10 }}><T>{tip}</T></Card>}
+          {bad || top > 10 ? (
+            <Err text={tip} />
+          ) : (
+            <Card style={{ marginTop: 10 }}>
+              <T>{tip}</T>
+            </Card>
+          )}
           <T dim style={{ marginTop: 12, marginHorizontal: 4 }}>
             {must ? `${must} of ${MAX_MUST} must-dos used.` : 'No must-dos yet, so this plan will not build a streak.'}
           </T>
@@ -274,7 +322,11 @@ export default function NewPlan() {
             {phases.length > 0 && (
               <>
                 <Label>Starts in</Label>
-                <Chips items={phases.map((_, k) => [k, phaseName({ phases } as Plan, k)] as [number, string])} value={Math.min(one.phase, phases.length - 1)} onChange={phase => set(one.id, { phase })} />
+                <Chips
+                  items={phases.map((_, k) => [k, phaseName({ phases } as Plan, k)] as [number, string])}
+                  value={Math.min(one.phase, phases.length - 1)}
+                  onChange={phase => set(one.id, { phase })}
+                />
               </>
             )}
             <Btn text="OK" onPress={() => setOpen(null)} style={{ marginTop: 20 }} />

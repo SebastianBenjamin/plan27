@@ -8,6 +8,7 @@ import { productWords, toBuy } from '../../core/rules';
 import { act, quiet } from '../../store';
 import { Btn, Card, Err, Field, H, Icon, Nothing, Page, Round, Row, Sheet, T, Tap } from '../../ui/kit';
 import { rs } from '../../ui/Products';
+import { Wipe } from '../../ui/motion';
 import { useApp } from '../../ui/use';
 const num = (t: string) => Math.max(0, Number(t.replace(/[^0-9.]/g, '')) || 0);
 export default function Month() {
@@ -63,7 +64,14 @@ export default function Month() {
               right={p.price ? rs(p.price) : undefined}
               onPress={() => router.push({ pathname: '/product', params: { id: p.id } })}
               left={
-                <Tap role="checkbox" label={`Bought ${p.name}`} on={false} disabled={m !== real} onPress={() => act(`${p.name} bought`, t => buy(t, p.id, now))} style={{ width: 44, alignItems: 'center' }}>
+                <Tap
+                  role="checkbox"
+                  label={`Bought ${p.name}`}
+                  on={false}
+                  disabled={m !== real}
+                  onPress={() => act(`${p.name} bought`, t => buy(t, p.id, now))}
+                  style={{ width: 44, alignItems: 'center' }}
+                >
                   <View style={{ width: 24, height: 24, borderRadius: r ? 8 : 0, borderWidth: 2, borderColor: c.tint }} />
                 </Tap>
               }
@@ -75,7 +83,12 @@ export default function Month() {
           <T dim>Nothing to buy this month.</T>
         </Card>
       ) : (
-        <Nothing title="Nothing to buy" text="Products you need this month will be listed here." act="Add a product" onPress={() => router.push('/product')} />
+        <Nothing
+          title="Nothing to buy"
+          text="Products you need this month will be listed here."
+          act="Add a product"
+          onPress={() => router.push('/product')}
+        />
       )}
       {got.length > 0 && (
         <>
@@ -89,17 +102,25 @@ export default function Month() {
       )}
       <H>Salary split</H>
       {s.salary > 0 ? (
-        <Tap label="Change the salary split" onPress={() => setSplit(true)} style={{ backgroundColor: c.card, borderRadius: r, padding: 16 }}>
+        <Tap
+          label="Change the salary split"
+          onPress={() => setSplit(true)}
+          style={{ backgroundColor: c.card, borderRadius: r, padding: 16 }}
+        >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <T b>{rs(s.salary)}</T>
             <Icon name="pen" size={19} color={c.mut} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 3, height: 16, marginVertical: 12 }}>
-            {s.shares.filter(x => x.amount).map((x, i) => (
-              <View key={x.id} style={{ flex: x.amount, backgroundColor: col[i % 4], borderRadius: look.r ? 4 : 0 }} />
-            ))}
-            {rest > 0 && <View style={{ flex: rest, backgroundColor: c.line, borderRadius: look.r ? 4 : 0 }} />}
-          </View>
+          <Wipe>
+            <View style={{ flexDirection: 'row', gap: 3, height: 16, marginVertical: 12 }}>
+              {s.shares
+                .filter(x => x.amount)
+                .map((x, i) => (
+                  <View key={x.id} style={{ flex: x.amount, backgroundColor: col[i % 4], borderRadius: look.r ? 4 : 0 }} />
+                ))}
+              {rest > 0 && <View style={{ flex: rest, backgroundColor: c.line, borderRadius: look.r ? 4 : 0 }} />}
+            </View>
+          </Wipe>
           {s.shares.map((x, i) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 }}>
               <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: col[i % 4] }} />
@@ -118,7 +139,12 @@ export default function Month() {
           </View>
         </Tap>
       ) : (
-        <Nothing title="No split yet" text="Say how each month's salary should be divided. What you spend stays in your money app." act="Plan the split" onPress={() => setSplit(true)} />
+        <Nothing
+          title="No split yet"
+          text="Say how each month's salary should be divided. What you spend stays in your money app."
+          act="Plan the split"
+          onPress={() => setSplit(true)}
+        />
       )}
       <Sheet open={split} onClose={() => setSplit(false)} title="Salary split">
         <Split key={String(split)} close={() => setSplit(false)} />
@@ -144,17 +170,32 @@ function Split({ close }: { close: () => void }) {
       {l.map((x, i) => (
         <View key={x.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
           <View style={{ flex: 1.4 }}>
-            <Field label={`Part ${i + 1}`} value={x.name} onChange={name => setL(l.map(y => (y.id === x.id ? { ...y, name } : y)))} hint="Name" />
+            <Field
+              label={`Part ${i + 1}`}
+              value={x.name}
+              onChange={name => setL(l.map(y => (y.id === x.id ? { ...y, name } : y)))}
+              hint="Name"
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Field label="₹" kind="number" value={x.t} onChange={t => setL(l.map(y => (y.id === x.id ? { ...y, t } : y)))} />
           </View>
-          <Tap label={`Remove part ${i + 1}`} onPress={() => setL(l.filter(y => y.id !== x.id))} style={{ height: 54, width: 40, alignItems: 'center' }}>
+          <Tap
+            label={`Remove part ${i + 1}`}
+            onPress={() => setL(l.filter(y => y.id !== x.id))}
+            style={{ height: 54, width: 40, alignItems: 'center' }}
+          >
             <Icon name="x" size={18} />
           </Tap>
         </View>
       ))}
-      <Btn small kind="soft" text="Add a part" onPress={() => setL([...l, { id: newId(), name: '', amount: 0, t: '' }])} style={{ marginTop: 14 }} />
+      <Btn
+        small
+        kind="soft"
+        text="Add a part"
+        onPress={() => setL([...l, { id: newId(), name: '', amount: 0, t: '' }])}
+        style={{ marginTop: 14 }}
+      />
       <T b style={{ marginVertical: 14 }} live>
         {rest < 0 ? `Too much by ${rs(-rest)}` : `Left over: ${rs(rest)}`}
       </T>

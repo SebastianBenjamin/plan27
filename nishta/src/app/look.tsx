@@ -31,7 +31,22 @@ export default function LookPage() {
           const q = dark ? l.dark : l.light,
             on = l.name === s.set.theme;
           return (
-            <Tap key={l.name} label={`${l.name} theme`} on={on} onPress={() => put({ theme: l.name })} style={{ width: '48.5%', height: 138, borderRadius: Math.min(l.r, 24), backgroundColor: q.bg, borderWidth: 3, borderColor: on ? c.tint : c.line, padding: 12, justifyContent: 'space-between' }}>
+            <Tap
+              key={l.name}
+              label={`${l.name} theme`}
+              on={on}
+              onPress={() => put({ theme: l.name })}
+              style={{
+                width: '48.5%',
+                height: 138,
+                borderRadius: Math.min(l.r, 24),
+                backgroundColor: q.bg,
+                borderWidth: 3,
+                borderColor: on ? c.tint : c.line,
+                padding: 12,
+                justifyContent: 'space-between',
+              }}
+            >
               <T b size={18 / l.scale} color={q.ink} style={{ fontFamily: l.big ?? l.font.bold }}>
                 {l.name}
               </T>
@@ -41,9 +56,18 @@ export default function LookPage() {
         })}
         <View style={{ width: '48.5%' }} />
       </View>
+      <H>Animations</H>
+      <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+        <SwitchRow title="Animations" sub="Each theme moves in its own way" on={!s.set.still} onChange={v => put({ still: !v })} />
+      </Card>
       <H>Widgets</H>
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
-        <SwitchRow title="Widgets match the app" sub="Off lets each widget keep its own theme" on={s.set.same} onChange={same => put({ same })} />
+        <SwitchRow
+          title="Widgets match the app"
+          sub="Off lets each widget keep its own theme"
+          on={s.set.same}
+          onChange={same => put({ same })}
+        />
       </Card>
       <H>App icon</H>
       <View style={{ flexDirection: 'row', gap: 12 }}>

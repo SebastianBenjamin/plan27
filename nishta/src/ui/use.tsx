@@ -33,6 +33,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const look = lookOf(s.set.theme),
     dark = s.set.mode === 'dark' || (s.set.mode === 'phone' && phone === 'dark');
-  const app = useMemo(() => ({ s, ...t, look, dark, c: dark ? look.dark : look.light, r: look.r, pill: look.r ? Math.min(look.r + 8, 28) : 0 }), [s, t, look, dark]);
+  const app = useMemo(
+    () => ({ s, ...t, look, dark, c: dark ? look.dark : look.light, r: look.r, pill: look.r ? Math.min(look.r + 8, 28) : 0 }),
+    [s, t, look, dark],
+  );
   return <Ctx.Provider value={app}>{children}</Ctx.Provider>;
 }

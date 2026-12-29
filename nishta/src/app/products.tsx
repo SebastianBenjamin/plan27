@@ -9,6 +9,7 @@ import { allowed, askNotes } from '../core/nudge';
 import { goodLink } from '../core/rules';
 import { act } from '../store';
 import { Btn, Card, Chips, DateRow, Err, Field, Page, Row, T } from '../ui/kit';
+import { Bar } from '../ui/motion';
 import { useApp } from '../ui/use';
 const SPANS: [number, string][] = [
   [7, '1 week'],
@@ -61,7 +62,9 @@ export default function Setup() {
     }
     if (p && p.link.trim() && !goodLink(p.link)) return setErr('The link does not look right. It should start with https://');
     if (k < list.length) return setK(k + 1);
-    act(list.length === 1 ? 'Product saved' : 'Products saved', t => list.reduce((a, x) => saveProduct(a, { ...x, link: x.link.trim(), brand: x.brand.trim() }), t));
+    act(list.length === 1 ? 'Product saved' : 'Products saved', t =>
+      list.reduce((a, x) => saveProduct(a, { ...x, link: x.link.trim(), brand: x.brand.trim() }), t),
+    );
     if (!allowed().notes) void askNotes();
     home();
   };
@@ -74,12 +77,15 @@ export default function Setup() {
         <>
           <Err text={err} />
           <View style={{ height: err ? 10 : 0 }} />
-          <Btn text={k < 0 ? (list.length || typed.trim() ? 'Next' : 'Skip for now') : k < list.length ? 'Next' : 'Open my day'} onPress={next} />
+          <Btn
+            text={k < 0 ? (list.length || typed.trim() ? 'Next' : 'Skip for now') : k < list.length ? 'Next' : 'Open my day'}
+            onPress={next}
+          />
         </>
       }
     >
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.line, marginTop: 14 }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.acc, width: `${k < 0 ? 8 : Math.round(15 + (85 * (k + 1)) / (list.length + 1))}%` }} />
+        <Bar part={k < 0 ? 0.08 : 0.15 + (0.85 * (k + 1)) / (list.length + 1)} color={c.acc} height={8} r={4} />
       </View>
       {k < 0 ? (
         <>
@@ -94,7 +100,11 @@ export default function Setup() {
           {list.length > 0 && (
             <Card pad={0} style={{ paddingHorizontal: 16, marginTop: 14 }}>
               {list.map(x => (
-                <Row key={x.id} title={x.name} right={<Btn small kind="plain" text="Remove" onPress={() => setList(list.filter(y => y.id !== x.id))} />} />
+                <Row
+                  key={x.id}
+                  title={x.name}
+                  right={<Btn small kind="plain" text="Remove" onPress={() => setList(list.filter(y => y.id !== x.id))} />}
+                />
               ))}
             </Card>
           )}
@@ -105,7 +115,13 @@ export default function Setup() {
             When will your {p.name.toLowerCase()} finish?
           </T>
           <Field label="Which one do you use?" value={p.brand} onChange={brand => set({ brand })} hint="Brand and size" />
-          <Field label="Link to buy it again, optional" kind="url" value={p.link} onChange={link => set({ link })} hint="Paste the product link" />
+          <Field
+            label="Link to buy it again, optional"
+            kind="url"
+            value={p.link}
+            onChange={link => set({ link })}
+            hint="Paste the product link"
+          />
           <T dim size={14} style={{ marginTop: 18, marginBottom: 8, marginHorizontal: 4 }}>
             About how long will it last?
           </T>

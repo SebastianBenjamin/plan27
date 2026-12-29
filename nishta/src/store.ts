@@ -49,7 +49,12 @@ export function refresh() {
   let s = closeDays(load(), now);
   for (const a of answers()) {
     if (a.kind !== 'item' || !s.items.some(i => i.id === a.id) || doneOn(s, a.day, a.id)) continue;
-    s = a.what === 'done' ? setMark(s, a.day, a.id, { ...s.log[a.day]?.[a.id], s: 'done' }, now) : a.what === 'tomorrow' ? putOff(s, a.day, a.id) : setMark(s, a.day, a.id, { s: 'skip' }, now);
+    s =
+      a.what === 'done'
+        ? setMark(s, a.day, a.id, { ...s.log[a.day]?.[a.id], s: 'done' }, now)
+        : a.what === 'tomorrow'
+          ? putOff(s, a.day, a.id)
+          : setMark(s, a.day, a.id, { s: 'skip' }, now);
   }
   save(s);
 }

@@ -6,13 +6,13 @@ import { Day, full, inDays, MON, monday, plural, short, utc, WEEK, WEEKDAY, week
 import { WHYS } from '../../core/model';
 import { dayList, Due, isMust, lateBy, missed, planOn, queue, shownAt, stat } from '../../core/rules';
 import { act } from '../../store';
-import { hero } from '../../theme/hero';
-import { Btn, Card, Chips, Field, H, Icon, Nothing, Page, Round, Seg, Sheet, Svg, T, Tap } from '../../ui/kit';
+import { Btn, Card, Chips, Field, H, Icon, Nothing, Page, Round, Seg, Sheet, T, Tap, TickBox } from '../../ui/kit';
+import { Cheer, Hero } from '../../ui/motion';
 import { NowCard } from '../../ui/NowCard';
 import { useApp } from '../../ui/use';
 type Ask = { kind: 'skip' | 'late' | 'more'; x: Due } | null;
 export default function Today() {
-  const { s, now, minute, c, r, look } = useApp(),
+  const { s, now, minute, c, r } = useApp(),
     [view, setView] = useState<'now' | 'all'>('now'),
     [day, setDay] = useState<Day | null>(null),
     [cal, setCal] = useState(false),
@@ -26,9 +26,15 @@ export default function Today() {
     plan = s.plans.find(p => planOn(p, now)),
     week = plan ? `, week ${Math.floor((now - plan.start) / 7) + 1}` : '',
     miss = missed(s, now);
-  const done = (y: Due) => act(d > now ? '' : y.mark?.s === 'done' ? `${y.item.name} is open again` : `${y.item.name} done`, t => tick(t, d, y.item.id, now));
+  const done = (y: Due) =>
+    act(d > now ? '' : y.mark?.s === 'done' ? `${y.item.name} is open again` : `${y.item.name} done`, t => tick(t, d, y.item.id, now));
   const sub = (y: Due) =>
-    [y.since !== undefined ? `From ${short(y.since)}` : miss.includes(y.item.id) && d === now ? 'Missed yesterday, so do it first' : '', y.flex !== undefined ? `${y.flex} more this week` : '', y.item.note, s.plans.length > 1 ? (s.plans.find(p => p.id === y.item.plan)?.name ?? '') : '']
+    [
+      y.since !== undefined ? `From ${short(y.since)}` : miss.includes(y.item.id) && d === now ? 'Missed yesterday, so do it first' : '',
+      y.flex !== undefined ? `${y.flex} more this week` : '',
+      y.item.note,
+      s.plans.length > 1 ? (s.plans.find(p => p.id === y.item.plan)?.name ?? '') : '',
+    ]
       .filter(Boolean)
       .join(', ');
   const head = (
@@ -56,7 +62,12 @@ export default function Today() {
         </View>
       )}
       <Round name="bell" label="Reminders" onPress={() => router.push('/alerts')} />
-      <Round name="plus" label="Add a habit or task" main onPress={() => router.push({ pathname: '/item', params: { day: String(Math.max(d, now)) } })} />
+      <Round
+        name="plus"
+        label="Add a habit or task"
+        main
+        onPress={() => router.push({ pathname: '/item', params: { day: String(Math.max(d, now)) } })}
+      />
     </View>
   );
   const tile = (y: Due) => {
@@ -72,7 +83,14 @@ export default function Today() {
         hint="Hold for a note, skip or change"
         onPress={() => done(y)}
         onLong={() => setAsk({ kind: 'more', x: y })}
-        style={{ width: '48.5%', minHeight: 82, padding: 14, borderRadius: Math.min(r, 20), backgroundColor: on ? c.acc : c.card, justifyContent: 'space-between' }}
+        style={{
+          width: '48.5%',
+          minHeight: 82,
+          padding: 14,
+          borderRadius: Math.min(r, 20),
+          backgroundColor: on ? c.acc : c.card,
+          justifyContent: 'space-between',
+        }}
       >
         <T size={13} color={on ? c.on : c.mut}>
           {sk ? 'Skipped' : shownAt(s, y, d) || 'Any time'}
@@ -86,7 +104,15 @@ export default function Today() {
   const whole = () => {
     const must = list.filter(y => isMust(y, d)),
       rest = list.filter(y => !isMust(y, d));
-    if (!list.length) return <Nothing title={d < now ? 'Nothing was planned' : 'Nothing planned'} text="Add a habit or a task and it shows up here on its day." act="Add one" onPress={() => router.push({ pathname: '/item', params: { day: String(Math.max(d, now)) } })} />;
+    if (!list.length)
+      return (
+        <Nothing
+          title={d < now ? 'Nothing was planned' : 'Nothing planned'}
+          text="Add a habit or a task and it shows up here on its day."
+          act="Add one"
+          onPress={() => router.push({ pathname: '/item', params: { day: String(Math.max(d, now)) } })}
+        />
+      );
     return (
       <>
         {must.length > 0 && (
@@ -96,9 +122,19 @@ export default function Today() {
               {must.map(y => {
                 const on = y.mark?.s === 'done';
                 return (
-                  <Tap key={y.item.id} role="checkbox" on={on} disabled={d > now} label={y.item.name} hint="Hold for a note, skip or change" onPress={() => done(y)} onLong={() => setAsk({ kind: 'more', x: y })} style={{ minHeight: 50, paddingHorizontal: 10 }}>
+                  <Tap
+                    key={y.item.id}
+                    role="checkbox"
+                    on={on}
+                    disabled={d > now}
+                    label={y.item.name}
+                    hint="Hold for a note, skip or change"
+                    onPress={() => done(y)}
+                    onLong={() => setAsk({ kind: 'more', x: y })}
+                    style={{ minHeight: 50, paddingHorizontal: 10 }}
+                  >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                      <View style={{ width: 24, height: 24, borderRadius: r ? 12 : 0, borderWidth: 2, borderColor: c.tint, backgroundColor: on ? c.acc : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check" size={15} color={c.on} />}</View>
+                      <TickBox on={on} />
                       <T b style={{ flex: 1 }} dim={on}>
                         {y.item.name}
                       </T>
@@ -126,13 +162,24 @@ export default function Today() {
   };
   const end = () => {
     const all = list.length;
-    if (!all) return <Nothing title="Nothing planned today" text="Add a habit or a task and it shows up here on its day." act="Add one" onPress={() => router.push('/item')} />;
+    if (!all)
+      return (
+        <Nothing
+          title="Nothing planned today"
+          text="Add a habit or a task and it shows up here on its day."
+          act="Add one"
+          onPress={() => router.push('/item')}
+        />
+      );
     const w = 220;
     return (
       <View style={{ alignItems: 'center', marginTop: 40 }}>
-        <Svg xml={hero(look.name, c, w, 170, of ? st.ok.length : 5, of || 5)} w={w} h={170} />
+        <View>
+          <Hero w={w} h={170} n={of ? st.ok.length : 5} of={of || 5} />
+          {st.done === all && <Cheer />}
+        </View>
         <T b size={30} style={{ marginTop: 18, textAlign: 'center' }}>
-          {st.done === all ? `All ${all} done` : "That's the day"}
+          {st.done === all ? (all > 1 ? `All ${all} done` : 'Done for today') : "That's the day"}
         </T>
         <T dim style={{ marginTop: 6, textAlign: 'center' }}>
           {of ? `${st.ok.length} of ${plural(of, 'must-do')} done.` : `${st.done} of ${all} done.`}
@@ -162,7 +209,18 @@ export default function Today() {
         whole()
       ) : x ? (
         <>
-          <NowCard time={shownAt(s, x, now)} must={isMust(x, now)} title={x.item.name} sub={sub(x)} done={st.ok.length} of={of} onDone={() => done(x)} onSkip={() => setAsk({ kind: 'skip', x })} onLate={() => setAsk({ kind: 'late', x })} onOpen={() => setAsk({ kind: 'more', x })} />
+          <NowCard
+            time={shownAt(s, x, now)}
+            must={isMust(x, now)}
+            title={x.item.name}
+            sub={sub(x)}
+            done={st.ok.length}
+            of={of}
+            onDone={() => done(x)}
+            onSkip={() => setAsk({ kind: 'skip', x })}
+            onLate={() => setAsk({ kind: 'late', x })}
+            onOpen={() => setAsk({ kind: 'more', x })}
+          />
           <View style={{ marginTop: 18, marginHorizontal: 4, gap: 8 }}>
             {q.slice(1, 4).map(y => (
               <View key={y.item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -177,7 +235,12 @@ export default function Today() {
       ) : (
         end()
       )}
-      <Sheet open={ask?.kind === 'skip'} onClose={() => setAsk(null)} title="Why are you skipping?" sub="Your Sunday reset uses this to fix the plan.">
+      <Sheet
+        open={ask?.kind === 'skip'}
+        onClose={() => setAsk(null)}
+        title="Why are you skipping?"
+        sub="Your Sunday reset uses this to fix the plan."
+      >
         <Chips
           items={WHYS.map(w => [w, w])}
           value={undefined}
@@ -197,7 +260,12 @@ export default function Today() {
           }}
         />
       </Sheet>
-      <Sheet open={ask?.kind === 'late'} onClose={() => setAsk(null)} title="How late are you?" sub={lateBy(s, now) ? `Today is already ${lateBy(s, now)} minutes later.` : 'The rest of today moves by this much.'}>
+      <Sheet
+        open={ask?.kind === 'late'}
+        onClose={() => setAsk(null)}
+        title="How late are you?"
+        sub={lateBy(s, now) ? `Today is already ${lateBy(s, now)} minutes later.` : 'The rest of today moves by this much.'}
+      >
         <Chips
           items={[
             [15, '15 minutes'],
@@ -224,7 +292,12 @@ export default function Today() {
           />
         )}
       </Sheet>
-      <Sheet open={ask?.kind === 'more'} onClose={() => setAsk(null)} title={m?.item.name ?? ''} sub={m ? [m.item.time ?? '', m.item.note].filter(Boolean).join(', ') : ''}>
+      <Sheet
+        open={ask?.kind === 'more'}
+        onClose={() => setAsk(null)}
+        title={m?.item.name ?? ''}
+        sub={m ? [m.item.time ?? '', m.item.note].filter(Boolean).join(', ') : ''}
+      >
         {m && <More key={m.item.id + d} x={m} d={d} close={() => setAsk(null)} onSkip={() => setAsk({ kind: 'skip', x: m })} />}
       </Sheet>
       <Sheet open={cal} onClose={() => setCal(false)} title="Go to a day">
@@ -251,7 +324,9 @@ function More({ x, d, close, onSkip }: { x: Due; d: Day; close: () => void; onSk
           small
           text={mk?.s === 'done' ? 'Save the note' : 'Mark done'}
           onPress={() => {
-            act(mk?.s === 'done' ? 'Note saved' : `${x.item.name} done`, t => setMark(t, d, x.item.id, { s: 'done', note: note.trim() || undefined }, now));
+            act(mk?.s === 'done' ? 'Note saved' : `${x.item.name} done`, t =>
+              setMark(t, d, x.item.id, { s: 'done', note: note.trim() || undefined }, now),
+            );
             close();
           }}
         />
@@ -311,7 +386,22 @@ function Calendar({ value, onPick }: { value: Day; onPick: (d: Day) => void }) {
               p = d <= now ? s.past[d] : undefined,
               good = p && p.must.length > 0 && p.ok.length === p.must.length;
             return inside ? (
-              <Tap key={j} label={full(d)} on={d === value} onPress={() => onPick(d)} style={{ flex: 1, height: 46, alignItems: 'center', margin: 1, borderRadius: r ? 23 : 0, backgroundColor: d === value ? c.ink : good ? c.acc : 'transparent', borderWidth: d === now ? 2 : 0, borderColor: c.tint }}>
+              <Tap
+                key={j}
+                label={full(d)}
+                on={d === value}
+                onPress={() => onPick(d)}
+                style={{
+                  flex: 1,
+                  height: 46,
+                  alignItems: 'center',
+                  margin: 1,
+                  borderRadius: r ? 23 : 0,
+                  backgroundColor: d === value ? c.ink : good ? c.acc : 'transparent',
+                  borderWidth: d === now ? 2 : 0,
+                  borderColor: c.tint,
+                }}
+              >
                 <T b={d === now} color={d === value ? c.bg : good ? c.on : c.ink}>
                   {utc(d).getUTCDate()}
                 </T>

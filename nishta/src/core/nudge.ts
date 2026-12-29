@@ -24,11 +24,22 @@ export function setNow(s: State) {
       title: n.title,
       text: n.text,
       at: at(n.day, n.min),
-      to: n.kind === 'item' ? 'nishta://' : n.kind === 'product' ? `nishta://finish?id=${n.id}` : n.kind === 'sunday' ? 'nishta://reset' : `nishta://goal?id=${n.id}`,
+      to:
+        n.kind === 'item'
+          ? 'nishta://'
+          : n.kind === 'product'
+            ? `nishta://finish?id=${n.id}`
+            : n.kind === 'sunday'
+              ? 'nishta://reset'
+              : `nishta://goal?id=${n.id}`,
     }));
   // What is on the screen stays there as long as it is still open.
   const live = [
-    ...[now, now - 1].flatMap(d => dayList(s, d, now).filter(x => !x.mark && x.item.remind).map(x => `i:${x.item.id}:${d}`)),
+    ...[now, now - 1].flatMap(d =>
+      dayList(s, d, now)
+        .filter(x => !x.mark && x.item.remind)
+        .map(x => `i:${x.item.id}:${d}`),
+    ),
     ...ending(s, now).map(p => `p:${p.id}:${now}`),
     ...s.products.filter(p => !p.have && p.ask === now).map(p => `p:${p.id}:${now}`),
     ...s.products.filter(p => p.early && p.have && p.finish === now + 3).map(p => `e:${p.id}:${now}`),

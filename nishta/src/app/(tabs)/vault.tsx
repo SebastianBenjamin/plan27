@@ -77,7 +77,9 @@ export default function VaultTab() {
         <Unlock title="Vault is locked" text="Passwords stay on this phone only." onOpen={enter} />
       </Page>
     );
-  const l = list.filter(x => `${x.name} ${x.user}`.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+  const l = list
+    .filter(x => `${x.name} ${x.user}`.toLowerCase().includes(find.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <Page
       tabs
@@ -86,12 +88,24 @@ export default function VaultTab() {
       right={
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Round name="gear" label="Vault settings" onPress={() => (touch(), setSet(true))} />
-          <Round name="plus" main label="Add a password" onPress={() => (touch(), setEdit({ id: '', name: '', user: '', pass: '', note: '' }))} />
+          <Round
+            name="plus"
+            main
+            label="Add a password"
+            onPress={() => (touch(), setEdit({ id: '', name: '', user: '', pass: '', note: '' }))}
+          />
         </View>
       }
     >
       {list.length > 4 && <Field label="Search" value={find} onChange={t => (touch(), setFind(t))} />}
-      {!list.length && <Nothing title="No passwords saved" text="Only this phone has them, and there is no backup. Keep your bank and email passwords in a password manager too." act="Add a password" onPress={() => setEdit({ id: '', name: '', user: '', pass: '', note: '' })} />}
+      {!list.length && (
+        <Nothing
+          title="No passwords saved"
+          text="Only this phone has them, and there is no backup. Keep your bank and email passwords in a password manager too."
+          act="Add a password"
+          onPress={() => setEdit({ id: '', name: '', user: '', pass: '', note: '' })}
+        />
+      )}
       <View style={{ gap: 10, marginTop: 16 }}>
         {l.map(x => (
           <Card key={x.id} pad={0} style={{ paddingLeft: 16, paddingRight: 8, paddingVertical: 8 }}>
@@ -121,7 +135,12 @@ export default function VaultTab() {
                   ...(x.user ? [['Copy name', () => (vault.copy(x.user), say('Name copied'))]] : []),
                 ] as [string, () => void][]
               ).map(([t, f]) => (
-                <Tap key={t} label={`${t}, ${x.name}`} onPress={() => (touch(), f())} style={{ borderRadius: r ? 22 : 0, backgroundColor: c.line, paddingHorizontal: 13 }}>
+                <Tap
+                  key={t}
+                  label={`${t}, ${x.name}`}
+                  onPress={() => (touch(), f())}
+                  style={{ borderRadius: r ? 22 : 0, backgroundColor: c.line, paddingHorizontal: 13 }}
+                >
                   <T b size={13.5}>
                     {t}
                   </T>
@@ -180,7 +199,17 @@ function Edit({ x, onSave, onDrop }: { x: Secret; onSave: (x: Secret) => void; o
       <Btn small kind="plain" text={see ? 'Hide the password' : 'Show the password'} onPress={() => setSee(!see)} />
       <Field label="Note, optional" value={v.note} onChange={note => set({ note })} />
       <Err text={err} />
-      <Btn text="Save" onPress={() => (!v.name.trim() ? setErr('Say what it is for.') : !v.pass ? setErr('Type the password.') : onSave({ ...v, name: v.name.trim(), user: v.user.trim() }))} style={{ marginTop: 16 }} />
+      <Btn
+        text="Save"
+        onPress={() =>
+          !v.name.trim()
+            ? setErr('Say what it is for.')
+            : !v.pass
+              ? setErr('Type the password.')
+              : onSave({ ...v, name: v.name.trim(), user: v.user.trim() })
+        }
+        style={{ marginTop: 16 }}
+      />
       {!!x.id && <Sure text="Delete" onPress={onDrop} />}
     </>
   );
@@ -193,7 +222,17 @@ function Create({ onDone }: { onDone: () => void }) {
     [err, setErr] = useState(''),
     [busy, setBusy] = useState(false);
   const go = async () => {
-    const e = badPin(a) || (a !== b ? 'The two PINs are not the same.' : q.trim().length < 6 ? 'Write your own question.' : plainLength(w) < 4 ? 'Use an answer with at least 4 letters or numbers.' : q.toLowerCase().includes(w.trim().toLowerCase()) ? 'The question gives the answer away.' : '');
+    const e =
+      badPin(a) ||
+      (a !== b
+        ? 'The two PINs are not the same.'
+        : q.trim().length < 6
+          ? 'Write your own question.'
+          : plainLength(w) < 4
+            ? 'Use an answer with at least 4 letters or numbers.'
+            : q.toLowerCase().includes(w.trim().toLowerCase())
+              ? 'The question gives the answer away.'
+              : '');
     if (e) return setErr(e);
     setBusy(true);
     try {
@@ -207,10 +246,22 @@ function Create({ onDone }: { onDone: () => void }) {
   };
   return (
     <Page tabs title="Vault" sub="Passwords, only on this phone">
-      <T style={{ marginTop: 10 }}>They are encrypted with your PIN. If you lose the phone or delete the app, they are gone, because there is no backup.</T>
-      <Field label="Choose a PIN" kind="pin" secure value={a} onChange={t => (setA(t.replace(/\D/g, '')), setErr(''))} hint="4 to 8 digits, 6 is better" />
+      <T style={{ marginTop: 10 }}>
+        They are encrypted with your PIN. If you lose the phone or delete the app, they are gone, because there is no backup.
+      </T>
+      <Field
+        label="Choose a PIN"
+        kind="pin"
+        secure
+        value={a}
+        onChange={t => (setA(t.replace(/\D/g, '')), setErr(''))}
+        hint="4 to 8 digits, 6 is better"
+      />
       <Field label="PIN again" kind="pin" secure value={b} onChange={t => (setB(t.replace(/\D/g, '')), setErr(''))} />
-      <Label>If you forget the PIN, this question opens the vault. Pick one that only you can answer, not something people know about you or can find online.</Label>
+      <Label>
+        If you forget the PIN, this question opens the vault. Pick one that only you can answer, not something people know about you or can
+        find online.
+      </Label>
       <Field label="Your question" value={q} onChange={t => (setQ(t), setErr(''))} hint="Write your own question" />
       <Field label="The answer" value={w} onChange={t => (setW(t), setErr(''))} />
       <Err text={err} />
@@ -259,7 +310,13 @@ function Options({ lock, onLock, onErase }: { lock: boolean; onLock: (b: boolean
       {m === 'pin' && (
         <>
           <Field label="New PIN" kind="pin" secure value={a} onChange={t => (vault.touch(), setA(t.replace(/\D/g, '')), setErr(''))} />
-          <Field label="New PIN again" kind="pin" secure value={b} onChange={t => (vault.touch(), setB(t.replace(/\D/g, '')), setErr(''))} />
+          <Field
+            label="New PIN again"
+            kind="pin"
+            secure
+            value={b}
+            onChange={t => (vault.touch(), setB(t.replace(/\D/g, '')), setErr(''))}
+          />
           <Err text={err} />
           <Btn
             text="Save"
@@ -277,7 +334,17 @@ function Options({ lock, onLock, onErase }: { lock: boolean; onLock: (b: boolean
           <Field label="Your question" value={a} onChange={t => (vault.touch(), setA(t), setErr(''))} hint="One that only you can answer" />
           <Field label="The answer" value={b} onChange={t => (vault.touch(), setB(t), setErr(''))} />
           <Err text={err} />
-          <Btn text="Save" style={{ marginTop: 14 }} onPress={() => (a.trim().length < 6 ? setErr('Write your own question.') : plainLength(b) < 4 ? setErr('Use an answer with at least 4 letters or numbers.') : void vault.newQuestion(a.trim(), b).then(ok => done(ok, 'New question saved')))} />
+          <Btn
+            text="Save"
+            style={{ marginTop: 14 }}
+            onPress={() =>
+              a.trim().length < 6
+                ? setErr('Write your own question.')
+                : plainLength(b) < 4
+                  ? setErr('Use an answer with at least 4 letters or numbers.')
+                  : void vault.newQuestion(a.trim(), b).then(ok => done(ok, 'New question saved'))
+            }
+          />
         </>
       )}
     </>

@@ -1,14 +1,22 @@
 // The progress picture of each look, as SVG text. The app and the Android widgets draw the same one.
 import type { Colors } from './looks';
-const f = (n: number) => Number(n.toFixed(1));
-// n of the five parts (or as many as there are must-dos) are done.
+const f = (n: number) => Number(n.toFixed(1)),
+  f2 = (n: number) => Number(n.toFixed(2));
+// n of the parts (as many as there are must-dos) are done. While it moves, n has a fraction: 2.4 is the third one, 40% there.
 export function hero(name: string, c: Colors, w: number, h: number, n: number, of: number): string {
   const N = Math.max(1, of),
-    on = (i: number) => i < n,
+    whole = Math.floor(n + 1e-6),
+    q0 = Math.max(0, n - whole),
+    on = (i: number) => i < whole,
+    // How far part i has come, if it is the one that moves now
+    part = (i: number) => (i === whole && q0 > 0.001 ? q0 : 0),
+    dash = (len: number, q: number) => `stroke-dasharray="${f(len * q)} ${f(len * 2 + 9)}"`,
     P = (d: string, a: string) => `<path d="${d}" ${a}/>`,
-    line = (col: string, sw: number, x = '') => `fill="none" stroke="${col}" stroke-width="${f(sw)}" stroke-linecap="round" stroke-linejoin="round" ${x}`,
+    line = (col: string, sw: number, x = '') =>
+      `fill="none" stroke="${col}" stroke-width="${f(sw)}" stroke-linecap="round" stroke-linejoin="round" ${x}`,
     C = (x: number, y: number, r: number, a: string) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" ${a}/>`,
-    B = (x: number, y: number, bw: number, bh: number, a: string) => `<rect x="${f(x)}" y="${f(y)}" width="${f(bw)}" height="${f(bh)}" ${a}/>`,
+    B = (x: number, y: number, bw: number, bh: number, a: string) =>
+      `<rect x="${f(x)}" y="${f(y)}" width="${f(bw)}" height="${f(bh)}" ${a}/>`,
     each = (g: (i: number) => string) => Array.from({ length: N }, (_, i) => g(i)).join('');
   let o = '';
   switch (name) {
@@ -17,7 +25,7 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         r = Math.min(w, h) / 2 - sw / 2 - 1,
         L = 2 * Math.PI * r;
       o = C(w / 2, h / 2, r, line(c.line, sw));
-      if (n) o += n >= N ? C(w / 2, h / 2, r, line(c.acc, sw)) : P(arc(w / 2, h / 2, r, -90, -90 + (360 * n) / N), line(c.acc, sw));
+      if (n > 0.001) o += n >= N ? C(w / 2, h / 2, r, line(c.acc, sw)) : P(arc(w / 2, h / 2, r, -90, -90 + (360 * n) / N), line(c.acc, sw));
       void L;
       break;
     }
@@ -29,8 +37,13 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         return (
           P(`M0 ${f(y + g / 2)}H${w}`, line(c.line, 1)) +
           (on(i)
-            ? P(`M4 ${f(y)}l${f(5 * k)} ${f(6 * k)} ${f(12 * k)} ${f(-14 * k)}`, line(c.acc, 3 * k)) + P(`M${f(16 + 18 * k)} ${f(y)}H${f(w * (0.8 - 0.05 * (i % 3)))}`, line(c.mut, 2))
-            : B(4, y - 7 * k, 14 * k, 14 * k, `fill="none" stroke="${c.ink}" stroke-width="1.5"`) + P(`M${f(16 + 18 * k)} ${f(y)}H${f(w * (0.92 - 0.08 * (i % 4)))}`, line(c.ink, 4 * k)))
+            ? P(`M4 ${f(y)}l${f(5 * k)} ${f(6 * k)} ${f(12 * k)} ${f(-14 * k)}`, line(c.acc, 3 * k)) +
+              P(`M${f(16 + 18 * k)} ${f(y)}H${f(w * (0.8 - 0.05 * (i % 3)))}`, line(c.mut, 2))
+            : B(4, y - 7 * k, 14 * k, 14 * k, `fill="none" stroke="${c.ink}" stroke-width="1.5"`) +
+              P(`M${f(16 + 18 * k)} ${f(y)}H${f(w * (0.92 - 0.08 * (i % 4)))}`, line(c.ink, 4 * k)) +
+              (part(i)
+                ? P(`M4 ${f(y)}l${f(5 * k)} ${f(6 * k)} ${f(12 * k)} ${f(-14 * k)}`, line(c.acc, 3 * k, dash(27 * k, part(i))))
+                : ''))
         );
       });
       break;
@@ -43,10 +56,13 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         at = (k: number): [number, number] => [cx + r * Math.cos(Math.PI * (1 - k)), cy - r * Math.sin(Math.PI * (1 - k))],
         [x, y] = at(n / N);
       o = P(`M${f(cx - r)} ${f(cy)}A${f(r)} ${f(r)} 0 0 1 ${f(cx + r)} ${f(cy)}`, line(c.line, 4, 'stroke-dasharray="2 9"'));
-      if (n) o += P(`M${f(cx - r)} ${f(cy)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y)}`, line(c.two, 5));
+      if (n > 0.001) o += P(`M${f(cx - r)} ${f(cy)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y)}`, line(c.two, 5));
       o += each(i => C(...at((i + 1) / N), 4.5, `fill="${on(i) ? c.two : c.mut}"`));
       o += C(x, y, R * 1.5, `fill="${c.two}" fill-opacity="0.25"`) + C(x, y, R, `fill="${c.two}"`);
-      o += P(`M0 ${f(cy)}C${f(w * 0.2)} ${f(cy - h * 0.09)} ${f(w * 0.33)} ${f(cy + h * 0.03)} ${f(w * 0.52)} ${f(cy - h * 0.02)}S${f(w * 0.82)} ${f(cy - h * 0.12)} ${w} ${f(cy - h * 0.02)}V${h}H0Z`, `fill="${c.acc}"`);
+      o += P(
+        `M0 ${f(cy)}C${f(w * 0.2)} ${f(cy - h * 0.09)} ${f(w * 0.33)} ${f(cy + h * 0.03)} ${f(w * 0.52)} ${f(cy - h * 0.02)}S${f(w * 0.82)} ${f(cy - h * 0.12)} ${w} ${f(cy - h * 0.02)}V${h}H0Z`,
+        `fill="${c.acc}"`,
+      );
       break;
     }
     case 'Blocks': {
@@ -54,14 +70,26 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         b = Math.min((w - g * (N - 1)) / N, h),
         H = Math.min(h - 2, b * 1.5),
         x0 = (w - N * b - (N - 1) * g) / 2;
-      o = each(i => B(x0 + i * (b + g) + 1, (h - H) / 2, b - 2, H, `rx="4" fill="${on(i) ? c.acc : c.bg}" stroke="${on(i) ? c.acc : c.mut}" stroke-width="2"`));
+      o = each(
+        i =>
+          B(
+            x0 + i * (b + g) + 1,
+            (h - H) / 2,
+            b - 2,
+            H,
+            `rx="4" fill="${on(i) ? c.acc : c.bg}" stroke="${on(i) ? c.acc : c.mut}" stroke-width="2"`,
+          ) + (part(i) ? B(x0 + i * (b + g) + 1, (h - H) / 2 - (1 - part(i)) * (h + H) * 0.6, b - 2, H, `rx="4" fill="${c.acc}"`) : ''),
+      );
       break;
     }
     case 'Track': {
       const s = Math.max(1, Math.min(12, h * 0.075, (h * 0.42) / N - 3));
       o = each(i => {
-        const q = s / 2 + i * (s + 3);
-        return B(q, q, w - 2 * q, h - 2 * q, `rx="${f((h - 2 * q) / 2)}" fill="none" stroke="${on(i) ? c.acc : c.line}" stroke-width="${f(s)}"`);
+        const q = s / 2 + i * (s + 3),
+          lane = (col: string, x = '') =>
+            B(q, q, w - 2 * q, h - 2 * q, `rx="${f((h - 2 * q) / 2)}" fill="none" stroke="${col}" stroke-width="${f(s)}"${x}`),
+          round = 2 * Math.max(0, w - h) + Math.PI * (Math.min(w, h) - 2 * q);
+        return lane(on(i) ? c.acc : c.line) + (part(i) ? lane(c.acc, ' ' + dash(round, part(i))) : '');
       });
       o += P(`M${w / 2} 0V${f(N * (s + 3))}`, line(c.bg, 3));
       break;
@@ -74,9 +102,13 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         look = (i: number) => line(on(i) ? c.acc : c.line, sw, on(i) ? '' : `stroke-dasharray="1 ${f(sw * 1.7)}"`);
       for (let i = 0; i < up; i++) {
         const x = x0 + g * (up === 1 ? 0.5 : 0.2 + (0.6 * i) / (up - 1));
-        o += P(`M${f(x)} ${f(h * 0.14)}C${f(x + 4)} ${f(h * 0.4)} ${f(x - 4)} ${f(h * 0.6)} ${f(x + 1)} ${f(h * 0.86)}`, look(i));
+        const d = `M${f(x)} ${f(h * 0.14)}C${f(x + 4)} ${f(h * 0.4)} ${f(x - 4)} ${f(h * 0.6)} ${f(x + 1)} ${f(h * 0.86)}`;
+        o += P(d, look(i)) + (part(i) ? P(d, line(c.acc, sw, dash(h * 0.73, part(i)))) : '');
       }
-      if (N > 4) o += P(`M${f(x0 + g * 0.04)} ${f(h * 0.72)}L${f(x0 + g * 0.96)} ${f(h * 0.28)}`, look(4));
+      if (N > 4) {
+        const d = `M${f(x0 + g * 0.04)} ${f(h * 0.72)}L${f(x0 + g * 0.96)} ${f(h * 0.28)}`;
+        o += P(d, look(4)) + (part(4) ? P(d, line(c.acc, sw, dash(Math.hypot(g * 0.92, h * 0.44), part(4)))) : '');
+      }
       break;
     }
     case 'Contour':
@@ -88,7 +120,12 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
               q = k * (1 + 0.13 * Math.sin(2 * t + 0.6) + 0.08 * Math.sin(3 * t + 1.9));
             return `${f(w * (0.5 + 0.015 * i) + w * 0.4 * q * Math.cos(t))} ${f(h * (0.5 - 0.015 * i) + h * 0.4 * q * Math.sin(t))}`;
           });
-        return P(`M${pts.join('L')}Z`, `fill="${on(i) ? (i % 2 ? c.acc : c.two) : c.bg}" stroke="${on(i) ? c.acc : c.mut}" stroke-width="2" stroke-linejoin="round"`);
+        const d = `M${pts.join('L')}Z`,
+          col = i % 2 ? c.acc : c.two;
+        return (
+          P(d, `fill="${on(i) ? col : c.bg}" stroke="${on(i) || part(i) ? c.acc : c.mut}" stroke-width="2" stroke-linejoin="round"`) +
+          (part(i) ? P(d, `fill="${col}" fill-opacity="${f2(part(i))}"`) : '')
+        );
       });
       break;
     case 'Stars': {
@@ -101,13 +138,28 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         ],
         p = N >= 5 ? all : N === 1 ? [[0.5, 0.5]] : Array.from({ length: N }, (_, i) => [0.12 + (0.76 * i) / (N - 1), all[i][1]]);
       for (let i = 0; i < p.length - 1; i++)
-        o += P(`M${f(p[i][0] * w)} ${f(p[i][1] * h)}L${f(p[i + 1][0] * w)} ${f(p[i + 1][1] * h)}`, on(i + 1) ? line(c.two, 2.5) : line(c.line, 2.5, 'stroke-dasharray="3 7"'));
+        o +=
+          P(
+            `M${f(p[i][0] * w)} ${f(p[i][1] * h)}L${f(p[i + 1][0] * w)} ${f(p[i + 1][1] * h)}`,
+            on(i + 1) ? line(c.two, 2.5) : line(c.line, 2.5, 'stroke-dasharray="3 7"'),
+          ) +
+          (part(i + 1)
+            ? P(
+                `M${f(p[i][0] * w)} ${f(p[i][1] * h)}L${f((p[i][0] + (p[i + 1][0] - p[i][0]) * part(i + 1)) * w)} ${f((p[i][1] + (p[i + 1][1] - p[i][1]) * part(i + 1)) * h)}`,
+                line(c.two, 2.5),
+              )
+            : '');
       p.forEach(([a, b], i) => {
-        const z = h * (on(i) ? 0.17 : 0.1),
+        const v = Math.max(0, part(i) * 2 - 1),
+          lit = on(i) || v > 0,
+          z = h * (on(i) ? 0.17 : 0.1 + 0.07 * v + 0.08 * Math.sin(Math.PI * v)),
           x = a * w,
           y = b * h,
           d = z * 0.2;
-        o += P(`M${f(x)} ${f(y - z)}L${f(x + d)} ${f(y - d)}L${f(x + z)} ${f(y)}L${f(x + d)} ${f(y + d)}L${f(x)} ${f(y + z)}L${f(x - d)} ${f(y + d)}L${f(x - z)} ${f(y)}L${f(x - d)} ${f(y - d)}Z`, `fill="${on(i) ? c.two : c.bg}" stroke="${on(i) ? c.two : c.mut}" stroke-width="2"`);
+        o += P(
+          `M${f(x)} ${f(y - z)}L${f(x + d)} ${f(y - d)}L${f(x + z)} ${f(y)}L${f(x + d)} ${f(y + d)}L${f(x)} ${f(y + z)}L${f(x - d)} ${f(y + d)}L${f(x - z)} ${f(y)}L${f(x - d)} ${f(y - d)}Z`,
+          `fill="${lit ? c.two : c.bg}" stroke="${lit ? c.two : c.mut}" stroke-width="2"`,
+        );
       });
       break;
     }
@@ -121,10 +173,16 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         rad = (k: number) => ((135 + 270 * k) * Math.PI) / 180;
       for (let i = 0; i <= 50; i++) {
         const big = i % 10 === 0;
-        o += P(`M${pt(rad(i / 50), r)}L${pt(rad(i / 50), r - (big ? L * 1.5 : L))}`, `fill="none" stroke="${n && i / 50 <= n / N ? lit : c.line}" stroke-width="${big ? 4 : 2.5}"`);
+        o += P(
+          `M${pt(rad(i / 50), r)}L${pt(rad(i / 50), r - (big ? L * 1.5 : L))}`,
+          `fill="none" stroke="${n && i / 50 <= n / N ? lit : c.line}" stroke-width="${big ? 4 : 2.5}"`,
+        );
       }
       const a = rad(n / N);
-      o += P(`M${pt(a, r * 0.98)}L${pt(a + 0.1, r * 0.62)}L${pt(a - 0.1, r * 0.62)}Z`, `fill="${c.acc}" stroke="${c.ink}" stroke-width="1.5"`);
+      o += P(
+        `M${pt(a, r * 0.98)}L${pt(a + 0.1, r * 0.62)}L${pt(a - 0.1, r * 0.62)}Z`,
+        `fill="${c.acc}" stroke="${c.ink}" stroke-width="1.5"`,
+      );
       break;
     }
     case 'Tiles': {
@@ -138,7 +196,7 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
           cnt = r2 ? N - top : top,
           x = (w - (cnt * b + (cnt - 1) * g)) / 2 + (r2 ? i - top : i) * (b + g),
           y = y0 + (r2 ? b + g : 0);
-        let [p, q] = on(i) ? [c.acc, c.two] : [c.line, c.card];
+        let [p, q] = on(i) || part(i) ? [c.acc, c.two] : [c.line, c.card];
         if (i % 2) [p, q] = [q, p];
         const at = (u: number, v: number) => `${f(x + u * b)} ${f(y + v * b)}`,
           a = `fill="${q}"`,
@@ -149,7 +207,10 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
             P(`M${at(0.5, 0)}L${at(1, 0.5)}L${at(0.5, 1)}L${at(0, 0.5)}Z`, a),
             P(`M${at(0, 1)}L${at(0, 0)}L${at(1, 1)}Z`, a),
           ][i % 5];
-        return B(x, y, b, b, `fill="${p}"`) + s;
+        const t = part(i);
+        return t
+          ? `<g transform="translate(${f(x + b / 2)} ${f(y + b / 2)}) rotate(${f(-90 * (1 - t))}) scale(${f2(0.4 + 0.6 * t)}) translate(${f(-x - b / 2)} ${f(-y - b / 2)})">${B(x, y, b, b, `fill="${p}"`) + s}</g>`
+          : B(x, y, b, b, `fill="${p}"`) + s;
       });
       break;
     }
@@ -162,7 +223,15 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         `fill="${c.acc}"`,
       );
       o += P(`M${f(k * 1.8)} ${f(m)}H${f(w - k * 1.8)}`, line(c.on, 2, 'stroke-dasharray="3 6"'));
-      o += each(i => C(w * (0.5 + 0.18 * (i - (N - 1) / 2)), h * 0.79, R, `fill="${on(i) ? c.bg : c.acc}" stroke="${on(i) ? c.bg : c.on}" stroke-width="2"`));
+      o += each(
+        i =>
+          C(
+            w * (0.5 + 0.18 * (i - (N - 1) / 2)),
+            h * 0.79,
+            R,
+            `fill="${on(i) ? c.bg : c.acc}" stroke="${on(i) ? c.bg : c.on}" stroke-width="2"`,
+          ) + (part(i) ? C(w * (0.5 + 0.18 * (i - (N - 1) / 2)), h * 0.79, R * part(i), `fill="${c.bg}"`) : ''),
+      );
       break;
     }
     case 'Pulse': {
@@ -178,9 +247,24 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
           return `${f(x)} ${f(y)}L${f(x1 + v * 0.34)} ${f(y)}L${f(x1 + v * 0.46)} ${f(y - a)}L${f(x1 + v * 0.6)} ${f(y + a * 0.8)}L${f(x1 + v * 0.7)} ${f(y)}L${f(x + u)} ${f(y)}`;
         },
         path = (a: number, z: number) => 'M' + Array.from({ length: z - a }, (_, i) => seg(a + i)).join('L');
-      if (n < N) o += P(path(n, N), line(c.line, sw));
-      if (n) o += P(path(0, n), line(c.two, sw * 1.5));
-      o += C(x0 + u * n, y, sw * 3.2, `fill="${c.two}" fill-opacity="0.25"`) + C(x0 + u * n, y, sw * 1.7, `fill="${c.two}"`);
+      if (whole < N) o += P(path(whole, N), line(c.line, sw));
+      if (whole) o += P(path(0, whole), line(c.two, sw * 1.5));
+      let [px, py] = [x0 + u * whole, y];
+      if (part(whole) && whole < N) {
+        // The dot runs along the line and leaves it lit
+        const pts = seg(whole)
+            .split('L')
+            .map(t => t.split(' ').map(Number)),
+          to = px + u * q0,
+          k = Math.max(
+            1,
+            pts.findIndex(t => t[0] >= to),
+          ),
+          [a, b] = [pts[k - 1], pts[k]];
+        [px, py] = [to, a[1] + ((b[1] - a[1]) * (to - a[0])) / Math.max(0.1, b[0] - a[0])];
+        o += P(`M${[...pts.slice(0, k), [f(px), f(py)]].map(t => t.join(' ')).join('L')}`, line(c.two, sw * 1.5));
+      }
+      o += C(px, py, sw * 3.2, `fill="${c.two}" fill-opacity="0.25"`) + C(px, py, sw * 1.7, `fill="${c.two}"`);
       break;
     }
     case 'Fold': {
@@ -190,7 +274,16 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         y0 = (h - H - t) / 2;
       o = each(i => {
         const [p, q] = i % 2 ? [0, t] : [t, 0];
-        return P(`M${f(i * b)} ${f(y0 + p)}L${f((i + 1) * b)} ${f(y0 + q)}V${f(y0 + q + H)}L${f(i * b)} ${f(y0 + p + H)}Z`, `fill="${on(i) ? (i % 2 ? c.two : c.acc) : i % 2 ? c.card : c.line}" stroke="${c.bg}" stroke-width="1"`);
+        const m = part(i),
+          panel = (z: number, a: string) =>
+            P(
+              `M${f(i * b)} ${f(y0 + p)}L${f((i + z) * b)} ${f(y0 + p + (q - p) * z)}V${f(y0 + p + (q - p) * z + H)}L${f(i * b)} ${f(y0 + p + H)}Z`,
+              a,
+            );
+        return (
+          panel(1, `fill="${on(i) ? (i % 2 ? c.two : c.acc) : i % 2 ? c.card : c.line}" stroke="${c.bg}" stroke-width="1"`) +
+          (m ? panel(m, `fill="${i % 2 ? c.two : c.acc}"`) : '')
+        );
       });
       break;
     }
@@ -198,10 +291,12 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
       const g = Math.min(6, h * 0.05),
         wide = w / h > 2.5,
         b = wide ? (w - (N - 1) * g) / N : (h - (N - 1) * g) / N;
-      o = each(i =>
-        wide
-          ? B(i * (b + g) + 1, 1, b - 2, h - 2, `fill="${on(i) ? c.ink : c.bg}" stroke="${c.ink}" stroke-width="2"`)
-          : B(1, (N - 1 - i) * (b + g) + 1, w - 2, b - 2, `fill="${on(i) ? c.ink : c.bg}" stroke="${c.ink}" stroke-width="2"`),
+      const bar = (i: number, k: number, a: string) =>
+        wide ? B(i * (b + g) + 1, 1, (b - 2) * k, h - 2, a) : B(1, (N - 1 - i) * (b + g) + 1, (w - 2) * k, b - 2, a);
+      o = each(
+        i =>
+          bar(i, 1, `fill="${on(i) ? c.ink : c.bg}" stroke="${c.ink}" stroke-width="2"`) +
+          (part(i) ? bar(i, part(i), `fill="${c.ink}"`) : ''),
       );
       break;
     }
@@ -212,11 +307,25 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         q = h / rows,
         hb = q * 0.55,
         col = (i: number) => (on(i) ? c.acc : c.line);
-      o = each(i => B(i * v + (v - s) / 2, 0, s, h, `fill="${col(i)}"`));
+      o = each(
+        i =>
+          B(i * v + (v - s) / 2, 0, s, h, `fill="${col(i)}"`) +
+          (part(i) ? B(i * v + (v - s) / 2, 0, s, h * part(i), `fill="${c.acc}"`) : ''),
+      );
       for (let j = 0; j < rows; j++) {
         const y = j * q + (q - hb) / 2;
         o += B(0, y, w, hb, `fill="${c.two}"`);
-        o += each(i => ((i + j) % 2 ? '' : B(i * v + (v - s) / 2, y - 1, s, hb + 2, `fill="${col(i)}" stroke="${c.bg}" stroke-width="1.5"`)));
+        o += each(i =>
+          (i + j) % 2
+            ? ''
+            : B(
+                i * v + (v - s) / 2,
+                y - 1,
+                s,
+                hb + 2,
+                `fill="${part(i) && y + hb / 2 < h * part(i) ? c.acc : col(i)}" stroke="${c.bg}" stroke-width="1.5"`,
+              ),
+        );
       }
       break;
     }

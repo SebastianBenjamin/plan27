@@ -63,6 +63,9 @@ def motion(on):
 def start(): sh('am', 'start', '-W', '-n', f'{APP}/.IconTally'); time.sleep(6)
 def stop(): sh('am', 'force-stop', APP); time.sleep(1)
 
+def hide():
+    if 'mInputShown=true' in sh('dumpsys', 'input_method'): sh('input', 'keyevent', '4')
+    time.sleep(1.2)
 def when(): h, m = map(int, sh('date', '+%H:%M').strip().split(':')); return h * 60 + m
 def hm(m): return f'{m // 60:02d}:{m % 60:02d}'
 def seen(label, tries=12, exact=True):
@@ -84,16 +87,18 @@ print(adb('install', '-r', '-g', sys.argv[1], t=300))
 sh('settings', 'put', 'secure', 'anr_show_background', '0'); sh('settings', 'put', 'global', 'hide_error_dialogs', '1')
 time.sleep(75)  # a freshly started emulator is busy with itself for a while
 motion(False)
-# Make it early afternoon on this phone, outside quiet hours
-utc = int(sh('date', '-u', '+%H').strip() or 0); off = (13 - utc + 11) % 24 - 11
-sh('cmd', 'alarm', 'set-timezone', f'Etc/GMT{"-" if off >= 0 else "+"}{abs(off)}'); time.sleep(3); print('time on the phone', hm(when()))
+print('time on the phone', hm(when()))
 
+fresh = lambda: (stop(), start())
 def first(): start(); time.sleep(6); start(); has('Nishta', 'Your app is empty', 'Create my first plan')
 step('First start is empty', first)
+def back():
+    tap('Create my first plan', wait=3); has('Step 1 of 5'); tap('Plan name'); typed('Run'); hide(); has('Step 1 of 5'); sh('input', 'keyevent', '4'); time.sleep(2); print('     after Back:', front()[:120]); has('Create my first plan')
+step('Back leaves the plan, not the app', back)
 def plan():
-    tap('Create my first plan', wait=3); tap('Plan name'); typed('Run 5 km'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Next', wait=2)
-    tap('Habit or task'); typed('Morning run'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Add', wait=2); tap('Morning run is a must-do', wait=1); shot('plan-habits'); tap('Next', wait=2); has('A full week'); tap('Start this plan', wait=4)
-    has('What are you using now?'); tap('Product'); typed('Shampoo'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Add', wait=2); tap('Next', wait=2); tap('1 month', wait=1); shot('product-date'); tap('Next', wait=2, scroll=2); tap('Open my day', wait=3); has('Morning run')
+    start(); tap('Create my first plan', wait=3); tap('Plan name'); typed('Run 5 km'); hide(); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Next', wait=2)
+    tap('Habit or task'); typed('Morning run'); hide(); tap('Add', wait=2); tap('Morning run is a must-do', wait=1); shot('plan-habits'); tap('Next', wait=2); has('A full week'); tap('Start this plan', wait=4)
+    has('What are you using now?'); tap('Product'); typed('Shampoo'); hide(); tap('Add', wait=2); tap('Next', wait=2); tap('1 month', wait=1); shot('product-date'); tap('Next', wait=2, scroll=2); tap('Open my day', wait=3); has('Morning run')
 step('Make a plan and add a product', plan)
 def done(): tap('Mark done', wait=2); has('Morning run done'); stop(); start(); has('1 of 1')
 step('Tick, close, open, still ticked', done)
@@ -133,22 +138,22 @@ def answer():
     shade(); a = find('Done', last=True)
     if not a: tap('Expand', last=False, wait=2); a = find('Done', last=True)
     assert a, text()[:500]; b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(8); shade(False); assert 'Call home' not in notes() or 'pkg=' + APP not in notes(), 'it is still there'
-    start(); tap('Whole day', wait=2); shot('answered'); x = text(); assert 'Call home' in x, x[:300]
+    fresh(); tap('Whole day', wait=2); shot('answered'); x = text(); assert 'Call home' in x, x[:300]
 step('Done on the notification', answer)
 def now_widget():
     pin('Now'); home(); time.sleep(5); shot('now-widget')
     for _ in range(3):
         if find('Late') or find("All 2 done", exact=False): break
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
-    start(); tap('Now', wait=1); print('     app:', text()[:300])
+    fresh(); print('     app:', text()[:300])
 step('Now widget', now_widget)
 def tick_widget():
     link('nishta-quick://add'); time.sleep(2); typed('Water the plants'); tap('Add', wait=5); home(); time.sleep(5)
     for _ in range(4):
         if find('Late'): break
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
-    tap('Late', wait=6); shot('now-late'); has('How late are you?'); a = find('Go back') or find('Back'); b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(6)
-    tap('Done', wait=8); shot('now-done'); assert 'MainActivity' not in front(), front(); start(); tap('Whole day', wait=2); has('3 of 3') if find('3 of 3') else None; shot('after-widget')
+    tap('Late', wait=6); shot('now-late'); has('How late are you?', '15 min'); b = box(find('Go back') or find('Back')); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(6)
+    tap('Done', wait=8); shot('now-done'); assert 'MainActivity' not in front(), front(); fresh(); tap('Whole day', wait=2); shot('after-widget'); assert any(a['checked'] == 'true' and 'Water the plants' in a['content-desc'] for a in nodes()), text()[:400]
 step('Late and Done on the widget, on the home screen', tick_widget)
 def others():
     for w in ('Next up', 'Whole day', 'Progress', 'Running out'): pin(w)
@@ -156,7 +161,7 @@ def others():
     for k in range(5): time.sleep(3); shot(f'home-{k}'); sh('input', 'swipe', '900', '1500', '150', '1500', '300')
 step('The other widgets', others)
 def alarm():
-    link('nishta://item'); tap('What'); typed('Lights out'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Once', wait=1)
+    link('nishta://item'); tap('What'); typed('Lights out'); hide(); tap('Once', wait=1)
     tap('Save', wait=3); link('nishta://alerts'); tap('Lights out', exact=False, scroll=3, wait=2); tap('Ring like an alarm', wait=1); shot('alarm-choice'); tap('OK', wait=2)
     sh('settings', 'put', 'system', 'time_12_24', '24'); link('nishta-quick://add'); time.sleep(2); typed('Alarm test ' + hm(when() + 4)); tap('Add', wait=5)
     link('nishta://alerts'); tap('Alarm test', exact=False, scroll=4, wait=2)
@@ -172,9 +177,9 @@ def restart():
     sh('input', 'keyevent', '224'); sh('wm', 'dismiss-keyguard'); comes('After restart', 9)
 step('Reminders survive a restart, before the app is opened', restart)
 def vault():
-    sh('wm', 'dismiss-keyguard'); start(); link('nishta://vault'); tap('Choose a PIN'); typed('482915'); sh('input', 'keyevent', '4'); time.sleep(1); tap('PIN again'); typed('482915'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Your question', scroll=2); typed('First robot'); sh('input', 'keyevent', '4'); time.sleep(1); tap('The answer', scroll=2); typed('Cubit'); sh('input', 'keyevent', '4'); time.sleep(1)
-    tap('Make my vault', scroll=2, wait=8); has('No passwords saved'); tap('Add a password', last=True, wait=3); tap('What is it for?'); typed('Wifi'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Password'); typed('abc123xyz'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Save', wait=3, scroll=2); has('Wifi'); assert 'abc123xyz' not in text()
-    stop(); start(); link('nishta://vault'); has('Vault is locked'); tap('PIN'); typed('111111'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Open', wait=6); has('not right'); tap('I forgot my PIN', wait=3); has('First robot'); tap('Your answer'); typed('cubit'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Check the answer', wait=8); has('New PIN')
+    sh('wm', 'dismiss-keyguard'); start(); link('nishta://vault'); tap('Choose a PIN'); typed('482915'); hide(); tap('PIN again'); typed('482915'); hide(); tap('Your question', scroll=2); typed('First robot'); hide(); tap('The answer', scroll=2); typed('Cubit'); hide()
+    tap('Make my vault', scroll=2, wait=8); has('No passwords saved'); tap('Add a password', last=True, wait=3); tap('What is it for?'); typed('Wifi'); hide(); tap('Password'); typed('abc123xyz'); hide(); tap('Save', wait=3, scroll=2); has('Wifi'); assert 'abc123xyz' not in text()
+    stop(); start(); link('nishta://vault'); has('Vault is locked'); tap('PIN'); typed('111111'); hide(); tap('Open', wait=6); has('not right'); tap('I forgot my PIN', wait=3); has('First robot'); tap('Your answer'); typed('cubit'); hide(); tap('Check the answer', wait=8); has('New PIN')
     adb('root'); time.sleep(3); x = sh(f'grep -rl abc123xyz /data/data/{APP}'); assert '/data/data' not in x or 'No such' in x, 'readable on the phone: ' + x[:300]
 step('Vault', vault)
 def icon():

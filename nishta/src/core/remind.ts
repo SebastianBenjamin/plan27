@@ -2,7 +2,17 @@
 import { clock, Day, full, mins, minutesNow, range, weekday } from './dates';
 import type { Push, State } from './model';
 import { dayList, isMust, lateBy, missed, phaseReady, phaseName, shownName } from './rules';
-export type Nudge = { key: string; day: Day; min: number; title: string; text: string; push: Push; kind: 'item' | 'product' | 'sunday' | 'phase'; id: string; times: number };
+export type Nudge = {
+  key: string;
+  day: Day;
+  min: number;
+  title: string;
+  text: string;
+  push: Push;
+  kind: 'item' | 'product' | 'sunday' | 'phase';
+  id: string;
+  times: number;
+};
 const inside = (m: number, from: string, to: string) => {
   const a = mins(from)!,
     b = mins(to)!;
@@ -34,7 +44,10 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
           day: d,
           min: at,
           title: name,
-          text: bad ? 'You missed this yesterday. Do it today and your streak stays.' : [must ? 'Must-do' : '', x.at === null ? '' : clock(at), i.hidden && s.set.hide ? '' : i.note].filter(Boolean).join(', ') || 'Today',
+          text: bad
+            ? 'You missed this yesterday. Do it today and your streak stays.'
+            : [must ? 'Must-do' : '', x.at === null ? '' : clock(at), i.hidden && s.set.hide ? '' : i.note].filter(Boolean).join(', ') ||
+              'Today',
           push: bad && i.push === 'once' ? 'repeat' : i.push,
           kind: 'item',
           id: i.id,
@@ -48,15 +61,60 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
         if (!p.on || !p.remind || p.spare) continue;
         const day = p.have ? (p.days ? p.finish : undefined) : p.ask,
           base = { day: d, min: mins(q.products.time)!, push: 'once' as Push, kind: 'product' as const, id: p.id, times: 0 };
-        if (day === d) add({ ...base, key: `p:${p.id}:${d}`, title: p.have ? `${p.name} should finish today` : `Buy ${p.name}`, text: p.have ? 'Bought a new one, or is some left?' : p.brand || 'It is on your buying list' }, false);
-        if (p.early && p.have && day === d + 3) add({ ...base, key: `e:${p.id}:${d}`, title: `${p.name} finishes in 3 days`, text: `Order it now. It should finish on ${full(day)}.` }, false);
+        if (day === d)
+          add(
+            {
+              ...base,
+              key: `p:${p.id}:${d}`,
+              title: p.have ? `${p.name} should finish today` : `Buy ${p.name}`,
+              text: p.have ? 'Bought a new one, or is some left?' : p.brand || 'It is on your buying list',
+            },
+            false,
+          );
+        if (p.early && p.have && day === d + 3)
+          add(
+            {
+              ...base,
+              key: `e:${p.id}:${d}`,
+              title: `${p.name} finishes in 3 days`,
+              text: `Order it now. It should finish on ${full(day)}.`,
+            },
+            false,
+          );
       }
     if (q.sunday.on && weekday(d) === 6 && s.items.length && s.reset !== d)
-      add({ key: `s:${d}`, day: d, min: mins(q.sunday.time)!, title: 'Sunday reset', text: 'Ten minutes to look back and plan the week', push: 'once', kind: 'sunday', id: '', times: 0 }, false);
+      add(
+        {
+          key: `s:${d}`,
+          day: d,
+          min: mins(q.sunday.time)!,
+          title: 'Sunday reset',
+          text: 'Ten minutes to look back and plan the week',
+          push: 'once',
+          kind: 'sunday',
+          id: '',
+          times: 0,
+        },
+        false,
+      );
   }
   for (const p of s.plans) {
     const r = phaseReady(s, p, now);
-    if (r?.time && (p.asked === undefined || p.asked + 7 <= now)) add({ key: `f:${p.id}:${now}`, day: now, min: 10 * 60, title: `${p.name}: ${phaseName(p, r.next)}`, text: 'Start the next phase now, or wait a week?', push: 'once', kind: 'phase', id: p.id, times: 0 }, false);
+    if (r?.time && (p.asked === undefined || p.asked + 7 <= now))
+      add(
+        {
+          key: `f:${p.id}:${now}`,
+          day: now,
+          min: 10 * 60,
+          title: `${p.name}: ${phaseName(p, r.next)}`,
+          text: 'Start the next phase now, or wait a week?',
+          push: 'once',
+          kind: 'phase',
+          id: p.id,
+          times: 0,
+        },
+        false,
+      );
   }
   return out.sort((a, b) => a.day - b.day || a.min - b.min).slice(0, 200);
 }

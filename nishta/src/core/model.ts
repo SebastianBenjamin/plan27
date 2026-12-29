@@ -76,6 +76,7 @@ export type Quiet = { on: boolean; from: string; to: string };
 export type Settings = {
   theme: string;
   mode: 'phone' | 'light' | 'dark';
+  still?: boolean; // no animations
   same: boolean; // widgets match the app
   widgets: Record<string, string>; // otherwise each widget has a theme of its own
   icon: 'tally' | 'steps';

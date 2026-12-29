@@ -12,14 +12,27 @@ export default function Settings() {
   return (
     <Page back title="Settings">
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 14 }}>
-        <Row title="Appearance" sub={`${look.name}, ${{ phone: 'same as the phone', light: 'light', dark: 'dark' }[s.set.mode]}`} right={go} onPress={() => router.push('/look')} />
+        <Row
+          title="Appearance"
+          sub={`${look.name}, ${{ phone: 'same as the phone', light: 'light', dark: 'dark' }[s.set.mode]}`}
+          right={go}
+          onPress={() => router.push('/look')}
+        />
         <Row title="Widgets" sub="Put Nishta on your home screen" right={go} onPress={() => router.push('/widgets')} />
         <Row title="Reminders" sub="What reminds you, and quiet hours" right={go} onPress={() => router.push('/alerts')} />
-        <Row title="Vault and app lock" sub={s.set.lock ? 'The app is locked with your PIN' : 'PIN, fingerprint and your question'} right={go} onPress={() => router.push('/vault')} />
+        <Row
+          title="Vault and app lock"
+          sub={s.set.lock ? 'The app is locked with your PIN' : 'PIN, fingerprint and your question'}
+          right={go}
+          onPress={() => router.push('/vault')}
+        />
       </Card>
       <H>Your data</H>
       <Card>
-        <T>Everything stays on this phone. There is no account and no backup, so deleting the app deletes your plans and passwords. Installing an update over it is safe.</T>
+        <T>
+          Everything stays on this phone. There is no account and no backup, so deleting the app deletes your plans and passwords.
+          Installing an update over it is safe.
+        </T>
       </Card>
       <View style={{ marginTop: 12 }}>
         <Sure

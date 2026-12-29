@@ -9,6 +9,8 @@ import { load, onSave } from '../store';
 import { FILES } from '../theme/fonts';
 import { Toast } from '../ui/kit';
 import { Locked } from '../ui/Lock';
+import { useStill } from '../ui/motion';
+import { moveOf } from '../theme/motion';
 import { AppProvider, useApp } from '../ui/use';
 import { refreshWidgets } from '../widgets/bridge';
 void SplashScreen.preventAutoHideAsync();
@@ -22,7 +24,8 @@ export default function Root() {
 // The app locks itself after this long in the background.
 const AWAY = 60_000;
 function Shell() {
-  const { s, c, dark } = useApp(),
+  const { s, c, dark, look } = useApp(),
+    still = useStill(),
     [ready, setReady] = useState(false),
     [locked, setLocked] = useState(() => s.set.lock && vault.state().made),
     path = usePathname();
@@ -63,7 +66,13 @@ function Shell() {
         <Locked onOpen={() => setLocked(false)} />
       ) : (
         <>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade' }} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: c.bg },
+              animation: still ? 'none' : moveOf(look.name).screen,
+            }}
+          />
           {!s.ready && path === '/' && <Redirect href="/welcome" />}
           <Toast bottom={92} />
         </>

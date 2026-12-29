@@ -1,16 +1,52 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { clock, Day, dayOf, fullYear, mins, utc } from '../core/dates';
 import { hideToast, takeBack, useToast } from '../store';
 import { icon, IconName } from './icons';
+import { enterAll, Pop, Pushed, Rise, useGlide } from './motion';
 import { useApp } from './use';
 void DateTimePicker;
 export type Kids = { children?: React.ReactNode };
-export function T({ size = 15, b, dim, color, style, children, lines, big, live, head }: Kids & { size?: number; b?: boolean; dim?: boolean; color?: string; style?: StyleProp<TextStyle>; lines?: number; big?: boolean; live?: boolean; head?: boolean }) {
+export function T({
+  size = 15,
+  b,
+  dim,
+  color,
+  style,
+  children,
+  lines,
+  big,
+  live,
+  head,
+}: Kids & {
+  size?: number;
+  b?: boolean;
+  dim?: boolean;
+  color?: string;
+  style?: StyleProp<TextStyle>;
+  lines?: number;
+  big?: boolean;
+  live?: boolean;
+  head?: boolean;
+}) {
   const { c, look } = useApp(),
     z = size * look.scale;
   return (
@@ -19,7 +55,16 @@ export function T({ size = 15, b, dim, color, style, children, lines, big, live,
       accessibilityLiveRegion={live ? 'polite' : undefined}
       accessibilityRole={head ? 'header' : undefined}
       maxFontSizeMultiplier={1.4}
-      style={[{ fontFamily: big && look.big ? look.big : b ? look.font.bold : look.font.regular, fontSize: z, lineHeight: z * (z > 27 ? 1.2 : 1.42), color: color ?? (dim ? c.mut : c.ink), fontVariant: ['tabular-nums'] }, style]}
+      style={[
+        {
+          fontFamily: big && look.big ? look.big : b ? look.font.bold : look.font.regular,
+          fontSize: z,
+          lineHeight: z * (z > 27 ? 1.2 : 1.42),
+          color: color ?? (dim ? c.mut : c.ink),
+          fontVariant: ['tabular-nums'],
+        },
+        style,
+      ]}
     >
       {children}
     </Text>
@@ -34,9 +79,28 @@ export const Svg = ({ xml, w, h, label }: { xml: string; w: number; h: number; l
     <SvgXml xml={xml} width={w} height={h} />
   </View>
 );
-export function Tap({ onPress, onLong, style, label, on, disabled, role = 'button', children, hint }: Kids & { onPress?: () => void; onLong?: () => void; style?: StyleProp<ViewStyle>; label?: string; on?: boolean; disabled?: boolean; role?: 'button' | 'switch' | 'checkbox' | 'link'; hint?: string }) {
+export function Tap({
+  onPress,
+  onLong,
+  style,
+  label,
+  on,
+  disabled,
+  role = 'button',
+  children,
+  hint,
+}: Kids & {
+  onPress?: () => void;
+  onLong?: () => void;
+  style?: StyleProp<ViewStyle>;
+  label?: string;
+  on?: boolean;
+  disabled?: boolean;
+  role?: 'button' | 'switch' | 'checkbox' | 'link';
+  hint?: string;
+}) {
   return (
-    <Pressable
+    <Pushed
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityHint={hint}
@@ -44,19 +108,42 @@ export function Tap({ onPress, onLong, style, label, on, disabled, role = 'butto
       disabled={disabled}
       onPress={onPress}
       onLongPress={onLong}
-      style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, style, { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }]}
+      style={[{ minHeight: 44, justifyContent: 'center' }, style]}
     >
       {children}
-    </Pressable>
+    </Pushed>
   );
 }
-export function Btn({ text, onPress, kind = 'main', style, disabled, small }: { text: string; onPress: () => void; kind?: 'main' | 'soft' | 'plain' | 'warn'; style?: StyleProp<ViewStyle>; disabled?: boolean; small?: boolean }) {
+export function Btn({
+  text,
+  onPress,
+  kind = 'main',
+  style,
+  disabled,
+  small,
+}: {
+  text: string;
+  onPress: () => void;
+  kind?: 'main' | 'soft' | 'plain' | 'warn';
+  style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
+  small?: boolean;
+}) {
   const { c, pill } = useApp();
   return (
     <Tap
       onPress={onPress}
       disabled={disabled}
-      style={[{ minHeight: small ? 46 : 56, borderRadius: pill, paddingHorizontal: small ? 16 : 20, alignItems: 'center', backgroundColor: kind === 'main' ? c.acc : kind === 'soft' ? c.card : 'transparent' }, style]}
+      style={[
+        {
+          minHeight: small ? 46 : 56,
+          borderRadius: pill,
+          paddingHorizontal: small ? 16 : 20,
+          alignItems: 'center',
+          backgroundColor: kind === 'main' ? c.acc : kind === 'soft' ? c.card : 'transparent',
+        },
+        style,
+      ]}
     >
       <T b size={small ? 14.5 : 16.5} color={kind === 'main' ? c.on : kind === 'warn' ? c.tint : c.ink} lines={1}>
         {text}
@@ -64,22 +151,54 @@ export function Btn({ text, onPress, kind = 'main', style, disabled, small }: { 
     </Tap>
   );
 }
-export function Round({ name, label, onPress, main, size = 48 }: { name: IconName; label: string; onPress: () => void; main?: boolean; size?: number }) {
+export function Round({
+  name,
+  label,
+  onPress,
+  main,
+  size = 48,
+}: {
+  name: IconName;
+  label: string;
+  onPress: () => void;
+  main?: boolean;
+  size?: number;
+}) {
   const { c, r } = useApp();
   return (
-    <Tap label={label} onPress={onPress} style={{ width: size, height: size, borderRadius: r ? size / 2 : 0, backgroundColor: main ? c.acc : c.card, alignItems: 'center' }}>
+    <Tap
+      label={label}
+      onPress={onPress}
+      style={{ width: size, height: size, borderRadius: r ? size / 2 : 0, backgroundColor: main ? c.acc : c.card, alignItems: 'center' }}
+    >
       <Icon name={name} color={main ? c.on : c.ink} />
     </Tap>
   );
 }
-export function Chips<K extends string | number>({ items, value, onChange, many }: { items: [K, string][]; value: K | K[] | undefined; onChange: (k: K) => void; many?: boolean }) {
+export function Chips<K extends string | number>({
+  items,
+  value,
+  onChange,
+  many,
+}: {
+  items: [K, string][];
+  value: K | K[] | undefined;
+  onChange: (k: K) => void;
+  many?: boolean;
+}) {
   const { c, pill } = useApp();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {items.map(([k, n]) => {
         const on = Array.isArray(value) ? value.includes(k) : value === k;
         return (
-          <Tap key={k} role={many ? 'checkbox' : 'button'} on={on} onPress={() => onChange(k)} style={{ minHeight: 44, borderRadius: pill, paddingHorizontal: 15, backgroundColor: on ? c.ink : c.card }}>
+          <Tap
+            key={k}
+            role={many ? 'checkbox' : 'button'}
+            on={on}
+            onPress={() => onChange(k)}
+            style={{ minHeight: 44, borderRadius: pill, paddingHorizontal: 15, backgroundColor: on ? c.ink : c.card }}
+          >
             <T b size={14} color={on ? c.bg : c.ink}>
               {n}
             </T>
@@ -89,17 +208,56 @@ export function Chips<K extends string | number>({ items, value, onChange, many 
     </View>
   );
 }
-export function Seg<K extends string>({ items, value, onChange, style }: { items: [K, string][]; value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle> }) {
-  const { c, pill } = useApp();
+export function Seg<K extends string>({
+  items,
+  value,
+  onChange,
+  style,
+}: {
+  items: [K, string][];
+  value: K;
+  onChange: (k: K) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { c, pill } = useApp(),
+    [w, setW] = useState(0),
+    at = useGlide(
+      Math.max(
+        0,
+        items.findIndex(x => x[0] === value),
+      ) * w,
+    ),
+    r = Math.max(0, pill - 4);
   return (
-    <View style={[{ flexDirection: 'row', backgroundColor: c.card, borderRadius: pill, padding: 4 }, style]}>
-      {items.map(([k, n]) => (
-        <Tap key={k} on={k === value} onPress={() => onChange(k)} style={{ flex: 1, alignItems: 'center', borderRadius: Math.max(0, pill - 4), backgroundColor: k === value ? c.ink : 'transparent' }}>
-          <T b size={14.5} color={k === value ? c.bg : c.ink} lines={1}>
-            {n}
-          </T>
-        </Tap>
-      ))}
+    <View style={[{ backgroundColor: c.card, borderRadius: pill, padding: 4 }, style]}>
+      <View style={{ flexDirection: 'row' }} onLayout={e => setW(e.nativeEvent.layout.width / items.length)}>
+        {w > 0 && (
+          <Animated.View
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: w,
+              borderRadius: r,
+              backgroundColor: c.ink,
+              transform: [{ translateX: at }],
+            }}
+          />
+        )}
+        {items.map(([k, n]) => (
+          <Tap
+            key={k}
+            on={k === value}
+            onPress={() => onChange(k)}
+            style={{ flex: 1, alignItems: 'center', borderRadius: r, backgroundColor: !w && k === value ? c.ink : 'transparent' }}
+          >
+            <T b size={14.5} color={k === value ? c.bg : c.ink} lines={1}>
+              {n}
+            </T>
+          </Tap>
+        ))}
+      </View>
     </View>
   );
 }
@@ -112,7 +270,14 @@ export function Days({ value, onChange }: { value: number[]; onChange: (d: numbe
       {WD.map((n, d) => {
         const on = value.includes(d);
         return (
-          <Tap key={d} role="checkbox" on={on} label={WN[d]} onPress={() => onChange(on ? value.filter(x => x !== d) : [...value, d].sort())} style={{ flex: 1, height: 44, borderRadius: r ? 22 : 0, alignItems: 'center', backgroundColor: on ? c.acc : c.line }}>
+          <Tap
+            key={d}
+            role="checkbox"
+            on={on}
+            label={WN[d]}
+            onPress={() => onChange(on ? value.filter(x => x !== d) : [...value, d].sort())}
+            style={{ flex: 1, height: 44, borderRadius: r ? 22 : 0, alignItems: 'center', backgroundColor: on ? c.acc : c.line }}
+          >
             <T b size={14} color={on ? c.on : c.ink}>
               {n}
             </T>
@@ -128,7 +293,16 @@ export function Card({ children, style, main, pad = 16 }: Kids & { style?: Style
 }
 export function H({ children, right }: Kids & { right?: string }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 22, marginBottom: 10, marginHorizontal: 4 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        marginTop: 22,
+        marginBottom: 10,
+        marginHorizontal: 4,
+      }}
+    >
       <T b size={16} head>
         {children}
       </T>
@@ -145,7 +319,29 @@ export const Label = ({ children }: Kids) => (
     {children}
   </T>
 );
-export function Field({ label, value, onChange, hint, kind, lines, err, secure, auto, onDone }: { label: string; value: string; onChange: (t: string) => void; hint?: string; kind?: 'number' | 'url' | 'pin'; lines?: number; err?: string; secure?: boolean; auto?: boolean; onDone?: () => void }) {
+export function Field({
+  label,
+  value,
+  onChange,
+  hint,
+  kind,
+  lines,
+  err,
+  secure,
+  auto,
+  onDone,
+}: {
+  label: string;
+  value: string;
+  onChange: (t: string) => void;
+  hint?: string;
+  kind?: 'number' | 'url' | 'pin';
+  lines?: number;
+  err?: string;
+  secure?: boolean;
+  auto?: boolean;
+  onDone?: () => void;
+}) {
   const { c, r, look } = useApp();
   return (
     <View style={{ flex: undefined }}>
@@ -165,7 +361,17 @@ export function Field({ label, value, onChange, hint, kind, lines, err, secure, 
         autoCorrect={!kind && !secure}
         onSubmitEditing={onDone}
         returnKeyType={onDone ? 'done' : undefined}
-        style={{ backgroundColor: c.card, color: c.ink, borderRadius: Math.min(r, 20), paddingHorizontal: 16, paddingVertical: 14, minHeight: lines ? 24 * lines + 28 : 54, textAlignVertical: lines ? 'top' : 'center', fontFamily: look.font.bold, fontSize: 16 * look.scale }}
+        style={{
+          backgroundColor: c.card,
+          color: c.ink,
+          borderRadius: Math.min(r, 20),
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          minHeight: lines ? 24 * lines + 28 : 54,
+          textAlignVertical: lines ? 'top' : 'center',
+          fontFamily: look.font.bold,
+          fontSize: 16 * look.scale,
+        }}
       />
       {!!err && <Err text={err} />}
     </View>
@@ -174,7 +380,15 @@ export function Field({ label, value, onChange, hint, kind, lines, err, secure, 
 export const Err = ({ text }: { text: string }) => {
   const { c, r, dark } = useApp();
   return text ? (
-    <View style={{ backgroundColor: dark ? '#3b2c19' : '#ffe9cf', borderRadius: Math.min(r, 16), paddingHorizontal: 14, paddingVertical: 10, marginTop: 10 }}>
+    <View
+      style={{
+        backgroundColor: dark ? '#3b2c19' : '#ffe9cf',
+        borderRadius: Math.min(r, 16),
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        marginTop: 10,
+      }}
+    >
       <T live size={14} color={dark ? '#ffd9a8' : '#5c3000'}>
         {text}
       </T>
@@ -183,7 +397,23 @@ export const Err = ({ text }: { text: string }) => {
     <View style={{ backgroundColor: c.bg }} />
   );
 };
-export function Row({ title, sub, right, onPress, onLong, tone, left }: { title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; onLong?: () => void; tone?: string; left?: React.ReactNode }) {
+export function Row({
+  title,
+  sub,
+  right,
+  onPress,
+  onLong,
+  tone,
+  left,
+}: {
+  title: string;
+  sub?: string;
+  right?: React.ReactNode;
+  onPress?: () => void;
+  onLong?: () => void;
+  tone?: string;
+  left?: React.ReactNode;
+}) {
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 }}>
       {left}
@@ -207,21 +437,36 @@ export function Row({ title, sub, right, onPress, onLong, tone, left }: { title:
   );
 }
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (b: boolean) => void; label: string }) {
-  const { c, r } = useApp();
+  const { c, r } = useApp(),
+    x = useGlide(on ? 22 : 0, 180);
   return (
     <Tap role="switch" on={on} label={label} onPress={() => onChange(!on)} style={{ width: 56, height: 44, alignItems: 'flex-end' }}>
-      <View style={{ width: 52, height: 30, borderRadius: r ? 15 : 0, padding: 3, backgroundColor: on ? c.acc : c.line, alignItems: on ? 'flex-end' : 'flex-start' }}>
-        <View style={{ width: 24, height: 24, borderRadius: r ? 12 : 0, backgroundColor: on ? c.on : c.mut }} />
+      <View style={{ width: 52, height: 30, borderRadius: r ? 15 : 0, padding: 3, backgroundColor: on ? c.acc : c.line }}>
+        <Animated.View
+          style={{ width: 24, height: 24, borderRadius: r ? 12 : 0, backgroundColor: on ? c.on : c.mut, transform: [{ translateX: x }] }}
+        />
       </View>
     </Tap>
   );
 }
-export const SwitchRow = ({ title, sub, on, onChange }: { title: string; sub?: string; on: boolean; onChange: (b: boolean) => void }) => <Row title={title} sub={sub} right={<Switch label={title} on={on} onChange={onChange} />} />;
+export const SwitchRow = ({ title, sub, on, onChange }: { title: string; sub?: string; on: boolean; onChange: (b: boolean) => void }) => (
+  <Row title={title} sub={sub} right={<Switch label={title} on={on} onChange={onChange} />} />
+);
 export function Stepper({ text, less, more }: { text: string; less: () => void; more: () => void }) {
   const { c, r } = useApp(),
     b = { width: 44, height: 44, borderRadius: r ? 22 : 0, backgroundColor: c.line, alignItems: 'center' as const };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: Math.min(r, 22), padding: 6, paddingLeft: 16, gap: 6 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: c.card,
+        borderRadius: Math.min(r, 22),
+        padding: 6,
+        paddingLeft: 16,
+        gap: 6,
+      }}
+    >
       <T style={{ flex: 1 }} live>
         {text}
       </T>
@@ -238,9 +483,27 @@ export function Stepper({ text, less, more }: { text: string; less: () => void; 
 const web = Platform.OS === 'web',
   iso = (d: Day) => utc(d).toISOString().slice(0, 10);
 function Web({ type, value, onChange }: { type: string; value: string; onChange: (v: string) => void }) {
-  return React.createElement('input', { type, value, 'aria-label': type, onChange: (e: { target: { value: string } }) => onChange(e.target.value), style: { height: 44, border: 0, borderRadius: 12, padding: '0 10px', fontSize: 15 } });
+  return React.createElement('input', {
+    type,
+    value,
+    'aria-label': type,
+    onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+    style: { height: 44, border: 0, borderRadius: 12, padding: '0 10px', fontSize: 15 },
+  });
 }
-export function DateRow({ title, value, onChange, min, none }: { title: string; value?: Day; onChange: (d: Day | undefined) => void; min?: Day; none?: boolean }) {
+export function DateRow({
+  title,
+  value,
+  onChange,
+  min,
+  none,
+}: {
+  title: string;
+  value?: Day;
+  onChange: (d: Day | undefined) => void;
+  min?: Day;
+  none?: boolean;
+}) {
   const { c, r } = useApp();
   const open = () => {
     const local = (d: Day) => new Date(utc(d).getUTCFullYear(), utc(d).getUTCMonth(), utc(d).getUTCDate());
@@ -254,36 +517,98 @@ export function DateRow({ title, value, onChange, min, none }: { title: string; 
     });
   };
   return (
-    <Pick title={title} text={value === undefined ? 'Pick a date' : fullYear(value)} onPress={open} clear={none && value !== undefined ? () => onChange(undefined) : undefined} r={r} bg={c.card}>
-      {web && <Web type="date" value={value === undefined ? '' : iso(value)} onChange={v => onChange(v ? Math.floor(Date.parse(v + 'T00:00:00Z') / 864e5) : undefined)} />}
+    <Pick
+      title={title}
+      text={value === undefined ? 'Pick a date' : fullYear(value)}
+      onPress={open}
+      clear={none && value !== undefined ? () => onChange(undefined) : undefined}
+      r={r}
+      bg={c.card}
+    >
+      {web && (
+        <Web
+          type="date"
+          value={value === undefined ? '' : iso(value)}
+          onChange={v => onChange(v ? Math.floor(Date.parse(v + 'T00:00:00Z') / 864e5) : undefined)}
+        />
+      )}
     </Pick>
   );
 }
-export function TimeRow({ title, value, onChange, none, bare }: { title: string; value?: string; onChange: (t: string | undefined) => void; none?: boolean; bare?: boolean }) {
+export function TimeRow({
+  title,
+  value,
+  onChange,
+  none,
+  bare,
+}: {
+  title: string;
+  value?: string;
+  onChange: (t: string | undefined) => void;
+  none?: boolean;
+  bare?: boolean;
+}) {
   const { c, r } = useApp();
   const open = () => {
     const d = new Date(),
       m = mins(value) ?? Math.ceil((d.getHours() * 60 + d.getMinutes()) / 30) * 30;
     d.setHours(Math.floor((m % 1440) / 60), m % 60, 0, 0);
-    DateTimePickerAndroid.open({ value: d, mode: 'time', is24Hour: true, onChange: (e, t) => e.type === 'set' && t && onChange(clock(t.getHours() * 60 + t.getMinutes())) });
+    DateTimePickerAndroid.open({
+      value: d,
+      mode: 'time',
+      is24Hour: true,
+      onChange: (e, t) => e.type === 'set' && t && onChange(clock(t.getHours() * 60 + t.getMinutes())),
+    });
   };
   return (
-    <Pick title={title} text={value ?? 'Any time'} onPress={open} clear={none && value ? () => onChange(undefined) : undefined} r={r} bg={bare ? 'transparent' : c.card} bare={bare}>
+    <Pick
+      title={title}
+      text={value ?? 'Any time'}
+      onPress={open}
+      clear={none && value ? () => onChange(undefined) : undefined}
+      r={r}
+      bg={bare ? 'transparent' : c.card}
+      bare={bare}
+    >
       {web && <Web type="time" value={value ?? ''} onChange={v => onChange(v || undefined)} />}
     </Pick>
   );
 }
-function Pick({ title, text, onPress, clear, r, bg, children, bare }: Kids & { title: string; text: string; onPress: () => void; clear?: () => void; r: number; bg: string; bare?: boolean }) {
+function Pick({
+  title,
+  text,
+  onPress,
+  clear,
+  r,
+  bg,
+  children,
+  bare,
+}: Kids & { title: string; text: string; onPress: () => void; clear?: () => void; r: number; bg: string; bare?: boolean }) {
   const { c } = useApp();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderRadius: Math.min(r, 20), minHeight: 56, paddingLeft: bare ? 0 : 16, paddingRight: bare ? 0 : 8, gap: 4 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: bg,
+        borderRadius: Math.min(r, 20),
+        minHeight: 56,
+        paddingLeft: bare ? 0 : 16,
+        paddingRight: bare ? 0 : 8,
+        gap: 4,
+      }}
+    >
       <T b style={{ flex: 1 }}>
         {title}
       </T>
       {web ? (
         children
       ) : (
-        <Tap label={`${title}, ${text}`} onPress={onPress} style={{ backgroundColor: c.line, borderRadius: r ? 16 : 0, paddingHorizontal: 14 }}>
+        <Tap
+          label={`${title}, ${text}`}
+          onPress={onPress}
+          style={{ backgroundColor: c.line, borderRadius: r ? 16 : 0, paddingHorizontal: 14 }}
+        >
           <T b size={14.5}>
             {text}
           </T>
@@ -299,12 +624,43 @@ function Pick({ title, text, onPress, clear, r, bg, children, bare }: Kids & { t
 }
 // ---------- Pages
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
-export function Page({ title, sub, back, right, children, foot, tabs, onBack, plain }: Kids & { title?: string; sub?: string; back?: boolean; right?: React.ReactNode; foot?: React.ReactNode; tabs?: boolean; onBack?: () => void; plain?: boolean }) {
+export function Page({
+  title,
+  sub,
+  back,
+  right,
+  children,
+  foot,
+  tabs,
+  onBack,
+  plain,
+}: Kids & {
+  title?: string;
+  sub?: string;
+  back?: boolean;
+  right?: React.ReactNode;
+  foot?: React.ReactNode;
+  tabs?: boolean;
+  onBack?: () => void;
+  plain?: boolean;
+}) {
   const { c } = useApp();
   return (
     <SafeAreaView edges={tabs ? ['top'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28, flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            paddingBottom: 28,
+            flexGrow: 1,
+            width: '100%',
+            maxWidth: 620,
+            alignSelf: 'center',
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {!plain && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
               {(back || onBack) && <Round name="left" label="Back" onPress={onBack ?? goBack} />}
@@ -321,9 +677,13 @@ export function Page({ title, sub, back, right, children, foot, tabs, onBack, pl
               {right}
             </View>
           )}
-          {children}
+          {enterAll(children)}
         </ScrollView>
-        {foot && <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14, width: '100%', maxWidth: 620, alignSelf: 'center' }}>{foot}</View>}
+        {foot && (
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+            {foot}
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -334,9 +694,16 @@ export function Sheet({ open, onClose, title, sub, children }: Kids & { open: bo
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,8,9,0.65)' }]} />
-        <View style={{ backgroundColor: c.bg, borderTopLeftRadius: r ? r + 6 : 0, borderTopRightRadius: r ? r + 6 : 0, maxHeight: '88%' }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 24, paddingBottom: 20 + e.bottom }}>
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,8,9,0.65)' }]}
+        />
+        <Rise style={{ backgroundColor: c.bg, borderTopLeftRadius: r ? r + 6 : 0, borderTopRightRadius: r ? r + 6 : 0, maxHeight: '88%' }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ padding: 20, paddingTop: 24, paddingBottom: 20 + e.bottom }}
+          >
             <T b size={21} head>
               {title}
             </T>
@@ -348,7 +715,7 @@ export function Sheet({ open, onClose, title, sub, children }: Kids & { open: bo
             <View style={{ height: 16 }} />
             {children}
           </ScrollView>
-        </View>
+        </Rise>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -363,7 +730,23 @@ export function Toast({ bottom }: { bottom: number }) {
   }, [t]);
   if (!t) return null;
   return (
-    <View style={{ position: 'absolute', left: 16, right: 16, bottom, backgroundColor: c.ink, borderRadius: pill, minHeight: 52, paddingLeft: 18, paddingRight: 6, flexDirection: 'row', alignItems: 'center' }}>
+    <Rise
+      key={t.id}
+      from={90}
+      style={{
+        position: 'absolute',
+        left: 16,
+        right: 16,
+        bottom,
+        backgroundColor: c.ink,
+        borderRadius: pill,
+        minHeight: 52,
+        paddingLeft: 18,
+        paddingRight: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
       <T color={c.bg} style={{ flex: 1 }} lines={2} live>
         {t.text}
       </T>
@@ -374,7 +757,7 @@ export function Toast({ bottom }: { bottom: number }) {
           </T>
         </Tap>
       )}
-    </View>
+    </Rise>
   );
 }
 // "Tap again to delete"
@@ -398,6 +781,37 @@ export function Nothing({ title, text, act, onPress }: { title: string; text: st
         {text}
       </T>
       {act && <Btn text={act} onPress={onPress!} style={{ marginTop: 20 }} />}
+    </View>
+  );
+}
+export function TickBox({ on, size = 24 }: { on: boolean; size?: number }) {
+  const { c, r } = useApp();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: r ? size / 2 : 0,
+        borderWidth: 2,
+        borderColor: c.tint,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {on && (
+        <Pop
+          style={{
+            width: size,
+            height: size,
+            borderRadius: r ? size / 2 : 0,
+            backgroundColor: c.acc,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="check" size={size * 0.62} color={c.on} />
+        </Pop>
+      )}
     </View>
   );
 }

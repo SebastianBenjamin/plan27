@@ -39,7 +39,8 @@ export function checkItem(s: State, i: Item, now: Day): string {
   return '';
 }
 // ---------- Plans
-export const active = (s: State, now: Day, not = '') => s.plans.filter(p => p.id !== not && ['on', 'soon', 'paused'].includes(planState(p, now)));
+export const active = (s: State, now: Day, not = '') =>
+  s.plans.filter(p => p.id !== not && ['on', 'soon', 'paused'].includes(planState(p, now)));
 export function savePlan(s: State, p: Plan, items: Item[]): State {
   const ids = new Set(items.map(i => i.id));
   return {
@@ -48,12 +49,19 @@ export function savePlan(s: State, p: Plan, items: Item[]): State {
     plans: s.plans.some(x => x.id === p.id) ? s.plans.map(x => (x.id === p.id ? p : x)) : [...s.plans, p],
     items: [
       ...s.items.filter(i => !ids.has(i.id) && i.plan !== p.id),
-      ...items.map(i => ({ ...i, plan: p.id, start: Math.max(i.start, p.start), phase: Math.min(i.phase, Math.max(0, p.phases.length - 1)) })),
+      ...items.map(i => ({
+        ...i,
+        plan: p.id,
+        start: Math.max(i.start, p.start),
+        phase: Math.min(i.phase, Math.max(0, p.phases.length - 1)),
+      })),
     ],
   };
 }
 export const canStart = (s: State, now: Day, not = '') =>
-  active(s, now, not).length < MAX_PLANS ? '' : `You already have ${plural(MAX_PLANS, 'active plan')}. End or pause one, or save this as a draft.`;
+  active(s, now, not).length < MAX_PLANS
+    ? ''
+    : `You already have ${plural(MAX_PLANS, 'active plan')}. End or pause one, or save this as a draft.`;
 const plan = (s: State, id: string, f: (p: Plan) => Plan): State => ({ ...s, plans: s.plans.map(p => (p.id === id ? f(p) : p)) });
 export const startPlan = (s: State, id: string, now: Day) =>
   plan(s, id, p => {
@@ -81,8 +89,23 @@ export function copyPlan(s: State, id: string, now: Day): State {
   const p = s.plans.find(x => x.id === id);
   if (!p) return s;
   const k = newId(),
-    c: Plan = { ...p, id: k, name: `${p.name} again`, draft: true, start: now, end: p.end === undefined ? undefined : now + (p.end - p.start), began: [now], pauses: [], ended: undefined, asked: undefined };
-  return { ...s, plans: [...s.plans, c], items: [...s.items, ...s.items.filter(i => i.plan === id).map(i => ({ ...i, id: newId(), plan: k, start: now, made: now }))] };
+    c: Plan = {
+      ...p,
+      id: k,
+      name: `${p.name} again`,
+      draft: true,
+      start: now,
+      end: p.end === undefined ? undefined : now + (p.end - p.start),
+      began: [now],
+      pauses: [],
+      ended: undefined,
+      asked: undefined,
+    };
+  return {
+    ...s,
+    plans: [...s.plans, c],
+    items: [...s.items, ...s.items.filter(i => i.plan === id).map(i => ({ ...i, id: newId(), plan: k, start: now, made: now }))],
+  };
 }
 // ---------- Products
 export const saveProduct = (s: State, p: Product): State => ({
@@ -105,7 +128,10 @@ export function unbuy(s: State, id: string): State {
   const p = s.products.find(x => x.id === id),
     b = [...s.buys].reverse().find(x => x.product === id);
   if (!p) return s;
-  return { ...saveProduct(s, p.spare ? { ...p, spare: p.spare - 1 } : { ...p, have: false, open: undefined, finish: undefined }), buys: b ? s.buys.filter(x => x !== b) : s.buys };
+  return {
+    ...saveProduct(s, p.spare ? { ...p, spare: p.spare - 1 } : { ...p, have: false, open: undefined, finish: undefined }),
+    buys: b ? s.buys.filter(x => x !== b) : s.buys,
+  };
 }
 // The old one is empty. A spare is opened at once; otherwise it goes on the buying list. What it really lasted is remembered.
 export function finished(s: State, id: string, now: Day, ask?: Day): State {
@@ -144,7 +170,13 @@ export function slips(s: State, now: Day): Slip[] {
       const w = s.log[d]?.[i.id]?.why;
       if (w) c[w] = (c[w] ?? 0) + 1;
     });
-    out.push({ id: i.id, name: i.name, missed: bad.length, of: seen.length, why: (Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] as Why) ?? undefined });
+    out.push({
+      id: i.id,
+      name: i.name,
+      missed: bad.length,
+      of: seen.length,
+      why: (Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] as Why) ?? undefined,
+    });
   }
   return out.sort((a, b) => b.missed - a.missed).slice(0, 4);
 }

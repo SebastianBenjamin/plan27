@@ -33,7 +33,10 @@ test('every kind of repeat falls on the right days', () => {
 test('nothing shows before it starts, and it stops at its end', () => {
   const a = I('A', { start: mon + 2, end: { type: 'date', day: mon + 4 } }),
     s = st([a]);
-  assert.deepEqual([1, 2, 4, 5].map(k => names(s, mon + k).length), [0, 1, 1, 0]);
+  assert.deepEqual(
+    [1, 2, 4, 5].map(k => names(s, mon + k).length),
+    [0, 1, 1, 0],
+  );
   let b = st([I('B', { end: { type: 'count', n: 2 } })]);
   const id = b.items[0].id;
   b = A.tick(A.tick(b, mon, id, mon), mon + 1, id, mon + 1);
@@ -55,7 +58,10 @@ test('beard trim counts from the day it was last done and waits until done', () 
   const id = s.items[0].id;
   assert.deepEqual([names(s, mon), names(s, mon + 2)], [['Trim'], ['Trim']]);
   s = A.tick(s, mon + 2, id, mon + 2);
-  assert.deepEqual([3, 5, 6, 8].map(k => names(s, mon + k).length), [0, 0, 1, 1]);
+  assert.deepEqual(
+    [3, 5, 6, 8].map(k => names(s, mon + k).length),
+    [0, 0, 1, 1],
+  );
 });
 test('three times a week shows until it is done three times, and is a must only when days run out', () => {
   let s = st([I('Run', { rep: { type: 'times', n: 3 }, must: true })]);
@@ -109,7 +115,17 @@ test('no more than five must-dos on a day', () => {
   assert.match(A.checkItem(s, I(' '), mon), /name/);
   assert.match(A.checkItem(s, I('X', { rep: { type: 'days', days: [] } }), mon), /day/);
 });
-const P = (more: Partial<Plan> = {}): Plan => ({ id: 'p', name: 'P', why: '', start: mon, phases: [], began: [mon], draft: false, pauses: [], ...more });
+const P = (more: Partial<Plan> = {}): Plan => ({
+  id: 'p',
+  name: 'P',
+  why: '',
+  start: mon,
+  phases: [],
+  began: [mon],
+  draft: false,
+  pauses: [],
+  ...more,
+});
 test('a plan starts, pauses without hurting the streak, and ends', () => {
   let s = A.savePlan(st([]), P({ end: mon + 20 }), [I('H', { must: true })]);
   const id = s.items[0].id;
@@ -123,7 +139,12 @@ test('a plan starts, pauses without hurting the streak, and ends', () => {
   assert.deepEqual(names(A.endPlan(s, 'p', mon + 6), mon + 6), []);
 });
 test('phases open when started, and the app only suggests them', () => {
-  const plan = P({ phases: [{ name: 'Base', weeks: 1 }, { name: '', weeks: 2 }] });
+  const plan = P({
+    phases: [
+      { name: 'Base', weeks: 1 },
+      { name: '', weeks: 2 },
+    ],
+  });
   let s = A.savePlan(st([]), plan, [I('A', { must: true }), I('B', { phase: 1 })]);
   assert.deepEqual(names(s, mon + 8), ['A']);
   for (let k = 0; k < 7; k++) s = R.closeDays(k < 3 ? A.tick(s, mon + k, s.items[0].id, mon + k) : s, mon + k + 1);
@@ -157,23 +178,50 @@ test('Now shows what is due, then what comes next', () => {
   assert.equal(R.lateBy(s, mon + 1), 0);
 });
 test('reminders: times, quiet hours, late, missed and hidden names', () => {
-  let s = st([I('Gym', { time: '18:30', remind: true, must: true }), I('Trim', { time: '23:00', remind: true, hidden: true }), I('Wake', { time: '06:00', remind: true, push: 'alarm' }), I('No', { time: '12:00' })]);
+  let s = st([
+    I('Gym', { time: '18:30', remind: true, must: true }),
+    I('Trim', { time: '23:00', remind: true, hidden: true }),
+    I('Wake', { time: '06:00', remind: true, push: 'alarm' }),
+    I('No', { time: '12:00' }),
+  ]);
   let n = nudges(s, mon, 0, 0);
-  assert.deepEqual(n.map(x => [x.title, x.min]), [['Wake', 360], ['Gym', 1110], ['Personal task', 1380]]);
+  assert.deepEqual(
+    n.map(x => [x.title, x.min]),
+    [
+      ['Wake', 360],
+      ['Gym', 1110],
+      ['Personal task', 1380],
+    ],
+  );
   s = { ...s, set: { ...s.set, sleep: { on: true, from: '22:45', to: '06:15' } } };
-  assert.deepEqual(nudges(s, mon, 0, 0).map(x => x.title), ['Wake', 'Gym']);
-  assert.deepEqual(nudges(A.late(s, mon, 30), mon, 0, 1100).map(x => x.min), [1140]);
+  assert.deepEqual(
+    nudges(s, mon, 0, 0).map(x => x.title),
+    ['Wake', 'Gym'],
+  );
+  assert.deepEqual(
+    nudges(A.late(s, mon, 30), mon, 0, 1100).map(x => x.min),
+    [1140],
+  );
   s = R.closeDays(s, mon + 1);
   const g = nudges(s, mon + 1, 0, 0).find(x => x.title === 'Gym')!;
   assert.match(g.text, /missed this yesterday/);
   assert.equal(g.push, 'repeat');
-  assert.equal(nudges(A.tick(s, mon + 1, s.items[0].id, mon + 1), mon + 1, 0, 0).some(x => x.title === 'Gym'), false);
+  assert.equal(
+    nudges(A.tick(s, mon + 1, s.items[0].id, mon + 1), mon + 1, 0, 0).some(x => x.title === 'Gym'),
+    false,
+  );
 });
 test('work hours silence only what is not a must-do', () => {
   const s = st([I('A', { time: '12:00', remind: true, must: true }), I('B', { time: '12:00', remind: true })], {});
   s.set.work.on = true;
-  assert.deepEqual(nudges(s, mon, 0, 0).map(x => x.title), ['A']);
-  assert.deepEqual(nudges(s, mon + 5, 0, 0).map(x => x.title), ['A', 'B']);
+  assert.deepEqual(
+    nudges(s, mon, 0, 0).map(x => x.title),
+    ['A'],
+  );
+  assert.deepEqual(
+    nudges(s, mon + 5, 0, 0).map(x => x.title),
+    ['A', 'B'],
+  );
 });
 test('products: finish, early, late, spare and learning', () => {
   let s = A.saveProduct(st([]), newProduct({ name: 'Cream', price: 100, days: 60, open: mon, finish: mon + 60 }));
@@ -214,11 +262,26 @@ test('the Sunday reset finds what kept slipping and why', () => {
     else s = A.tick(s, mon + k, a, mon + k);
     s = R.closeDays(s, mon + k + 1);
   }
-  assert.deepEqual(A.slips(s, mon + 7).map(x => [x.name, x.missed, x.why]), [['Sleep', 3, 'Tired']]);
+  assert.deepEqual(
+    A.slips(s, mon + 7).map(x => [x.name, x.missed, x.why]),
+    [['Sleep', 3, 'Tired']],
+  );
 });
 test('clashes are found', () => {
-  assert.equal(R.clash([{ name: 'A', time: '18:30', days: [0, 1] }, { name: 'B', time: '18:30', days: [2] }]), null);
-  assert.equal(R.clash([{ name: 'A', time: '18:30', days: [0, 1] }, { name: 'B', time: '18:30', days: [1] }])?.day, 1);
+  assert.equal(
+    R.clash([
+      { name: 'A', time: '18:30', days: [0, 1] },
+      { name: 'B', time: '18:30', days: [2] },
+    ]),
+    null,
+  );
+  assert.equal(
+    R.clash([
+      { name: 'A', time: '18:30', days: [0, 1] },
+      { name: 'B', time: '18:30', days: [1] },
+    ])?.day,
+    1,
+  );
 });
 test('quick add understands days, dates and times', () => {
   const q = (t: string) => {

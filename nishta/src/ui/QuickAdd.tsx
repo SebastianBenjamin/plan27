@@ -14,7 +14,9 @@ export function QuickAdd({ onDone, onClose }: { onDone: () => void; onClose: () 
     q = quick(text, now);
   const add = () => {
     if (!q.name) return setErr('Type what you need to do first.');
-    quiet(s => saveItem(s, newItem(q.day, { kind: 'task', name: q.name, rep: { type: 'once' }, time: q.time, remind: !!q.time, made: now })));
+    quiet(s =>
+      saveItem(s, newItem(q.day, { kind: 'task', name: q.name, rep: { type: 'once' }, time: q.time, remind: !!q.time, made: now })),
+    );
     onDone();
   };
   return (

@@ -20,7 +20,9 @@ module.exports = config => {
         'android:roundIcon': `@mipmap/icon_${n.toLowerCase()}`,
         'android:label': '@string/app_name',
       },
-      'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }], category: [{ $: { 'android:name': LAUNCH } }] }],
+      'intent-filter': [
+        { action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }], category: [{ $: { 'android:name': LAUNCH } }] },
+      ],
     }));
     return c;
   });
