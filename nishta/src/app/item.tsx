@@ -1,0 +1,126 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { checkItem, dropItem, saveItem } from '../core/actions';
+import { plural } from '../core/dates';
+import { Item, Kind, newItem, Push } from '../core/model';
+import { allowed, askNotes } from '../core/nudge';
+import { itemWords, phaseName, planState } from '../core/rules';
+import { act } from '../store';
+import { Btn, Card, Chips, DateRow, Err, Field, goBack, Label, Page, Seg, Stepper, Sure, SwitchRow, T, TimeRow } from '../ui/kit';
+import { EndPick, RepeatPick } from '../ui/Repeat';
+import { useApp } from '../ui/use';
+export const PUSH: [Push, string][] = [
+  ['once', 'One notification'],
+  ['repeat', 'Repeat until I answer'],
+  ['alarm', 'Ring like an alarm'],
+];
+export const PUSH_WORDS: Record<Push, string> = { once: 'You get it one time.', repeat: 'It comes back every 10 minutes, for up to 2 hours, until you answer it.', alarm: 'It fills the screen and rings until you answer it.' };
+export default function ItemForm() {
+  const q = useLocalSearchParams<{ id?: string; day?: string; name?: string; kind?: Kind }>(),
+    { s, now, c, dark, r } = useApp(),
+    old = s.items.find(i => i.id === q.id),
+    [i, setI] = useState<Item>(() => old ?? newItem(q.day ? Number(q.day) : now, { made: now, name: q.name ?? '', kind: q.kind ?? 'habit', ...(q.kind === 'task' ? { rep: { type: 'once' } } : {}) })),
+    [err, setErr] = useState(''),
+    set = (p: Partial<Item>) => {
+      setI(x => ({ ...x, ...p }));
+      setErr('');
+    },
+    plans = s.plans.filter(p => planState(p, now) !== 'ended'),
+    plan = plans.find(p => p.id === i.plan);
+  const save = () => {
+    const n = { ...i, name: i.name.trim(), note: i.note.trim(), fromDone: i.fromDone && ['every', 'monthly'].includes(i.rep.type) },
+      e = checkItem(s, n, now);
+    if (e) return setErr(e);
+    act(old ? `${n.name} saved` : `${n.name} added`, t => saveItem(t, n));
+    if (!s.ready) router.dismissAll?.();
+    if (!s.ready) router.replace('/');
+    else goBack();
+  };
+  const remind = async (on: boolean) => {
+    set({ remind: on });
+    if (on && !allowed().notes) await askNotes();
+  };
+  return (
+    <Page back title={old ? 'Change it' : 'New'} sub={old ? undefined : 'Habit, task or reminder'} foot={<Btn text="Save" onPress={save} />}>
+      <Seg
+        style={{ marginTop: 14 }}
+        items={[
+          ['habit', 'Habit'],
+          ['task', 'Task'],
+          ['reminder', 'Reminder'],
+        ]}
+        value={i.kind}
+        onChange={kind => set({ kind, ...(old ? {} : kind === 'task' ? { rep: { type: 'once' } } : i.rep.type === 'once' ? { rep: { type: 'daily' } } : {}), ...(kind === 'reminder' ? { remind: true, must: false } : {}) })}
+      />
+      <Field label="What" value={i.name} onChange={name => set({ name })} hint="Type what you want to do" auto={!old && !i.name} />
+      <RepeatPick rep={i.rep} start={i.start} onChange={rep => set({ rep, ...(rep.type === 'once' ? { end: { type: 'never' } } : {}) })} />
+      <View style={{ marginTop: 12 }}>
+        <DateRow title={i.rep.type === 'once' ? 'Day' : 'Starts'} value={i.start} min={old ? undefined : now} onChange={d => d !== undefined && set({ start: d })} />
+      </View>
+      {i.rep.type !== 'once' && <EndPick end={i.end} start={Math.max(i.start, now)} onChange={end => set({ end })} />}
+      <Label>Time and options</Label>
+      <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+        <TimeRow bare title="Time" value={i.time} none onChange={time => set({ time })} />
+        {['every', 'monthly'].includes(i.rep.type) && <SwitchRow title="Count from when I do it" sub="Stays until done, then the next turn is set" on={i.fromDone} onChange={fromDone => set({ fromDone })} />}
+        {i.kind !== 'reminder' && <SwitchRow title="Must-do" sub="Counts for your streak, 5 a day at most" on={i.must} onChange={must => set({ must })} />}
+        <SwitchRow title="Remind me" sub={i.time ? `At ${i.time}` : 'At 09:00, as it has no time'} on={i.remind} onChange={remind} />
+        <SwitchRow title="Hide the name" sub="Widgets and notifications say Personal task" on={i.hidden} onChange={hidden => set({ hidden })} />
+      </Card>
+      {i.remind && (
+        <>
+          <Label>How should it push you?</Label>
+          <Chips items={PUSH} value={i.push} onChange={push => set({ push })} />
+          <T dim size={13.5} style={{ marginTop: 8, marginHorizontal: 4 }}>
+            {PUSH_WORDS[i.push]}
+          </T>
+        </>
+      )}
+      {i.kind !== 'reminder' && (
+        <>
+          <Label>Points when done</Label>
+          <Stepper text={plural(i.points, 'point')} less={() => set({ points: Math.max(0, i.points - 1) })} more={() => set({ points: Math.min(10, i.points + 1) })} />
+        </>
+      )}
+      {plans.length > 0 && (
+        <>
+          <Label>Part of a plan</Label>
+          <Chips items={[['', 'No plan'], ...plans.map(p => [p.id, p.name] as [string, string])]} value={i.plan ?? ''} onChange={k => set({ plan: k || undefined, phase: 0 })} />
+          {!!plan?.phases.length && (
+            <>
+              <Label>Starts in</Label>
+              <Chips items={plan.phases.map((_, k) => [k, phaseName(plan, k)] as [number, string])} value={i.phase} onChange={phase => set({ phase })} />
+            </>
+          )}
+        </>
+      )}
+      <Field label="Note, optional" value={i.note} onChange={note => set({ note })} lines={2} hint="Anything to remember about it" />
+      {!!i.name.trim() && !(i.rep.type === 'days' && !i.rep.days.length) && (
+        <View style={{ backgroundColor: dark ? c.line : c.card, borderRadius: Math.min(r, 20), padding: 14, marginTop: 16 }}>
+          <T live>{itemWords(i)}</T>
+        </View>
+      )}
+      <Err text={err} />
+      {old && (
+        <View style={{ marginTop: 18 }}>
+          <Btn
+            small
+            kind="soft"
+            text={old.on ? 'Turn it off for now' : 'Turn it on again'}
+            onPress={() => {
+              act(old.on ? `${old.name} is off` : `${old.name} is on`, t => saveItem(t, { ...old, on: !old.on }));
+              goBack();
+            }}
+          />
+          <Sure
+            text="Delete"
+            onPress={() => {
+              act(`${old.name} deleted`, t => dropItem(t, old.id));
+              goBack();
+            }}
+          />
+        </View>
+      )}
+    </Page>
+  );
+}

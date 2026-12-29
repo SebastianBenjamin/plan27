@@ -1,0 +1,73 @@
+import { loadAsync } from 'expo-font';
+import { Redirect, SplashScreen, Stack, usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import React, { useEffect, useState } from 'react';
+import { AppState, View } from 'react-native';
+import { schedule, vault } from '../core/nudge';
+import { load, onSave } from '../store';
+import { FILES } from '../theme/fonts';
+import { Toast } from '../ui/kit';
+import { Locked } from '../ui/Lock';
+import { AppProvider, useApp } from '../ui/use';
+import { refreshWidgets } from '../widgets/bridge';
+void SplashScreen.preventAutoHideAsync();
+export default function Root() {
+  return (
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  );
+}
+// The app locks itself after this long in the background.
+const AWAY = 60_000;
+function Shell() {
+  const { s, c, dark } = useApp(),
+    [ready, setReady] = useState(false),
+    [locked, setLocked] = useState(() => s.set.lock && vault.state().made),
+    path = usePathname();
+  useEffect(() => {
+    void loadAsync(FILES)
+      .catch(() => {})
+      .then(() => {
+        setReady(true);
+        void SplashScreen.hideAsync();
+      });
+    schedule(load());
+    refreshWidgets();
+    return onSave(x => {
+      schedule(x);
+      refreshWidgets();
+    });
+  }, []);
+  useEffect(() => {
+    let left = 0;
+    const l = AppState.addEventListener('change', x => {
+      if (x === 'background') left = Date.now();
+      if (x === 'active') {
+        if (left && Date.now() - left > AWAY && load().set.lock && vault.state().made) setLocked(true);
+        left = 0;
+        schedule(load());
+      }
+    });
+    return () => l.remove();
+  }, []);
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(c.bg).catch(() => {});
+  }, [c.bg]);
+  if (!ready) return null;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      {locked ? (
+        <Locked onOpen={() => setLocked(false)} />
+      ) : (
+        <>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade' }} />
+          {!s.ready && path === '/' && <Redirect href="/welcome" />}
+          <Toast bottom={92} />
+        </>
+      )}
+    </View>
+  );
+}

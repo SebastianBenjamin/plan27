@@ -1,0 +1,43 @@
+import { router, Tabs } from 'expo-router';
+import React from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, T, Tap } from '../../ui/kit';
+import type { IconName } from '../../ui/icons';
+import { useApp } from '../../ui/use';
+const L: [string, string, IconName][] = [
+  ['index', 'Today', 'today'],
+  ['month', 'Month', 'month'],
+  ['plan', 'Plan', 'plan'],
+  ['stats', 'Stats', 'stats'],
+  ['vault', 'Vault', 'vault'],
+];
+export default function Layout() {
+  const { c } = useApp(),
+    e = useSafeAreaInsets();
+  return (
+    <Tabs
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg } }}
+      tabBar={({ state }: { state: { index: number; routes: { name: string }[] } }) => (
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.card, paddingBottom: e.bottom, paddingTop: 4 }}>
+          {L.map(([k, n, i]) => {
+            const on = state.routes[state.index].name === k,
+              col = on ? c.tint : c.mut;
+            return (
+              <Tap key={k} label={n} on={on} onPress={() => router.navigate((k === 'index' ? '/' : `/${k}`) as never)} style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 60 }}>
+                <Icon name={i} size={22} color={col} />
+                <T b size={12} color={col} lines={1}>
+                  {n}
+                </T>
+              </Tap>
+            );
+          })}
+        </View>
+      )}
+    >
+      {L.map(([k]) => (
+        <Tabs.Screen key={k} name={k} />
+      ))}
+    </Tabs>
+  );
+}

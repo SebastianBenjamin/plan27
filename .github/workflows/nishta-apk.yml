@@ -1,10 +1,72 @@
-name: Nishta check
+# Builds the Nishta app from the nishta folder and tries it on an Android emulator. It never touches the website on main.
+# The APK is nishta.apk on the "nishta-apk" branch; pictures of the test are on "nishta-pictures".
+name: Nishta app
 on:
+  workflow_dispatch:
   push:
     branches: [nishta]
+    paths: ['nishta/**', '.github/workflows/nishta-apk.yml', '!**.md']
+permissions:
+  contents: write
+concurrency: { group: nishta, cancel-in-progress: true }
+defaults:
+  run: { working-directory: nishta }
 jobs:
-  hello:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 75
     steps:
-      - run: echo ok
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: nishta/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - run: npm ci
+      - run: npm run check
+      - run: npx expo prebuild -p android --no-install
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --build-cache
+        working-directory: nishta/android
+      - run: mkdir -p out copy && cp android/app/build/outputs/apk/release/app-release.apk copy/nishta.apk
+      - name: Keep the APK on its own branch
+        run: |
+          cd copy && git init -q -b nishta-apk . && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "APK of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" nishta-apk
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --build-cache
+        working-directory: nishta/android
+      - uses: actions/upload-artifact@v4
+        with: { name: emulator-apk, path: nishta/android/app/build/outputs/apk/release/app-release.apk, if-no-files-found: error, retention-days: 3 }
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emulator-apk, path: nishta }
+      - run: pip install --break-system-packages pillow
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: nishta
+          script: python3 test/device.py app-release.apk
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          mkdir -p small && cd small && gzip -9 -c ../out/logcat.txt > logcat.txt.gz || true
+          git init -q -b nishta-pictures . && git add -A
+          git -c user.name=device -c user.email=device@users.noreply.github.com commit -qm "Pictures of run $GITHUB_RUN_ID"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" nishta-pictures

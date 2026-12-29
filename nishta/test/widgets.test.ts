@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as A from '../src/core/actions';
+import { dayOf } from '../src/core/dates';
+import { empty, newItem, newProduct, State } from '../src/core/model';
+import { LOOKS } from '../src/theme/looks';
+import { draw } from '../src/widgets/draw';
+import { WIDGETS } from '../src/widgets/list';
+import type { Node, Tap } from '../src/widgets/node';
+const mon = dayOf(2027, 0, 4),
+  item = (name: string, m = {}) => newItem(mon, { name, ...m });
+let s: State = { ...empty(), ready: true, items: [item('Gym', { time: '18:30', must: true }), item('Secret thing', { time: '19:00', hidden: true }), item('Water')] };
+s = A.saveProduct(s, newProduct({ name: 'Cream', finish: mon }));
+const walk = (n: Node, f: (n: Node) => void): void => {
+  f(n);
+  if ('c' in n) n.c.forEach(x => walk(x, f));
+};
+const all = (n: Node) => {
+  const words: string[] = [],
+    taps: Tap[] = [];
+  walk(n, x => {
+    if (x.k === 'text') words.push(x.t);
+    if ('label' in x && x.label) words.push(x.label);
+    if ('tap' in x && x.tap) taps.push(x.tap);
+  });
+  return { words, taps, json: JSON.stringify(n) };
+};
+test('every widget draws in every look, size and state', () => {
+  for (const l of LOOKS)
+    for (const w of WIDGETS)
+      for (const [x, y] of [[40, 40], [57, 57], [110, 40], [130, 110], [180, 110], [276, 130], [330, 300], [400, 600]])
+        for (const t of [s, empty(), { ...empty(), ready: true }])
+          for (const ask of ['', 'late', 'skip'] as const) {
+            const o = all(draw({ ...t, set: { ...t.set, theme: l.name } }, { id: w.id, w: x, h: y }, true, mon, 1110, ask));
+            assert.ok(!/NaN|undefined|null/.test(o.json), `${l.name} ${w.id} ${x}x${y}`);
+            assert.ok(o.taps.length, `${w.id} ${x}x${y} can be tapped`);
+          }
+});
+test('the Now widget can be answered on the home screen', () => {
+  const g = (ask: '' | 'late' | 'skip', w = 330) => all(draw(s, { id: 'Now', w, h: 130 }, true, mon, 1110, ask)).taps;
+  assert.deepEqual(g('').filter(t => t.do !== 'open').map(t => t.do), ['tick', 'ask', 'ask']);
+  assert.deepEqual(g('late').map(t => t.do), ['late', 'late', 'late', 'ask']);
+  assert.deepEqual(g('skip', 276).map(t => t.do), ['skip', 'skip', 'ask']);
+  assert.deepEqual(g('skip').map(t => t.do), ['skip', 'skip', 'skip', 'ask']);
+});
+test('private names never reach a widget', () => {
+  for (const w of WIDGETS) assert.ok(!all(draw(s, { id: w.id, w: 330, h: 300 }, true, mon, 1150, '')).json.includes('Secret'), w.id);
+});
+test('quick add suggests only what was added twice', () => {
+  const add = (t: State, n: string) => A.saveItem(t, newItem(mon, { name: n, kind: 'task', rep: { type: 'once' } }));
+  const g = (t: State) => all(draw(t, { id: 'QuickAdd', w: 330, h: 140 }, true, mon, 600, '')).taps.filter(x => x.do === 'add');
+  assert.equal(g(add(s, 'Call home')).length, 0);
+  assert.equal(g(add(add(s, 'Call home'), 'call home')).length, 1);
+});
+test('a finished product is answered on the home screen', () => {
+  assert.deepEqual(all(draw(s, { id: 'RunningOut', w: 276, h: 130 }, true, mon, 600, '')).taps.map(t => t.do), ['open', 'buy', 'left', 'wait']);
+});

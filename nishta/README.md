@@ -1,0 +1,9 @@
+# Nishta
+
+An Android app for plans, habits, products and passwords. Everything stays on the phone: no account, no backup, no internet needed.
+
+- `src/core` the rules and storage, `src/app` the screens, `src/theme` the 15 looks, `src/widgets` the home screen widgets
+- `modules/nudge` the Android part: exact reminders, alarms, the encrypted vault, the app icon
+
+`npm run check` runs the type check and the tests. `npx expo start --web` opens it in a browser.
+A push to the `nishta` branch builds the APK (branch `nishta-apk`) and tries it on an emulator.

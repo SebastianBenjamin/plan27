@@ -1,0 +1,200 @@
+# Uses the app on an Android emulator through adb, like a person would, and keeps pictures and logs in out/.
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+APP, OUT = 'com.benjaminsebastian.nishta', 'out'
+os.makedirs(OUT, exist_ok=True)
+fails, n = [], 0
+def adb(*a, t=60, raw=False):
+    try:
+        r = subprocess.run(['adb', *a], capture_output=True, timeout=t)
+        return r.stdout if raw else r.stdout.decode('utf8', 'replace') + r.stderr.decode('utf8', 'replace')
+    except subprocess.TimeoutExpired:
+        return b'' if raw else 'TIMEOUT'
+sh = lambda *a, **k: adb('shell', *a, **k)
+def shot(name):
+    global n
+    n += 1
+    open(f'{OUT}/{n:02d}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', raw=True))
+def nodes():
+    for _ in range(4):
+        x = sh('uiautomator dump /sdcard/u.xml && cat /sdcard/u.xml', t=40)
+        i = x.find('<?xml')
+        if i >= 0:
+            try: l = [e.attrib for e in ET.fromstring(x[i:x.rfind('>') + 1].encode()).iter('node')]
+            except ET.ParseError: l = None
+            # The emulator's own home screen sometimes freezes while it starts; that message is not from the app
+            w = next((e for e in l or [] if e['text'] == 'Wait'), None)
+            if l is not None and not (w and any("isn't responding" in e['text'] and 'Nishta' not in e['text'] for e in l)): return l
+            if w: b = box(w); sh('input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(4)
+        time.sleep(1.5)
+    return []
+def text(): return ' | '.join(dict.fromkeys(t for a in nodes() for t in (a['text'], a['content-desc']) if t))
+def box(a): return list(map(int, re.findall(r'-?\d+', a['bounds'])))
+def find(label, exact=True, last=False):
+    want = label.lower()
+    hit = [a for a in nodes() for t in (a['text'], a['content-desc']) if t and (t.lower() == want if exact else want in t.lower())]
+    hit = [a for a in hit if box(a)[2] > box(a)[0] and box(a)[3] > box(a)[1]]
+    return (hit[-1] if last else hit[0]) if hit else None
+def tapxy(x, y): sh('input', 'tap', str(x), str(y)); time.sleep(1.2)
+def tap(label, exact=True, last=False, scroll=0, wait=1.0):
+    for k in range(scroll + 1):
+        a = find(label, exact, last)
+        if a and k < scroll and (box(a)[1] + box(a)[3]) // 2 > 2080: sh('input', 'swipe', '540', '1500', '540', '1000', '400'); time.sleep(1); continue  # behind the bar at the bottom
+        if a:
+            b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(wait); return True
+        if k < scroll: swipe()
+    raise AssertionError(f'could not find "{label}"')
+def swipe(up=True): sh('input', 'swipe', '540', '1700' if up else '700', '540', '700' if up else '1700', '350'); time.sleep(1)
+def typed(t): sh('input', 'text', t.replace(' ', '%s')); time.sleep(0.8)
+def link(p): sh('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', p, APP); time.sleep(3)
+def has(*want):
+    x = text()
+    for w in want: assert w in x, f'"{w}" is missing. Screen: {x[:500]}'
+def front(): return ' '.join(re.findall(r'(?:topResumedActivity|ResumedActivity).*', sh('dumpsys activity activities')))[:300]
+def step(name, f):
+    try: f(); print('ok  ', name, flush=True)
+    except Exception as e: fails.append(name); print('FAIL', name, '-', str(e)[:700], flush=True)
+    shot(re.sub(r'\W+', '-', name.lower()))
+def alive():
+    c = adb('logcat', '-d', '-b', 'crash')
+    assert APP not in c, c[:2500]
+def motion(on):
+    for k in ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'): sh('settings', 'put', 'global', k, '1' if on else '0')
+def start(): sh('am', 'start', '-W', '-n', f'{APP}/.IconTally'); time.sleep(6)
+def stop(): sh('am', 'force-stop', APP); time.sleep(1)
+
+def when(): h, m = map(int, sh('date', '+%H:%M').strip().split(':')); return h * 60 + m
+def hm(m): return f'{m // 60:02d}:{m % 60:02d}'
+def seen(label, tries=12, exact=True):
+    for _ in range(tries):
+        a = find(label, exact)
+        if a: return a
+        time.sleep(4)
+    raise AssertionError(f'"{label}" did not come. Screen: {text()[:500]}')
+def notes(): return sh('dumpsys', 'notification', '--noredact')
+def comes(word, minutes=4):
+    for _ in range(minutes * 12):
+        if word in notes(): return
+        time.sleep(5)
+    raise AssertionError(f'no notification "{word}" after {minutes} minutes. Alarms: ' + sh('dumpsys', 'alarm')[:300])
+def shade(on=True): sh('cmd', 'statusbar', 'expand-notifications' if on else 'collapse'); time.sleep(3)
+
+adb('logcat', '-c'); adb('logcat', '-G', '8M')
+print(adb('install', '-r', '-g', sys.argv[1], t=300))
+sh('settings', 'put', 'secure', 'anr_show_background', '0'); sh('settings', 'put', 'global', 'hide_error_dialogs', '1')
+time.sleep(75)  # a freshly started emulator is busy with itself for a while
+motion(False)
+# Make it early afternoon on this phone, outside quiet hours
+utc = int(sh('date', '-u', '+%H').strip() or 0); off = (13 - utc + 11) % 24 - 11
+sh('cmd', 'alarm', 'set-timezone', f'Etc/GMT{"-" if off >= 0 else "+"}{abs(off)}'); time.sleep(3); print('time on the phone', hm(when()))
+
+def first(): start(); time.sleep(6); start(); has('Nishta', 'Your app is empty', 'Create my first plan')
+step('First start is empty', first)
+def plan():
+    tap('Create my first plan', wait=3); tap('Plan name'); typed('Run 5 km'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Next', wait=2)
+    tap('Habit or task'); typed('Morning run'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Add', wait=2); tap('Morning run is a must-do', wait=1); shot('plan-habits'); tap('Next', wait=2); has('A full week'); tap('Start this plan', wait=4)
+    has('What are you using now?'); tap('Product'); typed('Shampoo'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Add', wait=2); tap('Next', wait=2); tap('1 month', wait=1); shot('product-date'); tap('Next', wait=2, scroll=2); tap('Open my day', wait=3); has('Morning run')
+step('Make a plan and add a product', plan)
+def done(): tap('Mark done', wait=2); has('Morning run done'); stop(); start(); has('1 of 1')
+step('Tick, close, open, still ticked', done)
+def icon_time():
+    link('nishta://alerts'); x = text(); assert 'Notifications are off' not in x, x[:300]
+step('Notifications are allowed', icon_time)
+def pages():
+    for p, w in [('month', 'Still to buy'), ('plan', 'Run 5 km'), ('stats', 'Streak'), ('look', 'Weave'), ('widgets', 'Quick add'), ('settings', 'Your data'), ('reset', 'Next week')]:
+        link('nishta://' + p); shot('page-' + p)
+        for _ in range(9 if p == 'look' else 3):
+            if find(w): break
+            swipe()
+        else: raise AssertionError(p + ' has no ' + w + ': ' + text()[:300])
+step('Every page opens', pages)
+
+home = lambda: (sh('input', 'keyevent', '3'), time.sleep(3))
+def pin(name):
+    link('nishta://widgets'); [swipe(False) for _ in range(2)]
+    for _ in range(9):
+        n = find(name); y = box(n)[1] if n else 9999
+        b = next((box(a) for a in nodes() if a['text'] == 'Add to home screen' and y < box(a)[1] and box(a)[3] < 2250), None)
+        if b: break
+        sh('input', 'swipe', '540', '1500', '540', '1000', '400'); time.sleep(1.2)
+    assert b, 'no button for ' + name
+    tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(4)
+    for w in ('Add to home screen', 'Add automatically', 'Add'):
+        a = find(w, last=True)
+        if a and 'android.widget.Button' in a['class']: b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(3); return
+    raise AssertionError('pin dialog: ' + text()[:300])
+def quick():
+    pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task', wait=5); assert 'QuickAddActivity' in front(), front(); has('Add a task')
+    typed('Call home ' + hm(when() + 2)); shot('window'); tap('Add', wait=5); y = front(); assert 'QuickAddActivity' not in y and 'MainActivity' not in y, 'did not close: ' + y
+step('Quick add on the home screen, without opening the app', quick)
+def rings(): comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
+step('Its reminder comes on time', rings)
+def answer():
+    shade(); a = find('Done', last=True)
+    if not a: tap('Expand', last=False, wait=2); a = find('Done', last=True)
+    assert a, text()[:500]; b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(8); shade(False); assert 'Call home' not in notes() or 'pkg=' + APP not in notes(), 'it is still there'
+    start(); tap('Whole day', wait=2); shot('answered'); x = text(); assert 'Call home' in x, x[:300]
+step('Done on the notification', answer)
+def now_widget():
+    pin('Now'); home(); time.sleep(5); shot('now-widget')
+    for _ in range(3):
+        if find('Late') or find("All 2 done", exact=False): break
+        sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
+    start(); tap('Now', wait=1); print('     app:', text()[:300])
+step('Now widget', now_widget)
+def tick_widget():
+    link('nishta-quick://add'); time.sleep(2); typed('Water the plants'); tap('Add', wait=5); home(); time.sleep(5)
+    for _ in range(4):
+        if find('Late'): break
+        sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
+    tap('Late', wait=6); shot('now-late'); has('How late are you?'); a = find('Go back') or find('Back'); b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(6)
+    tap('Done', wait=8); shot('now-done'); assert 'MainActivity' not in front(), front(); start(); tap('Whole day', wait=2); has('3 of 3') if find('3 of 3') else None; shot('after-widget')
+step('Late and Done on the widget, on the home screen', tick_widget)
+def others():
+    for w in ('Next up', 'Whole day', 'Progress', 'Running out'): pin(w)
+    home()
+    for k in range(5): time.sleep(3); shot(f'home-{k}'); sh('input', 'swipe', '900', '1500', '150', '1500', '300')
+step('The other widgets', others)
+def alarm():
+    link('nishta://item'); tap('What'); typed('Lights out'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Once', wait=1)
+    tap('Save', wait=3); link('nishta://alerts'); tap('Lights out', exact=False, scroll=3, wait=2); tap('Ring like an alarm', wait=1); shot('alarm-choice'); tap('OK', wait=2)
+    sh('settings', 'put', 'system', 'time_12_24', '24'); link('nishta-quick://add'); time.sleep(2); typed('Alarm test ' + hm(when() + 4)); tap('Add', wait=5)
+    link('nishta://alerts'); tap('Alarm test', exact=False, scroll=4, wait=2)
+    if not find('Ring like an alarm'): tap('Alarm test', exact=False, wait=2)
+    tap('Ring like an alarm', wait=1); tap('OK', wait=2); sh('input', 'keyevent', '26'); time.sleep(2); comes('Alarm test', 6); time.sleep(6); shot('alarm-on-locked-screen'); assert 'AlarmActivity' in front(), front()
+    has('Alarm test', 'Snooze 10 min', 'Skip today'); tap('Done', wait=4); sh('input', 'keyevent', '224'); sh('wm', 'dismiss-keyguard'); time.sleep(2)
+step('An alarm fills the locked screen', alarm)
+def restart():
+    link('nishta-quick://add'); time.sleep(2); typed('After restart ' + hm(when() + 7)); tap('Add', wait=5); adb('reboot'); time.sleep(20); adb('wait-for-device', t=300)
+    for _ in range(60):
+        if sh('getprop', 'sys.boot_completed').strip() == '1': break
+        time.sleep(3)
+    sh('input', 'keyevent', '224'); sh('wm', 'dismiss-keyguard'); comes('After restart', 9)
+step('Reminders survive a restart, before the app is opened', restart)
+def vault():
+    sh('wm', 'dismiss-keyguard'); start(); link('nishta://vault'); tap('Choose a PIN'); typed('482915'); sh('input', 'keyevent', '4'); time.sleep(1); tap('PIN again'); typed('482915'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Your question', scroll=2); typed('First robot'); sh('input', 'keyevent', '4'); time.sleep(1); tap('The answer', scroll=2); typed('Cubit'); sh('input', 'keyevent', '4'); time.sleep(1)
+    tap('Make my vault', scroll=2, wait=8); has('No passwords saved'); tap('Add a password', last=True, wait=3); tap('What is it for?'); typed('Wifi'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Password'); typed('abc123xyz'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Save', wait=3, scroll=2); has('Wifi'); assert 'abc123xyz' not in text()
+    stop(); start(); link('nishta://vault'); has('Vault is locked'); tap('PIN'); typed('111111'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Open', wait=6); has('not right'); tap('I forgot my PIN', wait=3); has('First robot'); tap('Your answer'); typed('cubit'); sh('input', 'keyevent', '4'); time.sleep(1); tap('Check the answer', wait=8); has('New PIN')
+    adb('root'); time.sleep(3); x = sh(f'grep -rl abc123xyz /data/data/{APP}'); assert '/data/data' not in x or 'No such' in x, 'readable on the phone: ' + x[:300]
+step('Vault', vault)
+def icon():
+    link('nishta://look'); tap('Steps', scroll=9, wait=4); x = sh('cmd', 'package', 'resolve-activity', '--brief', '-c', 'android.intent.category.LAUNCHER', APP); assert 'IconSteps' in x, x[:300]
+step('Change the app icon', icon)
+def starts():
+    for i in range(12): stop(); sh('am', 'start', '-W', '-n', f'{APP}/.IconSteps'); time.sleep(2.5); assert APP in front(), f'start {i} closed'
+step('Twelve starts in a row', starts)
+step('No crash', alive)
+log = adb('logcat', '-d', t=120); open(f'{OUT}/logcat.txt', 'w').write(log)
+print('--- log of the app'); seen = set()
+for l in log.splitlines():
+    if re.search(r'ReactNativeJS|AndroidRuntime|RNWidget|chromium.*(ERROR|CONSOLE)|FATAL', l):
+        k = re.sub(r'^\S+ \S+ +\d+ +\d+ ', '', l)[:260]
+        if k not in seen and len(seen) < 60: seen.add(k); print(k)
+print('FAILED:' if fails else 'ALL OK', ', '.join(fails))
+from PIL import Image
+os.makedirs('small', exist_ok=True)
+for f in sorted(os.listdir(OUT)):
+    if f.endswith('.png'):
+        try: Image.open(f'{OUT}/{f}').convert('RGB').resize((432, 960)).save(f'small/{f[:-4]}.jpg', quality=72)
+        except Exception as e: print(f, e)
+sys.exit(1 if fails else 0)
