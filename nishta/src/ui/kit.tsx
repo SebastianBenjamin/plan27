@@ -491,6 +491,98 @@ function Web({ type, value, onChange }: { type: string; value: string; onChange:
     style: { height: 44, border: 0, borderRadius: 12, padding: '0 10px', fontSize: 15 },
   });
 }
+const local = (d: Day) => new Date(utc(d).getUTCFullYear(), utc(d).getUTCMonth(), utc(d).getUTCDate());
+const pickDate = (value: Day | undefined, onChange: (d: Day) => void, min?: Day) =>
+  DateTimePickerAndroid.open({
+    value: value === undefined ? new Date() : local(value),
+    mode: 'date',
+    minimumDate: min === undefined ? undefined : local(min),
+    onChange: (e, d) => {
+      if (e.type === 'set' && d) onChange(dayOf(d.getFullYear(), d.getMonth(), d.getDate()));
+    },
+  });
+const pickTime = (value: string | undefined, onChange: (t: string) => void) => {
+  const d = new Date(),
+    m = mins(value) ?? Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30;
+  d.setHours(Math.floor((m % 1440) / 60), m % 60, 0, 0);
+  DateTimePickerAndroid.open({
+    value: d,
+    mode: 'time',
+    is24Hour: true,
+    onChange: (e, t) => e.type === 'set' && t && onChange(clock(t.getHours() * 60 + t.getMinutes())),
+  });
+};
+// The day and the time as two buttons next to each other
+export function WhenPick({
+  day,
+  time,
+  dayText,
+  min,
+  onDay,
+  onTime,
+}: {
+  day: Day;
+  time?: string;
+  dayText: string;
+  min: Day;
+  onDay: (d: Day) => void;
+  onTime: (t: string | undefined) => void;
+}) {
+  const { c, r } = useApp(),
+    box = {
+      flex: 1,
+      minHeight: 50,
+      borderRadius: Math.min(r, 20),
+      backgroundColor: c.card,
+      paddingHorizontal: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    } as const;
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+      {web ? (
+        <Web type="date" value={iso(day)} onChange={v => v && onDay(Math.floor(Date.parse(v + 'T00:00:00Z') / 864e5))} />
+      ) : (
+        <Tap label={`Day, ${dayText}`} onPress={() => pickDate(day, onDay, min)} style={{ ...box, justifyContent: 'flex-start' }}>
+          <Icon name="calendar" size={20} color={c.tint} />
+          <T b size={14.5} lines={1} style={{ flexShrink: 1 }}>
+            {dayText}
+          </T>
+        </Tap>
+      )}
+      {web ? (
+        <Web type="time" value={time ?? ''} onChange={v => onTime(v || undefined)} />
+      ) : (
+        <View style={{ ...box, paddingHorizontal: 0, gap: 0 }}>
+          <Tap
+            label={time ? `Time, ${time}` : 'Add a time'}
+            onPress={() => pickTime(time, onTime)}
+            style={{
+              flex: 1,
+              minHeight: 50,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              gap: 8,
+              paddingLeft: 14,
+            }}
+          >
+            <Icon name="today" size={20} color={c.tint} />
+            <T b size={14.5} lines={1} style={{ flexShrink: 1 }}>
+              {time ?? 'Add a time'}
+            </T>
+          </Tap>
+          {!!time && (
+            <Tap label="Clear the time" onPress={() => onTime(undefined)} style={{ width: 44, alignItems: 'center' }}>
+              <Icon name="x" size={16} color={c.mut} />
+            </Tap>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
 export function DateRow({
   title,
   value,
@@ -505,17 +597,7 @@ export function DateRow({
   none?: boolean;
 }) {
   const { c, r } = useApp();
-  const open = () => {
-    const local = (d: Day) => new Date(utc(d).getUTCFullYear(), utc(d).getUTCMonth(), utc(d).getUTCDate());
-    DateTimePickerAndroid.open({
-      value: value === undefined ? new Date() : local(value),
-      mode: 'date',
-      minimumDate: min === undefined ? undefined : local(min),
-      onChange: (e, d) => {
-        if (e.type === 'set' && d) onChange(dayOf(d.getFullYear(), d.getMonth(), d.getDate()));
-      },
-    });
-  };
+  const open = () => pickDate(value, onChange, min);
   return (
     <Pick
       title={title}
@@ -549,17 +631,7 @@ export function TimeRow({
   bare?: boolean;
 }) {
   const { c, r } = useApp();
-  const open = () => {
-    const d = new Date(),
-      m = mins(value) ?? Math.ceil((d.getHours() * 60 + d.getMinutes()) / 30) * 30;
-    d.setHours(Math.floor((m % 1440) / 60), m % 60, 0, 0);
-    DateTimePickerAndroid.open({
-      value: d,
-      mode: 'time',
-      is24Hour: true,
-      onChange: (e, t) => e.type === 'set' && t && onChange(clock(t.getHours() * 60 + t.getMinutes())),
-    });
-  };
+  const open = () => pickTime(value, onChange);
   return (
     <Pick
       title={title}

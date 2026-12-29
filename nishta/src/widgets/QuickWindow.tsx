@@ -35,7 +35,7 @@ function Window() {
       <SafeAreaView edges={['bottom']} style={{ margin: 12, backgroundColor: c.bg, borderRadius: r, maxWidth: 520 }}>
         <View style={{ padding: 18 }}>
           <T b size={20} head>
-            Add a task
+            Quick add
           </T>
           <QuickAdd
             onClose={close}

@@ -134,7 +134,7 @@ def pin(name):
         if a and 'android.widget.Button' in a['class']: b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(3); return
     raise AssertionError('pin dialog: ' + text()[:300])
 def quick():
-    pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task', wait=5); assert 'QuickAddActivity' in front(), front(); has('Add a task')
+    pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task or reminder', wait=5); assert 'QuickAddActivity' in front(), front(); has('Quick add')
     typed('Call home ' + hm(when() + 2)); shot('window'); tap('Add', wait=5); y = front(); assert 'QuickAddActivity' not in y and 'MainActivity' not in y, 'did not close: ' + y
 step('Quick add on the home screen, without opening the app', quick)
 def rings(): comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
@@ -177,15 +177,23 @@ def set_way(name, *ways):
     for w in ways: tap(w, wait=0.8)
     shot('way-' + ways[0].lower().replace(' ', '-')); tap('OK', scroll=2, wait=2)
 def alarm():
-    link('nishta-quick://add'); time.sleep(2); typed('Alarm test ' + hm(when() + 5)); time.sleep(1); shot('quick-add-ways'); has('How it shows', 'Full screen'); tap('Add', wait=5)
+    link('nishta-quick://add'); time.sleep(2); typed('Alarm test ' + hm(when() + 5)); time.sleep(1); shot('quick-add-ways'); tap('How it reminds you', exact=False, wait=2); has('How it shows', 'Full screen', 'Silent'); shot('ways-open'); tap('Add', wait=5)
     set_way('Alarm test', 'Full screen', 'Sound and vibration'); sh('input', 'keyevent', '26'); time.sleep(2); comes('Alarm test', 6); time.sleep(6); shot('alarm-on-locked-screen'); print('     channel:', re.findall(r'channel=(f_\w+|n_\w+)', notes())[:3]); assert 'AlarmActivity' in front(), front()
     has('Alarm test', 'Snooze 10 min', 'Skip today'); assert 'f_both' in notes(); tap('Done', wait=4); sh('input', 'keyevent', '224'); sh('wm', 'dismiss-keyguard'); time.sleep(2)
 step('A full screen reminder fills the locked screen', alarm)
 def silent():
-    link('nishta-quick://add'); time.sleep(2); typed('Quiet one ' + hm(when() + 3)); tap('Silent', wait=1); tap('Add', wait=5); comes('Quiet one', 5); shot('silent-on-top'); assert 'n_none' in notes(), notes()[:300]
-    link('nishta-quick://add'); time.sleep(2); typed('Buzz ' + hm(when() + 3)); tap('Vibration only', wait=1); tap('Add', wait=5); comes('Buzz', 5); assert 'n_vib' in notes()
+    link('nishta-quick://add'); time.sleep(2); typed('Quiet one ' + hm(when() + 3)); tap('How it reminds you', exact=False, wait=2); tap('Silent', wait=1); tap('Add', wait=5); comes('Quiet one', 5); shot('silent-on-top'); assert 'n_none' in notes(), notes()[:300]
+    link('nishta-quick://add'); time.sleep(2); typed('Buzz ' + hm(when() + 3)); tap('How it reminds you', exact=False, wait=2); tap('Vibration only', wait=1); tap('Add', wait=5); comes('Buzz', 5); assert 'n_vib' in notes()
     x = sh('dumpsys', 'notification'); print('     ways:', sorted(set(re.findall(r"mId='([nf]_\w+)'.*?mImportance=(\d)", x)))[:8])
 step('Silent and vibration only', silent)
+def pickers():
+    # Date and time from Android's own pickers, in the small window
+    link('nishta-quick://add'); time.sleep(2); tap('Reminder', wait=1); typed('Pay the bill'); tap('Add', wait=1); has('Pick a time'); shot('no-time')
+    tap('Day, Today', wait=3); shot('date-picker'); x = text(); assert 'QuickAddActivity' in front(), front(); tap('OK', wait=2)
+    tap('Add a time', wait=3); shot('time-picker'); tap('OK', wait=2); assert find('Time, ', exact=False), text()[:400]
+    [sh('input', 'keyevent', '67') for _ in range(0)]; shot('picked'); tap('Cancel', wait=3)
+    link('nishta-quick://add'); time.sleep(2); typed('Bike insurance, january 4th'); has('Bike insurance, 4 Jan'); tap('Add', wait=5); link('nishta://calendar?view=month'); tap('The next month', wait=2) if when() >= 0 and sh('date', '+%m').strip() == '12' else None; shot('january'); assert find('4 January, 1 thing', exact=False), text()[:600]
+step('Date and time buttons in quick add', pickers)
 def cal():
     link('nishta://calendar?view=day'); shot('cal-day'); has('Day', 'Week', 'Month'); tap('Week', wait=2); shot('cal-week'); tap('Month', wait=2); shot('cal-month'); tap('The next month', wait=2); tap('Today', last=False, wait=2)
     link('nishta-quick://add'); time.sleep(2); typed('Dentist tomorrow 11:00'); tap('Add', wait=5); link('nishta://calendar?view=day'); tap('The next day', wait=2) if find('The next day') else None; shot('cal-tomorrow'); seen('Dentist', 3, exact=False)
@@ -201,6 +209,43 @@ def cal_widgets():
     before = text(); tap('The next month', wait=6); shot('cal-widget-next'); assert text() != before, 'nothing changed'; assert 'MainActivity' not in front(), front()
     for _ in range(2): a = find('15 ', exact=False); b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(5); shot('cal-from-widget'); has('15 '); tap('Week', wait=1); home()
 step('Calendar widgets', cal_widgets)
+# ---------- Widgets, used the way a person does
+def swipehome(want, n=8):
+    home(); home(); time.sleep(2)
+    for _ in range(n):
+        a = find(want, exact=False)
+        if a: return a
+        sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
+    raise AssertionError(f'"{want}" is on no home screen: ' + text()[:400])
+def press(a): b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+def quick_task(name): link('nishta-quick://add'); time.sleep(2); typed(name); tap('Add', wait=5)
+def isdone(name): fresh(); tap('Whole day', wait=2); assert any(a['checked'] == 'true' and name in a['content-desc'] for a in nodes()), name + ' is not ticked in the app: ' + text()[:400]
+def list_tick():
+    # Next up lists open things only, so this circle must be gone after the tap
+    quick_task('Tick in list'); a = swipehome('Done: Tick in list'); shot('w-list-before'); press(a); time.sleep(8); shot('w-list-after'); assert 'MainActivity' not in front(), front(); isdone('Tick in list')
+step('Tick in a list widget', list_tick)
+def cal_tick():
+    quick_task('Tick in calendar')
+    a = next((a for a in [swipehome('Tick in calendar, any time')] if a), None); press(a); time.sleep(8); shot('w-cal-after'); assert 'MainActivity' not in front(), front(); isdone('Tick in calendar')
+step('Tick in the calendar day widget', cal_tick)
+def product_widget():
+    a = swipehome('Shampoo'); shot('w-product'); press(a); time.sleep(5); assert 'MainActivity' in front(), front(); has('Shampoo')
+step('Running out widget opens its product', product_widget)
+def skip_widget():
+    quick_task('Skip me'); swipehome('Late'); press(find('Skip')); time.sleep(6); has('Tired'); press(find('Tired')); time.sleep(8); shot('w-skipped'); fresh(); tap('Whole day', wait=2); assert find('Skip me, skipped', exact=False), text()[:400]
+step('Skip on the Now widget', skip_widget)
+def looks():
+    for l in ('Sunrise', 'Paper', 'Stars'):
+        link('nishta://look'); [swipe(False) for _ in range(3)]; tap(l + ' theme', scroll=6, wait=4); swipehome('Late', 3) if find('Late') else home(); time.sleep(6); shot('w-theme-' + l.lower())
+    sh('cmd', 'uimode', 'night', 'yes'); time.sleep(8); home(); shot('w-dark'); sh('cmd', 'uimode', 'night', 'no'); time.sleep(6); shot('w-light')
+    link('nishta://look'); [swipe(False) for _ in range(3)]; tap('Stack theme', scroll=3, wait=4)
+step('Widgets follow the theme, light and dark', looks)
+def hosts(): return [box(a) for a in nodes() if 'AppWidgetHostView' in a['class']]
+def resize():
+    swipehome('The next month'); w = [h for h in hosts() if h[3] - h[1] > 500]; print('     before:', w); assert w, 'no large widget here'; b = w[0]
+    def hold(x, y): sh('input', 'motionevent', 'DOWN', str(x), str(y)); time.sleep(2.6); sh('input', 'motionevent', 'UP', str(x), str(y)); time.sleep(1.5)
+    x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; hold(b[0] + 60, b[1] + 60); shot('w-handles'); sh('input', 'swipe', str(x), str(b[3]), str(x), str(b[1] + (b[3] - b[1]) * 6 // 10), '1500'); time.sleep(2); sh('input', 'tap', '1040', '1700'); time.sleep(8); c = hosts()[0]; shot('w-smaller'); print('     after:', c); assert c[3] - c[1] < b[3] - b[1] - 100, f'did not get smaller {b} {c}'
+step('Resize a widget', resize)
 def restart():
     link('nishta-quick://add'); time.sleep(2); typed('After restart ' + hm(when() + 7)); tap('Add', wait=5); adb('reboot'); time.sleep(20); adb('wait-for-device', t=300)
     for _ in range(60):

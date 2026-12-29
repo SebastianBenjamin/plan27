@@ -324,3 +324,25 @@ test('calendar: things at the same time stand side by side, later ones start aga
   assert.equal(monthDays(2027 * 12 + 1).length, 28); // February 2027 starts on a Monday
   assert.equal(monthDays(2027 * 12 + 4).length % 7, 0);
 });
+
+test('quick add reads dates the way people type them', () => {
+  // mon is Monday 4 January 2027
+  const g = (t: string) => {
+    const q = quick(t, mon);
+    return [q.name, q.day - mon, q.time, q.dated];
+  };
+  assert.deepEqual(g('Bike insurance, january 9th'), ['Bike insurance', 5, undefined, true]);
+  assert.deepEqual(g('Bike insurance jan 9 5 pm'), ['Bike insurance', 5, '17:00', true]);
+  assert.deepEqual(g('Bike insurance, 9th of January'), ['Bike insurance', 5, undefined, true]);
+  assert.deepEqual(g('Pay rent 9/1'), ['Pay rent', 5, undefined, true]);
+  assert.deepEqual(g('Buy milk, eggs tomorrow'), ['Buy milk, eggs', 1, undefined, true]);
+  assert.deepEqual(g('Tomorrow, call dad at 7:30 pm'), ['Call dad', 1, '19:30', true]);
+  assert.deepEqual(g('Dentist day after tomorrow 11:00'), ['Dentist', 2, '11:00', true]);
+  assert.deepEqual(g('Renew pass in 2 weeks'), ['Renew pass', 14, undefined, true]);
+  assert.deepEqual(g('Meet Joe sat'), ['Meet Joe', 5, undefined, true]);
+  assert.deepEqual(g('Buy sun cream'), ['Buy sun cream', 0, undefined, false]);
+  assert.deepEqual(g('Buy 1/2 kg rice'), ['Buy 1/2 kg rice', 0, undefined, false]);
+  assert.deepEqual(g('Run march 10 km'), ['Run march 10 km', 0, undefined, false]);
+  assert.deepEqual(g('Mark the marching band'), ['Mark the marching band', 0, undefined, false]);
+  assert.equal(g('Tax 30/2')[1], 0);
+});

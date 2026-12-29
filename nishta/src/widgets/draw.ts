@@ -222,9 +222,9 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
       return col({ ...base, p: undefined, px: pad, py: h < 70 ? 6 : pad, justify: 'center' }, [
         row(
           { w: 'fill', h: h < 70 ? 44 : 48, bg: c.card, r: pill, px: 16, align: 'center', justify: 'between' },
-          [text('Type a task', z(15), c.mut), text('+', z(22), c.tint, { bold: true })],
+          [text(w < 200 ? 'Add' : 'Task or reminder', z(15), c.mut, { s: { flex: 1 } }), text('+', z(22), c.tint, { bold: true })],
           add,
-          'Type a task',
+          'Type a task or reminder',
         ),
         chips &&
           row(
