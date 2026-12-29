@@ -101,7 +101,7 @@ def back():
     tap('Create my first plan', wait=3); has('Step 1 of 5'); field('Plan name', 'Run'); hide(); has('Step 1 of 5'); sh('input', 'keyevent', '4'); time.sleep(2); None if find('Create my first plan') else (sh('input', 'keyevent', '4'), time.sleep(2)); print('     after Back:', front()[:120]); has('Create my first plan')
 step('Back leaves the plan, not the app', back)
 def plan():
-    start(); tap('Create my first plan', wait=3); field('Plan name', 'Run 5 km'); hide(); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Next', wait=2)
+    start(); tap('Create my first plan', wait=3); field('Plan name', 'Run 5 km'); hide(); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Skip phases', wait=2)
     field('Habit or task', 'Morning run'); hide(); tap('Add', wait=2); tap('Morning run is a must-do', wait=1); shot('plan-habits'); tap('Next', wait=2); has('A full week'); tap('Start this plan', wait=4)
     has('What are you using now?'); field('Product', 'Shampoo'); hide(); tap('Add', wait=2); tap('Next', wait=2); tap('1 month', wait=1); shot('product-date'); tap('Next', wait=2, scroll=2); tap('Open my day', wait=3); has('Morning run')
 step('Make a plan and add a product', plan)
