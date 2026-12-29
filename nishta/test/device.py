@@ -63,9 +63,12 @@ def motion(on):
 def start(): sh('am', 'start', '-W', '-n', f'{APP}/.IconTally'); time.sleep(6)
 def stop(): sh('am', 'force-stop', APP); time.sleep(1)
 
-def hide():
-    if 'mInputShown=true' in sh('dumpsys', 'input_method'): sh('input', 'keyevent', '4')
-    time.sleep(1.2)
+IME = 'com.google.android.inputmethod.latin'
+def keyboard(on):  # without it, typing through adb still works and nothing covers the page
+    if on: sh('pm', 'enable', IME); time.sleep(3); x = sh('ime', 'list', '-a', '-s').split(); y = next((k for k in x if IME in k), ''); sh('ime', 'enable', y); sh('ime', 'set', y)
+    else: sh('pm', 'disable-user', '--user', '0', IME)
+    time.sleep(3)
+def hide(): time.sleep(0.6)
 def when(): h, m = map(int, sh('date', '+%H:%M').strip().split(':')); return h * 60 + m
 def hm(m): return f'{m // 60:02d}:{m % 60:02d}'
 def seen(label, tries=12, exact=True):
@@ -87,6 +90,7 @@ print(adb('install', '-r', '-g', sys.argv[1], t=300))
 sh('settings', 'put', 'secure', 'anr_show_background', '0'); sh('settings', 'put', 'global', 'hide_error_dialogs', '1')
 time.sleep(75)  # a freshly started emulator is busy with itself for a while
 motion(False)
+keyboard(False)
 print('time on the phone', hm(when()))
 
 fresh = lambda: (stop(), start())
@@ -129,10 +133,10 @@ def pin(name):
         if a and 'android.widget.Button' in a['class']: b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(3); return
     raise AssertionError('pin dialog: ' + text()[:300])
 def quick():
-    pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task', wait=5); assert 'QuickAddActivity' in front(), front(); has('Add a task')
+    keyboard(True); pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task', wait=5); assert 'QuickAddActivity' in front(), front(); has('Add a task')
     typed('Call home ' + hm(when() + 2)); shot('window'); tap('Add', wait=5); y = front(); assert 'QuickAddActivity' not in y and 'MainActivity' not in y, 'did not close: ' + y
 step('Quick add on the home screen, without opening the app', quick)
-def rings(): comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
+def rings(): keyboard(False); comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
 step('Its reminder comes on time', rings)
 def answer():
     shade(); a = find('Done', last=True)
