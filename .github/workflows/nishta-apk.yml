@@ -1,0 +1,10 @@
+name: Nishta check
+on:
+  push:
+    branches: [nishta]
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo ok
