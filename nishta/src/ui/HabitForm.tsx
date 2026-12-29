@@ -3,10 +3,10 @@
 import React from 'react';
 import { View } from 'react-native';
 import { clock, minutesNow, plural } from '../core/dates';
-import { Item, Phase, Plan } from '../core/model';
+import { Item, Many, Phase, Plan } from '../core/model';
 import { allowed, askNotes } from '../core/nudge';
-import { itemWords, longWords, phaseName, repeatWords } from '../core/rules';
-import { Btn, Card, Chips, DateRow, Err, Field, H, Page, pickTime, Round, Seg, Stepper, SwitchRow, T, TimeRow } from './kit';
+import { everyWords, itemWords, longWords, phaseName, repeatWords, slots } from '../core/rules';
+import { Btn, Card, Chips, DateRow, Err, Field, H, Label, Page, pickTime, Round, Seg, Stepper, SwitchRow, T, TimeRow } from './kit';
 import { PushPick, pushWords } from './PushPick';
 import { EndPick, RepeatPick } from './Repeat';
 import { useApp } from './use';
@@ -32,6 +32,21 @@ const Ask = ({ title, sub }: { title: string; sub?: string }) => (
     )}
   </View>
 );
+const EVERY = [5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240];
+function Pair({ title, text, less, more }: { title: string; text: string; less: () => void; more: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 6 }}>
+      <View style={{ flex: 1 }}>
+        <T b>{title}</T>
+        <T dim size={13} live>
+          {text}
+        </T>
+      </View>
+      <Round name="minus" label={`${title}, less`} size={44} onPress={less} />
+      <Round name="plus" label={`${title}, more`} size={44} onPress={more} />
+    </View>
+  );
+}
 type Props = {
   item: Item;
   fresh: boolean;
@@ -49,11 +64,24 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
   const { now, minute, c } = useApp(),
     planned = !!inPlan || !!i.plan,
     once = i.rep.type === 'once',
+    dated = once || i.rep.type === 'yearly',
     kind = KIND[i.kind];
   const setTime = (time: string | undefined) => {
     // A time is mostly wanted for a reminder, so a new one gets it. It can be turned off just below.
-    set({ time, ...(fresh ? { remind: !!time || i.kind === 'reminder' } : {}) });
+    set({ time, many: undefined, ...(fresh ? { remind: !!time || i.kind === 'reminder' } : {}) });
     if (time && fresh && !allowed().notes) void askNotes();
+  };
+  // The number of times follows from the rest, until it is changed by hand
+  const setMany = (p: Partial<Many>, first?: boolean) => {
+    const old = i.many ?? { every: 60, from: '09:00', to: '21:00', goal: 0 },
+      m = { ...old, ...p },
+      auto = first || old.goal === slots(old).length;
+    set({
+      many: { ...m, goal: p.goal ?? (auto ? Math.max(1, slots(m).length) : m.goal) },
+      time: undefined,
+      ...(first && fresh ? { remind: true } : {}),
+    });
+    if (first && !allowed().notes) void askNotes();
   };
   const next = () => clock((Math.ceil(((minute || minutesNow()) + 1) / 30) * 30) % 1440);
   return (
@@ -103,7 +131,7 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
         label="Name"
         value={i.name}
         onChange={name => set({ name })}
-        hint={{ habit: 'Morning run', task: 'Pay the bill', reminder: 'Drink water' }[i.kind]}
+        hint={{ habit: 'Morning run', task: 'Pay the bill', reminder: "Mom's birthday" }[i.kind]}
         auto={fresh && !i.name}
       />
 
@@ -114,9 +142,14 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
         start={i.start}
         onChange={rep => set({ rep, ...(rep.type === 'once' ? { end: { type: 'never' } } : {}) })}
       />
-      {once && (
+      {dated && (
         <View style={{ marginTop: 12 }}>
-          <DateRow title="Day" value={i.start} min={fresh ? now : undefined} onChange={d => d !== undefined && set({ start: d })} />
+          <DateRow
+            title={once ? 'Day' : 'The date'}
+            value={i.start}
+            min={fresh ? now : undefined}
+            onChange={d => d !== undefined && set({ start: d })}
+          />
         </View>
       )}
 
@@ -126,33 +159,52 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
         items={[
           ['any', 'Any time'],
           ['at', 'At a set time'],
+          ['many', 'Many times a day'],
         ]}
-        value={i.time ? 'at' : 'any'}
+        value={i.many ? 'many' : i.time ? 'at' : 'any'}
         onChange={k => {
           if (k === 'any') return setTime(undefined);
+          if (k === 'many') {
+            if (!i.many) setMany({ every: 60, from: '09:00', to: '21:00' }, true);
+            return;
+          }
           if (i.time) return;
           const t = next();
           setTime(t);
           pickTime(t, setTime);
         }}
       />
+      {i.many && (
+        <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 12 }}>
+          <Pair
+            title="Every"
+            text={everyWords(i.many.every)}
+            less={() => setMany({ every: EVERY.filter(x => x < i.many!.every).pop() ?? 5 })}
+            more={() => setMany({ every: EVERY.find(x => x > i.many!.every) ?? 240 })}
+          />
+          <TimeRow bare title="First at" value={i.many.from} onChange={t => t && setMany({ from: t })} />
+          <TimeRow bare title="Last at" value={i.many.to} onChange={t => t && setMany({ to: t })} />
+          <Pair
+            title="Done after"
+            text={`${plural(i.many.goal, 'time')} a day`}
+            less={() => setMany({ goal: Math.max(1, i.many!.goal - 1) })}
+            more={() => setMany({ goal: Math.min(200, i.many!.goal + 1) })}
+          />
+        </Card>
+      )}
       {!!i.time && (
         <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 12 }}>
           <TimeRow bare title="Starts at" value={i.time} onChange={t => t && setTime(t)} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 6 }}>
-            <View style={{ flex: 1 }}>
-              <T b>Takes</T>
-              <T dim size={13} live>
-                {longWords(i.long)}
-              </T>
-            </View>
-            <Round name="minus" label="Shorter" size={44} onPress={() => set({ long: LONG.filter(x => x < i.long).pop() ?? 15 })} />
-            <Round name="plus" label="Longer" size={44} onPress={() => set({ long: LONG.find(x => x > i.long) ?? 480 })} />
-          </View>
+          <Pair
+            title="Takes"
+            text={longWords(i.long)}
+            less={() => set({ long: LONG.filter(x => x < i.long).pop() ?? 15 })}
+            more={() => set({ long: LONG.find(x => x > i.long) ?? 480 })}
+          />
         </Card>
       )}
 
-      <Ask title="Should it remind you?" sub={i.remind && !i.time ? 'It has no time, so it comes at 09:00.' : undefined} />
+      <Ask title="Should it remind you?" sub={i.remind && !i.time && !i.many ? 'It has no time, so it comes at 09:00.' : undefined} />
       <View style={{ height: 10 }} />
       <Chips
         items={[
@@ -166,7 +218,22 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
           if (k !== 'no' && !allowed().notes) void askNotes();
         }}
       />
-      {i.remind && <PushPick value={i} onChange={set} shown />}
+      {i.remind && ['once', 'monthly', 'yearly'].includes(i.rep.type) && !i.many && (
+        <>
+          <Label>Also before the day</Label>
+          <Chips
+            items={[
+              [0, 'No'],
+              [1, '1 day before'],
+              [3, '3 days before'],
+              [7, '1 week before'],
+            ]}
+            value={i.ahead ?? 0}
+            onChange={n => set({ ahead: n || undefined })}
+          />
+        </>
+      )}
+      {i.remind && <PushPick value={i} onChange={set} shown many={!!i.many} />}
 
       {i.kind !== 'reminder' && (
         <>
@@ -194,7 +261,7 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
           />
         </>
       )}
-      {phases.length > 1 && planned && !once && (
+      {phases.length > 1 && planned && !dated && (
         <>
           <Ask title="Which phase does it start in?" sub="You will see it from that phase on." />
           <View style={{ height: 10 }} />
@@ -205,7 +272,7 @@ export function HabitForm({ item: i, fresh, onChange: set, err, onBack, onSave, 
           />
         </>
       )}
-      {!once && (
+      {!dated && (
         <>
           <Ask title="From when to when?" sub={planned ? 'It also stops when the plan ends.' : undefined} />
           <View style={{ height: 10 }} />

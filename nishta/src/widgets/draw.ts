@@ -2,7 +2,7 @@
 import { calList, monthDays, move, special, weekOf } from '../core/cal';
 import { clock, Day, full, monthName, monthOf, plural, short, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { State, WHYS } from '../core/model';
-import { dayList, Due, isMust, lateBy, productWords, queue, shownAt, shownName, stat } from '../core/rules';
+import { dayList, Due, isMust, lateBy, nextToday, productWords, queue, shownAt, shownName, stat } from '../core/rules';
 import { hero, middle } from '../theme/hero';
 import { Colors, Look, lookOf } from '../theme/looks';
 import type { WidgetId } from './list';
@@ -52,7 +52,8 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
       t,
     );
   if (!s.ready && box.id !== 'QuickAdd') return say('Open Nishta to start', 'It is empty until you add something', '');
-  const q = queue(s, now, now, minute),
+  const then = nextToday(s, now, minute),
+    q = queue(s, now, now, minute),
     x = q[0];
   const line = (y: Due, i: number): Node => {
     const did = y.mark?.s === 'done';
@@ -82,13 +83,15 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
   switch (box.id as WidgetId) {
     case 'Now': {
       if (!x)
-        return st.all
-          ? say(
-              st.done === st.all ? (st.all > 1 ? `All ${st.all} done` : 'Done for today') : "That's the day",
-              st.must.length ? `${st.ok.length} of ${st.must.length} must-dos` : `${st.done} of ${st.all} done`,
-              '',
-            )
-          : say('Nothing planned today', 'Tap to add something', 'item');
+        return then
+          ? say('All done for now', `${shownName(s, then.x.item)} at ${then.at}`, '')
+          : st.all
+            ? say(
+                st.done === st.all ? (st.all > 1 ? `All ${st.all} done` : 'Done for today') : "That's the day",
+                st.must.length ? `${st.ok.length} of ${st.must.length} must-dos` : `${st.done} of ${st.all} done`,
+                '',
+              )
+            : say('Nothing planned today', 'Tap to add something', 'item');
       const id = x.item.id,
         name = shownName(s, x.item),
         at = shownAt(s, x, now);
@@ -168,9 +171,11 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
     }
     case 'NextUp': {
       if (!q.length)
-        return st.all
-          ? say(st.done === st.all ? (st.all > 1 ? `All ${st.all} done` : 'Done for today') : "That's the day", 'See you tomorrow', '')
-          : say('Nothing planned today', 'Tap to add something', 'item');
+        return then
+          ? say('All done for now', `${shownName(s, then.x.item)} at ${then.at}`, '')
+          : st.all
+            ? say(st.done === st.all ? (st.all > 1 ? `All ${st.all} done` : 'Done for today') : "That's the day", 'See you tomorrow', '')
+            : say('Nothing planned today', 'Tap to add something', 'item');
       const n = Math.max(1, Math.floor((h - 2 * pad + 2) / 46));
       return col({ ...base, justify: 'center' }, q.slice(0, n).map(line));
     }

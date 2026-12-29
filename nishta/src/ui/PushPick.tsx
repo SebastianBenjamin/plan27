@@ -32,11 +32,13 @@ export function PushPick({
   onChange,
   small,
   shown,
+  many,
 }: {
   value: P;
   onChange: (p: Partial<P>) => void;
   small?: boolean;
   shown?: boolean;
+  many?: boolean;
 }) {
   return (
     <>
@@ -61,14 +63,16 @@ export function PushPick({
           <T dim size={13.5} live style={{ marginTop: 10, marginHorizontal: 4 }}>
             {words(value)}
           </T>
-          <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 12 }}>
-            <SwitchRow
-              title="Repeat until I answer"
-              sub="Every 10 minutes, for up to 2 hours"
-              on={value.push === 'repeat'}
-              onChange={k => onChange({ push: k ? 'repeat' : 'once' })}
-            />
-          </Card>
+          {!many && (
+            <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 12 }}>
+              <SwitchRow
+                title="Repeat until I answer"
+                sub="Every 10 minutes, for up to 2 hours"
+                on={value.push === 'repeat'}
+                onChange={k => onChange({ push: k ? 'repeat' : 'once' })}
+              />
+            </Card>
+          )}
           <View style={{ marginTop: 10 }}>
             <Btn
               small

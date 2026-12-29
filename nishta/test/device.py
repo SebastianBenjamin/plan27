@@ -269,6 +269,14 @@ def ai():
     has('Plan from an AI', 'Morning walk', 'full screen, vibration'); tap('Add this plan', wait=5); shot('ai-added'); has('Plan from an AI')
     link('nishta://import'); tap('Copy the instructions', wait=3); tap('Paste', wait=3); shot('ai-pasted'); has('Get fit', 'Gym'); tap('Not this', wait=2)
 step('A plan shared by an AI', ai)
+def share(t): subprocess.run(['adb', 'shell', f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{t}' -n {APP}/com.nishta.nudge.ShareActivity"]); time.sleep(6)
+def many():
+    # Every 5 minutes: it comes, is counted from the notification, and comes again
+    a = when() + 3
+    share('{"items":[{"name":"Sip water","every":{"minutes":5,"from":"%s","to":"%s","goal":2}},{"name":"Birthday test","kind":"reminder","repeat":"yearly","start":"%s","before":1}]}' % (hm(a), hm(a + 25), sh('date', '+%F').strip()))
+    has('Sip water', 'every 5 minutes', 'Every year on'); tap('Add 2 items', wait=5); home(); comes('Sip water', 5); shade(); shot('many-first'); has('0 of 2 so far today')
+    d = find('Done') or (tap('Expand', wait=2) and find('Done')); press(d); time.sleep(8); shade(False); comes('1 of 2 so far today', 7); shade(); shot('many-second'); press(find('Done')); time.sleep(8); shade(False); isdone('Sip water')
+step('Water every few minutes, counted from the notification', many)
 def icon():
     link('nishta://look'); tap('Steps', scroll=9, wait=4); x = sh('cmd', 'package', 'resolve-activity', '--brief', '-c', 'android.intent.category.LAUNCHER', APP); assert 'IconSteps' in x, x[:300]
 step('Change the app icon', icon)

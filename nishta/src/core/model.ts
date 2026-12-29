@@ -5,7 +5,10 @@ export type Repeat =
   | { type: 'days'; days: number[] } // 0 = Monday
   | { type: 'every'; n: number; unit: 'day' | 'week' | 'month' }
   | { type: 'times'; n: number } // so many times a week, on any day
-  | { type: 'monthly'; date: number }; // 1 to 31; a short month uses its last day
+  | { type: 'monthly'; date: number } // 1 to 31; a short month uses its last day
+  | { type: 'yearly' }; // on the date it starts
+// Many times a day: every so many minutes between two times, until it was done goal times
+export type Many = { every: number; from: string; to: string; goal: number };
 export type End = { type: 'never' } | { type: 'date'; day: Day } | { type: 'count'; n: number };
 export type Push = 'once' | 'repeat'; // repeat: again and again until it is answered
 export type Sound = 'both' | 'vib' | 'none';
@@ -22,6 +25,8 @@ export type Item = {
   end: End;
   fromDone: boolean; // the next turn is counted from the day it was last done
   time?: string;
+  many?: Many; // instead of a time
+  ahead?: number; // also reminds this many days before
   must: boolean;
   remind: boolean;
   push: Push;
@@ -98,6 +103,7 @@ export type State = {
   items: Item[];
   log: Record<string, Record<string, Mark>>; // day, then item
   past: Record<string, Past>;
+  counts: Record<string, Record<string, { n: number; at: number }>>; // day, then item: how often so far, and the minute of the last one
   late: { day: Day; min: number };
   moved: Record<string, string[]>; // items put off from a day to the next one
   products: Product[];
@@ -114,6 +120,7 @@ export const empty = (): State => ({
   items: [],
   log: {},
   past: {},
+  counts: {},
   late: { day: 0, min: 0 },
   moved: {},
   products: [],

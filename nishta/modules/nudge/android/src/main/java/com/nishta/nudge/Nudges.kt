@@ -167,7 +167,8 @@ object Nudges {
     return a
   }
 
-  private fun code(key: String) = key.hashCode()
+  // "i:water:20822#600" and the next one of the same day share one place on the screen
+  private fun code(key: String) = key.replace(Regex("#\\d+"), "").hashCode()
 
   fun cancel(c: Context, key: String) = NotificationManagerCompat.from(c).cancel(code(key))
 
@@ -215,7 +216,8 @@ object Nudges {
     val key = o.getString("key")
     val full = o.optBoolean("full")
     val sound = o.optString("sound", "both").let { if (it == "vib" || it == "none") it else "both" }
-    val item = o.optString("kind") == "item"
+    // "plain" says something some days before, so there is nothing to tick yet
+    val item = o.optString("kind") == "item" && !o.optBoolean("plain")
     val open = Intent(Intent.ACTION_VIEW, Uri.parse(o.optString("to", "nishta://"))).setPackage(c.packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     val icon = c.resources.getIdentifier("nudge_icon", "drawable", c.packageName).takeIf { it != 0 } ?: android.R.drawable.ic_popup_reminder
@@ -234,7 +236,8 @@ object Nudges {
     if (item) {
       b.addAction(0, "Done", act(c, key, "done"))
       b.addAction(0, "Snooze 15 min", act(c, key, "snooze"))
-      b.addAction(0, "Tomorrow", act(c, key, "tomorrow"))
+      if (o.optBoolean("many")) b.addAction(0, "Stop today", act(c, key, "skip"))
+      else b.addAction(0, "Tomorrow", act(c, key, "tomorrow"))
     } else if (o.optString("kind") == "product") b.addAction(0, "Later", act(c, key, "snooze"))
     if (Build.VERSION.SDK_INT < 26) {
       if (sound == "both") b.setSound(RingtoneManager.getDefaultUri(if (full) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION))

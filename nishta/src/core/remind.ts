@@ -1,7 +1,7 @@
 // The reminders for the coming days, as plain data. The phone sets them itself, so they come without internet.
-import { clock, Day, full, mins, minutesNow, range, weekday } from './dates';
+import { clock, Day, full, inDays, mins, minutesNow, range, weekday } from './dates';
 import type { Push, Sound, State } from './model';
-import { dayList, isMust, lateBy, missed, phaseReady, phaseName, shownName } from './rules';
+import { dayList, isMust, lateBy, missed, phaseReady, phaseName, shownName, slots } from './rules';
 export type Nudge = {
   key: string;
   day: Day;
@@ -14,6 +14,7 @@ export type Nudge = {
   kind: 'item' | 'product' | 'sunday' | 'phase';
   id: string;
   times: number;
+  many?: boolean;
 };
 const inside = (m: number, from: string, to: string) => {
   const a = mins(from)!,
@@ -34,6 +35,30 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
     const miss = d === now ? missed(s, d) : [];
     for (const x of dayList(s, d, now)) {
       const i = x.item;
+      if (i.remind && i.many && !x.mark && d < now + 4) {
+        // Each time has its own reminder until the day's number is reached. A new one takes the place of the last.
+        slots(i.many).forEach(min => {
+          add(
+            {
+              key: `i:${i.id}:${d}#${min}`,
+              day: d,
+              min,
+              title: shownName(s, i),
+              text: `${d === now ? (x.n ?? 0) : 0} of ${i.many!.goal} so far today`,
+              push: 'once',
+              full: i.full,
+              sound: i.sound,
+              kind: 'item',
+              id: i.id,
+              times: 0,
+              many: true,
+            },
+            isMust(x, d),
+          );
+        });
+        continue;
+      }
+      if (i.many) continue;
       if (!i.remind || x.mark || (x.at === null && d === now && minute >= 540)) continue;
       const at = (x.at ?? 540) + lateBy(s, d);
       if (at >= 1440) continue;
@@ -58,6 +83,28 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
           times: 0,
         },
         must,
+      );
+    }
+    // A birthday or a bill can say so some days before
+    for (const i of s.items) {
+      if (!i.remind || !i.ahead || !['once', 'monthly', 'yearly'].includes(i.rep.type)) continue;
+      const x = dayList({ ...s, items: [i] }, d + i.ahead, now)[0];
+      if (!x || x.mark || x.since !== undefined) continue;
+      add(
+        {
+          key: `a:${i.id}:${d}`,
+          day: d,
+          min: mins(i.time) ?? 540,
+          title: shownName(s, i),
+          text: `${inDays(i.ahead).replace(/^./, y => y.toUpperCase())}, on ${full(d + i.ahead)}`,
+          push: 'once',
+          full: false,
+          sound: i.sound,
+          kind: 'item',
+          id: i.id,
+          times: 0,
+        },
+        false,
       );
     }
     if (q.products.on)
@@ -120,5 +167,5 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
         false,
       );
   }
-  return out.sort((a, b) => a.day - b.day || a.min - b.min).slice(0, 200);
+  return out.sort((a, b) => a.day - b.day || a.min - b.min).slice(0, 400);
 }

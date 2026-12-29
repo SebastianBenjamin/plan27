@@ -33,7 +33,7 @@ export function blocks(s: State, list: Due[], d: Day): Block[] {
   return out;
 }
 // Where there is little room, what is special about a day comes first and daily habits last.
-const common = (x: Due) => ({ once: 0, monthly: 1, every: 2, days: 3, times: 5, daily: 4 })[x.item.rep.type];
+const common = (x: Due) => ({ once: 0, monthly: 1, every: 2, days: 3, times: 5, daily: 4, yearly: 0 })[x.item.rep.type];
 export const special = (l: Due[]) => [...l].sort((a, b) => common(a) - common(b));
 export const weekOf = (d: Day) => range(monday(d), monday(d) + 6);
 // The whole weeks that a month touches

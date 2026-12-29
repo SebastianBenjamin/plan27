@@ -1,8 +1,8 @@
 // Reads habits, tasks and a plan that an AI has written. Nothing is added before the person has seen the list.
 import { checkItem, savePlan, canStart } from './actions';
 import { Day, dayOf, daysIn, monday, WEEKDAY, weekday } from './dates';
-import { Item, newId, newItem, Plan, Repeat, Sound, State } from './model';
-import { itemWords } from './rules';
+import { Item, Many, newId, newItem, Plan, Repeat, Sound, State } from './model';
+import { itemWords, slots } from './rules';
 export type Incoming = { plan: Plan | null; items: Item[]; notes: string[] };
 type Raw = Record<string, unknown>;
 const text = (x: unknown, max: number) =>
@@ -16,11 +16,24 @@ function time(x: unknown): string | undefined {
   const m = /^(\d{1,2}):(\d{2})$/.exec(text(x, 10));
   return m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : undefined;
 }
+function readMany(x: unknown): Many | undefined {
+  if (!x || typeof x !== 'object') return undefined;
+  const o = x as Raw,
+    m = {
+      every: Math.min(720, Math.max(5, Math.round(Number(o.minutes)) || 0)),
+      from: time(o.from) ?? '09:00',
+      to: time(o.to) ?? '21:00',
+      goal: 0,
+    };
+  if (!Number(o.minutes) || m.to <= m.from) return undefined;
+  return { ...m, goal: Math.min(200, Math.max(1, Math.round(Number(o.goal)) || slots(m).length)) };
+}
 const dayNo = (t: string) => (t.length < 2 ? -1 : WEEKDAY.findIndex(w => w.toLowerCase().startsWith(t.slice(0, 3))));
 export function repeat(x: unknown): Repeat | null {
   const t = text(x, 80).toLowerCase();
   if (!t || t === 'daily' || t === 'every day') return { type: 'daily' };
   if (t === 'once') return { type: 'once' };
+  if (t === 'yearly' || t === 'every year') return { type: 'yearly' };
   let m = /^(\d) (?:times )?a week$/.exec(t);
   if (m && +m[1] >= 1 && +m[1] <= 7) return { type: 'times', n: +m[1] };
   m = /^every (\d{1,3}) (day|week|month)s?$/.exec(t);
@@ -43,9 +56,21 @@ export function repeat(x: unknown): Repeat | null {
 // The text may have words around it, a code fence, or the curly quotes that some keyboards make.
 function find(t: string): Raw | null {
   const s = t.replace(/[\u201c\u201d]/g, '"').replace(/\u00a0/g, ' '),
-    a = s.indexOf('{'),
-    z = s.lastIndexOf('}');
-  if (a < 0 || z < a) return null;
+    a = s.indexOf('{');
+  // The end is where the first bracket closes, not counting brackets inside words
+  let z = -1;
+  for (let k = a, deep = 0, quoted = false; a >= 0 && k < s.length; k++) {
+    if (quoted) {
+      if (s[k] === '\\') k++;
+      else if (s[k] === '"') quoted = false;
+    } else if (s[k] === '"') quoted = true;
+    else if (s[k] === '{') deep++;
+    else if (s[k] === '}' && !--deep) {
+      z = k;
+      break;
+    }
+  }
+  if (z < 0) return null;
   for (const x of [s.slice(a, z + 1), s.slice(a, z + 1).replace(/,\s*([}\]])/g, '$1')])
     try {
       const o = JSON.parse(x);
@@ -85,9 +110,10 @@ export function readShared(t: string, now: Day): Incoming | string {
       inPlan = !!plan && x.plan !== false,
       start = date(x.start) ?? (inPlan ? plan!.start : now),
       end = date(x.end),
-      at = time(x.time),
+      many = readMany(x.every),
+      at = many ? undefined : time(x.time),
       way = text(x.remind, 20).toLowerCase(),
-      remind = way ? way !== 'none' && way !== 'no' && way !== 'false' : x.remind !== false && (!!at || kind === 'reminder');
+      remind = way ? way !== 'none' && way !== 'no' && way !== 'false' : x.remind !== false && (!!at || !!many || kind === 'reminder');
     if (rep.type === 'once' && start < now) {
       notes.push(`Left out: ${name}. Its day is over.`);
       continue;
@@ -98,6 +124,9 @@ export function readShared(t: string, now: Day): Incoming | string {
         name,
         note: text(x.note, 1000),
         time: at,
+        many,
+        ahead:
+          ['once', 'monthly', 'yearly'].includes(rep.type) && !many && [1, 3, 7].includes(Number(x.before)) ? Number(x.before) : undefined,
         rep,
         end: end !== undefined && end >= start && rep.type !== 'once' ? { type: 'date', day: end } : { type: 'never' },
         must: kind !== 'reminder' && x.must === true,
@@ -147,8 +176,10 @@ export const howTo = (now: Day) => {
 Rules:
 - Leave out "plan" when I only want single habits, tasks or reminders. Phases are [name, weeks] and are optional.
 - kind: habit, task or reminder.
-- repeat: once, daily, mon,wed,fri, mon-sat, "4 a week", "every 3 days", "every 2 weeks", or "monthly 7". For once, give the day as "start":"YYYY-MM-DD".
+- repeat: once, daily, mon,wed,fri, mon-sat, "4 a week", "every 3 days", "every 2 weeks", "monthly 7", or yearly. For once and yearly, give the day as "start":"YYYY-MM-DD".
 - time is 24-hour HH:MM. Leave it out for any time of the day. An "end" date is optional.
+- For something many times a day, such as water, leave out time and give "every":{"minutes":60,"from":"09:00","to":"21:00","goal":8}.
+- "before": 1, 3 or 7 also reminds that many days earlier, for birthdays and bills.
 - must: true only for the few that matter most. No day may have more than 5.
 - remind: "full" fills the screen like an alarm, "note" is a normal notification, "none" is no reminder. sound: both, vib or none. again: true repeats every 10 minutes until I answer.
 - Today is ${WEEKDAY[weekday(now)]}, ${iso(now)}. This week began on ${iso(monday(now))}.`;

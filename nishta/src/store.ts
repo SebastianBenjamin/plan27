@@ -1,6 +1,6 @@
 // One store for the app, the widgets and answers to notifications. They can run in the same process, so all go through here.
 import { useSyncExternalStore } from 'react';
-import { putOff, setMark } from './core/actions';
+import { putOff, setMark, tick } from './core/actions';
 import { today } from './core/dates';
 import { empty, State } from './core/model';
 import { answers } from './core/nudge';
@@ -58,7 +58,7 @@ export function refresh() {
     if (a.kind !== 'item' || !s.items.some(i => i.id === a.id) || doneOn(s, a.day, a.id)) continue;
     s =
       a.what === 'done'
-        ? setMark(s, a.day, a.id, { ...s.log[a.day]?.[a.id], s: 'done' }, now)
+        ? tick(s, a.day, a.id, now)
         : a.what === 'tomorrow'
           ? putOff(s, a.day, a.id)
           : setMark(s, a.day, a.id, { s: 'skip' }, now);

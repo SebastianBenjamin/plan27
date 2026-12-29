@@ -4,7 +4,7 @@ import { AppRegistry, PermissionsAndroid, Platform } from 'react-native';
 import { Day, today, utc } from './dates';
 import type { Sound, State } from './model';
 import { nudges } from './remind';
-import { dayList, ending } from './rules';
+import { dayList, ending, slots } from './rules';
 export type VaultState = { made: boolean; question: string; finger: boolean; waitPin: number; waitAnswer: number };
 const N = requireNativeModule('NishtaNudge');
 const at = (d: Day, min: number) => {
@@ -21,6 +21,8 @@ export function setNow(s: State) {
       day: n.day,
       kind: n.kind,
       push: n.push,
+      many: !!n.many,
+      plain: n.key.startsWith('a:'),
       full: !!n.full,
       sound: n.sound ?? 'both',
       title: n.title,
@@ -40,12 +42,20 @@ export function setNow(s: State) {
     ...[now, now - 1].flatMap(d =>
       dayList(s, d, now)
         .filter(x => !x.mark && x.item.remind)
-        .map(x => `i:${x.item.id}:${d}`),
+        .flatMap(x =>
+          // Of the times that are over, only what is still missing stays on the screen
+          x.item.many
+            ? d === now
+              ? slots(x.item.many).flatMap(m => (m > (x.last ?? -1) ? [`i:${x.item.id}:${d}#${m}`] : []))
+              : []
+            : [`i:${x.item.id}:${d}`],
+        ),
     ),
     ...ending(s, now).map(p => `p:${p.id}:${now}`),
     ...s.products.filter(p => !p.have && p.ask === now).map(p => `p:${p.id}:${now}`),
     ...s.products.filter(p => p.early && p.have && p.finish === now + 3).map(p => `e:${p.id}:${now}`),
     ...(s.reset === now ? [] : [`s:${now}`]),
+    ...s.items.filter(i => i.ahead).map(i => `a:${i.id}:${now}`),
     ...s.plans.map(p => `f:${p.id}:${now}`),
   ];
   N.setAll(JSON.stringify(list), live);

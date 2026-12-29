@@ -16,7 +16,7 @@ import {
   WEEK,
   weekday,
 } from './dates';
-import type { End, Item, Mark, Past, Plan, Product, Repeat, State } from './model';
+import type { End, Item, Many, Mark, Past, Plan, Product, Repeat, State } from './model';
 export const mark = (s: State, d: Day, id: string): Mark | undefined => s.log[d]?.[id];
 export const doneOn = (s: State, d: Day, id: string) => mark(s, d, id)?.s === 'done';
 // ---------- When something was done. The log is small, so a walk over it is cheap; it is kept per log to be cheaper still.
@@ -70,7 +70,9 @@ export const nextAfter = (from: Day, r: Repeat): Day =>
       ? monthDate(monthOf(from) + 1, r.date)
       : r.type === 'times'
         ? from + 7
-        : from + 1;
+        : r.type === 'yearly'
+          ? addMonths(from, 12)
+          : from + 1;
 const monthDate = (m: number, date: number): Day => {
   const y = Math.floor(m / 12);
   return Math.floor(Date.UTC(y, m % 12, Math.min(date, daysIn(y, m % 12))) / 864e5);
@@ -91,18 +93,33 @@ export function falls(i: Pick<Item, 'rep' | 'start'>, d: Day): boolean {
       if (r.unit === 'day') return (d - i.start) % r.n === 0;
       if (r.unit === 'week') return (d - i.start) % (7 * r.n) === 0;
       return (monthOf(d) - monthOf(i.start)) % r.n === 0 && d === addMonths(i.start, monthOf(d) - monthOf(i.start));
+    case 'yearly':
+      return (monthOf(d) - monthOf(i.start)) % 12 === 0 && d === addMonths(i.start, monthOf(d) - monthOf(i.start));
     case 'monthly':
       return utc(d).getUTCDate() === Math.min(r.date, daysIn(utc(d).getUTCFullYear(), utc(d).getUTCMonth()));
   }
 }
 const over = (s: State, i: Item, d: Day) =>
   i.end.type === 'date' ? d > i.end.day : i.end.type === 'count' ? doneDays(s, i.id).filter(x => x < d).length >= i.end.n : false;
-export type Due = { item: Item; at: number | null; mark?: Mark; since?: Day; flex?: number };
+export type Due = { item: Item; at: number | null; mark?: Mark; since?: Day; flex?: number; n?: number; last?: number }; // n: how often so far today, last: the minute of the last time
+// The times of something that is done many times a day
+export const slots = (m: Many): number[] => {
+  const a = mins(m.from)!,
+    z = mins(m.to)!,
+    every = Math.max(5, m.every);
+  return z < a ? [] : Array.from({ length: Math.min(200, Math.floor((z - a) / every) + 1) }, (_, k) => a + k * every);
+};
+export const everyWords = (n: number) => (n % 60 ? `${n} minutes` : n === 60 ? 'hour' : `${n / 60} hours`);
 // Everything that belongs to a day. "now" is the real day: a task that was not done moves along with it.
 export function due(s: State, i: Item, d: Day, now: Day): Due | null {
   const m = mark(s, d, i.id),
-    at = mins(i.time),
-    base = { item: i, at, mark: m };
+    at = i.many ? null : mins(i.time),
+    base: Due = {
+      item: i,
+      at,
+      mark: m,
+      ...(i.many ? { n: m?.s === 'done' ? i.many.goal : (s.counts[d]?.[i.id]?.n ?? 0), last: s.counts[d]?.[i.id]?.at ?? -1 } : {}),
+    };
   if (m) return base;
   if (!i.on || !planAllows(s, i, d) || over(s, i, d)) return null;
   const r = i.rep,
@@ -139,10 +156,11 @@ export const dayList = (s: State, d: Day, now: Day): Due[] =>
     .filter((x): x is Due => !!x)
     .sort(byTime);
 export const lateBy = (s: State, d: Day) => (s.late.day === d ? s.late.min : 0);
-export const shownAt = (s: State, x: Due, d: Day) => (x.at === null ? '' : clock(x.mark ? x.at : x.at + lateBy(s, d)));
+export const shownAt = (s: State, x: Due, d: Day) =>
+  x.item.many ? `${x.n ?? 0} of ${x.item.many.goal}` : x.at === null ? '' : clock(x.mark ? x.at : x.at + lateBy(s, d));
 // ---------- The queue on Now: what is still open, the present one first
 export function queue(s: State, d: Day, now: Day, minute: number): Due[] {
-  const open = dayList(s, d, now).filter(x => !x.mark),
+  const open = dayList(s, d, now).filter(x => !x.mark && (!x.item.many || slots(x.item.many).some(m => m <= minute && m > (x.last ?? -1)))),
     miss = missed(s, d),
     lt = lateBy(s, d),
     timed = open.filter(x => x.at !== null).sort((a, b) => a.at! - b.at!),
@@ -153,6 +171,16 @@ export function queue(s: State, d: Day, now: Day, minute: number): Due[] {
   // Missed yesterday goes first today, once its time has come.
   const up = (l: Due[]) => [...l.filter(x => miss.includes(x.item.id)), ...l.filter(x => !miss.includes(x.item.id))];
   return [...up(first), ...soon, ...up(free), ...rest];
+}
+// What comes back later today, when nothing is open right now
+export function nextToday(s: State, now: Day, minute: number): { x: Due; at: string } | null {
+  let best: { x: Due; at: number } | null = null;
+  for (const x of dayList(s, now, now)) {
+    if (x.mark || !x.item.many) continue;
+    const at = slots(x.item.many).find(m => m > minute);
+    if (at !== undefined && (!best || at < best.at)) best = { x, at };
+  }
+  return best && { x: best.x, at: clock(best.at) };
 }
 // ---------- The past
 export function snapshot(s: State, d: Day, now: Day): Past {
@@ -265,13 +293,18 @@ export function repeatWords(r: Repeat, start?: Day): string {
       return r.n === 1 ? `Every ${r.unit}` : `Every ${r.n} ${r.unit}s`;
     case 'times':
       return r.n === 1 ? 'Once a week, any day' : `${r.n} times a week, any day`;
+    case 'yearly':
+      return start === undefined ? 'Every year' : `Every year on ${full(start)}`;
     case 'monthly':
       return `Day ${r.date} of each month`;
   }
 }
 export const endWords = (e: End) =>
   e.type === 'date' ? `until ${fullYear(e.day)}` : e.type === 'count' ? `${plural(e.n, 'time')} in all` : '';
-export const itemWords = (i: Item) => [repeatWords(i.rep, i.start), i.time, endWords(i.end)].filter(Boolean).join(', ');
+export const itemWords = (i: Item) =>
+  [repeatWords(i.rep, i.start), i.many ? `every ${everyWords(i.many.every)} from ${i.many.from} to ${i.many.to}` : i.time, endWords(i.end)]
+    .filter(Boolean)
+    .join(', ');
 export const PRIVATE = 'Personal task';
 export const shownName = (s: State, i: Item) => (i.hidden && s.set.hide ? PRIVATE : i.name);
 // ---------- Products

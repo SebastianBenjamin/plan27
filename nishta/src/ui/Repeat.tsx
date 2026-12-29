@@ -15,7 +15,8 @@ export function RepeatPick({ rep, start, onChange, bare }: { rep: Repeat; start:
           ['days', 'Chosen days'],
           ['every', 'Every few days'],
           ['times', 'Times a week'],
-          ['monthly', 'Monthly'],
+          ['monthly', 'Every month'],
+          ['yearly', 'Every year'],
         ]}
         value={rep.type}
         onChange={k => {
@@ -33,7 +34,7 @@ export function RepeatPick({ rep, start, onChange, bare }: { rep: Repeat; start:
           );
         }}
       />
-      <View style={{ marginTop: rep.type === 'once' || rep.type === 'daily' ? 0 : 12, gap: 10 }}>
+      <View style={{ marginTop: ['once', 'daily', 'yearly'].includes(rep.type) ? 0 : 12, gap: 10 }}>
         {rep.type === 'days' && <Days value={rep.days} onChange={days => onChange({ type: 'days', days })} />}
         {rep.type === 'every' && (
           <>

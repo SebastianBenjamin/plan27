@@ -395,3 +395,62 @@ test('text from outside cannot break anything', () => {
   assert.equal(repeat('sat-mon')!.type, 'days');
   assert.equal(repeat('mon-xyz'), null);
 });
+
+test('many times a day: counts up, comes back at the next time, and is done with the last one', () => {
+  const w = I('Water', { many: { every: 60, from: '09:00', to: '12:00', goal: 3 }, remind: true, must: true });
+  let s = st([w]);
+  const q = (min: number) => R.queue(s, mon, mon, min).map(x => x.item.name);
+  assert.deepEqual(R.slots(w.many!), [540, 600, 660, 720]);
+  assert.deepEqual(q(500), []);
+  assert.equal(R.nextToday(s, mon, 500)!.at, '09:00');
+  assert.deepEqual(q(545), ['Water']);
+  s = A.tick(s, mon, w.id, mon, 545);
+  assert.deepEqual(q(550), []);
+  assert.deepEqual(q(605), ['Water']);
+  assert.equal(R.shownAt(s, R.dayList(s, mon, mon)[0], mon), '1 of 3');
+  s = A.tick(s, mon, w.id, mon, 665);
+  assert.deepEqual(q(670), []);
+  assert.equal(R.stat(s, mon, mon).done, 0);
+  const l = nudges(s, mon, 6, 670).filter(n => n.id === w.id);
+  assert.deepEqual(
+    [l[0].min, l.filter(n => n.day === mon).length, l.filter(n => n.day === mon + 1).length, l.filter(n => n.day === mon + 5).length],
+    [720, 1, 4, 0],
+  );
+  s = A.tick(s, mon, w.id, mon, 725);
+  assert.equal(R.stat(s, mon, mon).ok.length, 1);
+  assert.equal(nudges(s, mon, 0, 670).length, 0);
+  s = A.tick(s, mon, w.id, mon, 730);
+  assert.equal(R.shownAt(s, R.dayList(s, mon, mon)[0], mon), '2 of 3');
+  assert.ok(A.checkItem(s, { ...w, many: { ...w.many!, to: '08:00' } }, mon));
+});
+test('birthdays come every year, and can be announced before', () => {
+  const b = I('Birthday', { kind: 'reminder', rep: { type: 'yearly' }, start: dayOf(2027, 0, 12), remind: true, ahead: 7 }),
+    s = st([b]);
+  for (const y of [2027, 2028, 2035]) assert.ok(R.falls(b, dayOf(y, 0, 12)), String(y));
+  assert.ok(!R.falls(b, dayOf(2028, 1, 12)));
+  const leap = I('Leap', { rep: { type: 'yearly' }, start: dayOf(2028, 1, 29) });
+  assert.ok(R.falls(leap, dayOf(2029, 1, 28)) && R.falls(leap, dayOf(2032, 1, 29)));
+  const l = nudges(s, mon, 14, 0).filter(n => n.kind === 'item');
+  assert.deepEqual(
+    l.map(n => [n.day - mon, n.key[0]]),
+    [
+      [1, 'a'],
+      [8, 'i'],
+    ],
+  );
+  assert.equal(R.itemWords(b), 'Every year on 12 January');
+});
+test('an AI can ask for many times a day and for every year', () => {
+  const x = readShared(
+    '{"items":[{"name":"Water","every":{"minutes":90,"from":"09:00","to":"21:00"}},{"name":"Mom","kind":"reminder","repeat":"yearly","start":"2027-05-02","before":1},{"name":"Bad","every":{"minutes":1,"from":"x"}}]}',
+    mon,
+  ) as Incoming;
+  assert.deepEqual(
+    x.items.map(i => [i.name, i.many?.goal, i.rep.type, i.ahead, i.remind]),
+    [
+      ['Water', 9, 'daily', undefined, true],
+      ['Mom', undefined, 'yearly', 1, true],
+      ['Bad', 145, 'daily', undefined, true],
+    ],
+  );
+});

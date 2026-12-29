@@ -1,5 +1,5 @@
 // Every change to the data. Each one takes the state and gives back a new one.
-import { addMonths, Day, monthOf, plural, range } from './dates';
+import { addMonths, Day, mins, minutesNow, monthOf, plural, range } from './dates';
 import { Buy, Item, Mark, MAX_MUST, MAX_PLANS, newId, Plan, Product, State, Why } from './model';
 import { lastsFor, mustPeak, planState, snapshot } from './rules';
 const again = (s: State, d: Day, now: Day): State => (d < now ? { ...s, past: { ...s.past, [d]: snapshot(s, d, now) } } : s);
@@ -11,8 +11,23 @@ export function setMark(s: State, d: Day, id: string, m: Mark | null, now: Day):
   if (!Object.keys(day).length) delete log[d];
   return again({ ...s, log }, d, now);
 }
-export const tick = (s: State, d: Day, id: string, now: Day): State =>
-  setMark(s, d, id, s.log[d]?.[id]?.s === 'done' ? null : { ...s.log[d]?.[id], s: 'done', why: undefined }, now);
+const count = (s: State, d: Day, id: string, n: number, at: number): State => ({
+  ...s,
+  counts: { ...s.counts, [d]: { ...s.counts[d], [id]: { n, at } } },
+});
+// Something that is done many times a day counts up by one, and is done with the last one.
+export function tick(s: State, d: Day, id: string, now: Day, minute = minutesNow()): State {
+  const did = s.log[d]?.[id]?.s === 'done',
+    many = s.items.find(i => i.id === id)?.many;
+  if (many) {
+    const n = did ? many.goal - 1 : (s.counts[d]?.[id]?.n ?? 0) + 1,
+      t = count(s, d, id, n, did ? -1 : minute);
+    if (did) return setMark(t, d, id, null, now);
+    if (n < many.goal) return t;
+    s = t;
+  }
+  return setMark(s, d, id, did ? null : { ...s.log[d]?.[id], s: 'done', why: undefined }, now);
+}
 export const skip = (s: State, d: Day, id: string, why: Why, now: Day) => setMark(s, d, id, { ...s.log[d]?.[id], s: 'skip', why }, now);
 export const late = (s: State, d: Day, min: number): State => ({ ...s, late: { day: d, min: (s.late.day === d ? s.late.min : 0) + min } });
 // Puts something off to the next day.
@@ -31,6 +46,7 @@ export const dropItem = (s: State, id: string): State => ({ ...s, items: s.items
 export function checkItem(s: State, i: Item, now: Day): string {
   if (!i.name.trim()) return 'Give it a name first.';
   if (i.rep.type === 'days' && !i.rep.days.length) return 'Pick at least one day.';
+  if (i.many && mins(i.many.to)! <= mins(i.many.from)!) return 'The last time must be after the first.';
   if (i.end.type === 'date' && i.end.day < i.start) return 'The end must be after the start.';
   if (i.must) {
     const p = mustPeak(s, i, now);

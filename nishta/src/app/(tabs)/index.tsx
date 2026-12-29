@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { late, putOff, setMark, skip, tick } from '../../core/actions';
 import { Day, full, inDays, MON, monday, plural, short, utc, WEEK, WEEKDAY, weekday } from '../../core/dates';
 import { WHYS } from '../../core/model';
-import { dayList, Due, isMust, lateBy, missed, planOn, queue, shownAt, stat } from '../../core/rules';
+import { dayList, Due, isMust, lateBy, missed, nextToday, planOn, queue, shownAt, stat } from '../../core/rules';
 import { act } from '../../store';
 import { Btn, Card, Chips, Field, H, Icon, Nothing, Page, Round, Seg, Sheet, T, Tap, TickBox } from '../../ui/kit';
 import { Cheer, Hero } from '../../ui/motion';
@@ -26,8 +26,20 @@ export default function Today() {
     plan = s.plans.find(p => planOn(p, now)),
     week = plan ? `, week ${Math.floor((now - plan.start) / 7) + 1}` : '',
     miss = missed(s, now);
-  const done = (y: Due) =>
-    act(d > now ? '' : y.mark?.s === 'done' ? `${y.item.name} is open again` : `${y.item.name} done`, t => tick(t, d, y.item.id, now));
+  const done = (y: Due) => {
+    const n = (y.n ?? 0) + 1,
+      m = y.item.many;
+    act(
+      d > now
+        ? ''
+        : m && !y.mark && n < m.goal
+          ? `${y.item.name}: ${n} of ${m.goal}`
+          : y.mark?.s === 'done'
+            ? `${y.item.name} is open again`
+            : `${y.item.name} done`,
+      t => tick(t, d, y.item.id, now),
+    );
+  };
   const sub = (y: Due) =>
     [
       y.since !== undefined ? `From ${short(y.since)}` : miss.includes(y.item.id) && d === now ? 'Missed yesterday, so do it first' : '',
@@ -150,7 +162,8 @@ export default function Today() {
     );
   };
   const end = () => {
-    const all = list.length;
+    const all = list.length,
+      then = nextToday(s, now, minute);
     if (!all)
       return (
         <Nothing
@@ -164,14 +177,18 @@ export default function Today() {
     return (
       <View style={{ alignItems: 'center', marginTop: 40 }}>
         <View>
-          <Hero w={w} h={170} n={of ? st.ok.length : 5} of={of || 5} />
+          <Hero w={w} h={170} n={of ? st.ok.length : then ? Math.round((5 * (then.x.n ?? 0)) / then.x.item.many!.goal) : 5} of={of || 5} />
           {st.done === all && <Cheer />}
         </View>
         <T b size={30} style={{ marginTop: 18, textAlign: 'center' }}>
-          {st.done === all ? (all > 1 ? `All ${all} done` : 'Done for today') : "That's the day"}
+          {then ? 'All done for now' : st.done === all ? (all > 1 ? `All ${all} done` : 'Done for today') : "That's the day"}
         </T>
         <T dim style={{ marginTop: 6, textAlign: 'center' }}>
-          {of ? `${st.ok.length} of ${plural(of, 'must-do')} done.` : `${st.done} of ${all} done.`}
+          {then
+            ? `Next: ${then.x.item.name} at ${then.at}, ${shownAt(s, then.x, now)} so far`
+            : of
+              ? `${st.ok.length} of ${plural(of, 'must-do')} done.`
+              : `${st.done} of ${all} done.`}
         </T>
         <Btn small kind="soft" text="See the whole day" onPress={() => setView('all')} style={{ marginTop: 18 }} />
       </View>
