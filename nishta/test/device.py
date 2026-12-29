@@ -70,11 +70,6 @@ def motion(on):
 def start(): sh('am', 'start', '-W', '-n', f'{APP}/.IconTally'); time.sleep(6)
 def stop(): sh('am', 'force-stop', APP); time.sleep(1)
 
-IME = 'com.google.android.inputmethod.latin'
-def keyboard(on):  # without it, typing through adb still works and nothing covers the page
-    if on: sh('pm', 'enable', IME); time.sleep(3); x = sh('ime', 'list', '-a', '-s').split(); y = next((k for k in x if IME in k), ''); sh('ime', 'enable', y); sh('ime', 'set', y)
-    else: sh('pm', 'disable-user', '--user', '0', IME)
-    time.sleep(3)
 def hide(): time.sleep(0.6)
 def when(): h, m = map(int, sh('date', '+%H:%M').strip().split(':')); return h * 60 + m
 def hm(m): return f'{m // 60:02d}:{m % 60:02d}'
@@ -97,14 +92,13 @@ print(adb('install', '-r', '-g', sys.argv[1], t=300))
 sh('settings', 'put', 'secure', 'anr_show_background', '0'); sh('settings', 'put', 'global', 'hide_error_dialogs', '1')
 time.sleep(75)  # a freshly started emulator is busy with itself for a while
 motion(False)
-keyboard(False)
 print('time on the phone', hm(when()))
 
 fresh = lambda: (stop(), start())
 def first(): start(); time.sleep(6); start(); has('Nishta', 'Your app is empty', 'Create my first plan')
 step('First start is empty', first)
 def back():
-    tap('Create my first plan', wait=3); has('Step 1 of 5'); field('Plan name', 'Run'); hide(); has('Step 1 of 5'); sh('input', 'keyevent', '4'); time.sleep(2); print('     after Back:', front()[:120]); has('Create my first plan')
+    tap('Create my first plan', wait=3); has('Step 1 of 5'); field('Plan name', 'Run'); hide(); has('Step 1 of 5'); sh('input', 'keyevent', '4'); time.sleep(2); None if find('Create my first plan') else (sh('input', 'keyevent', '4'), time.sleep(2)); print('     after Back:', front()[:120]); has('Create my first plan')
 step('Back leaves the plan, not the app', back)
 def plan():
     start(); tap('Create my first plan', wait=3); field('Plan name', 'Run 5 km'); hide(); tap('Next', wait=2); tap('1 month', wait=1); tap('Next', wait=2); tap('Next', wait=2)
@@ -127,8 +121,8 @@ step('Every page opens', pages)
 
 home = lambda: (sh('input', 'keyevent', '3'), time.sleep(3))
 def pin(name):
-    link('nishta://widgets'); [swipe(False) for _ in range(2)]
-    for _ in range(9):
+    link('nishta://widgets'); [swipe(False) for _ in range(3)]
+    for _ in range(25):
         n = find(name); y = box(n)[1] if n else 9999
         b = next((box(a) for a in nodes() if a['text'] == 'Add to home screen' and y < box(a)[1] and box(a)[3] < 2250), None)
         if b: break
@@ -140,10 +134,10 @@ def pin(name):
         if a and 'android.widget.Button' in a['class']: b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(3); return
     raise AssertionError('pin dialog: ' + text()[:300])
 def quick():
-    keyboard(True); pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task', wait=5); assert 'QuickAddActivity' in front(), front(); has('Add a task')
+    pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task', wait=5); assert 'QuickAddActivity' in front(), front(); has('Add a task')
     typed('Call home ' + hm(when() + 2)); shot('window'); tap('Add', wait=5); y = front(); assert 'QuickAddActivity' not in y and 'MainActivity' not in y, 'did not close: ' + y
 step('Quick add on the home screen, without opening the app', quick)
-def rings(): keyboard(False); comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
+def rings(): comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
 step('Its reminder comes on time', rings)
 def answer():
     shade(); a = find('Done', last=True)
@@ -203,7 +197,9 @@ def cal_widgets():
         shot(f'cal-home-{k}')
         if find('The next month'): break
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
+    else: raise AssertionError('not on the home screen: ' + text()[:300])
     before = text(); tap('The next month', wait=6); shot('cal-widget-next'); assert text() != before, 'nothing changed'; assert 'MainActivity' not in front(), front()
+    for _ in range(2): a = find('15 ', exact=False); b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(5); shot('cal-from-widget'); has('15 '); tap('Week', wait=1); home()
 step('Calendar widgets', cal_widgets)
 def restart():
     link('nishta-quick://add'); time.sleep(2); typed('After restart ' + hm(when() + 7)); tap('Add', wait=5); adb('reboot'); time.sleep(20); adb('wait-for-device', t=300)

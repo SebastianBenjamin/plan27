@@ -288,7 +288,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
             { do: 'page', id: box.id, by: n },
             label,
           ),
-        go = (x: Day, view: string) => open(`calendar?view=${view}&day=${x}&at=${by}`),
+        go = (x: Day, view: string) => open(`calendar?view=${view}&day=${x}`),
         name =
           kind === 'day'
             ? `${w > 280 ? WEEKDAY[weekday(d)] : WEEK[weekday(d)]}, ${w > 280 ? full(d) : short(d)}`

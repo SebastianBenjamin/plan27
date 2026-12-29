@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, PanResponder, ScrollView, View } from 'react-native';
+import { LayoutChangeEvent, Linking, PanResponder, ScrollView, View } from 'react-native';
 import { blocks, calList, monthDays, move, Show, special, View as Kind, weekOf } from '../../core/cal';
-import { clock, Day, full, monday, monthName, monthOf, plural, short, utc, WEEK, WEEKDAY, weekday } from '../../core/dates';
+import { clock, Day, full, monday, monthName, monthOf, plural, short, today, utc, WEEK, WEEKDAY, weekday } from '../../core/dates';
 import { Due, isMust, shownAt } from '../../core/rules';
 import { Ask, DueSheets } from '../../ui/DueSheets';
 import { Btn, Chips, Page, Round, Seg, T, Tap } from '../../ui/kit';
@@ -11,20 +11,25 @@ import { useApp } from '../../ui/use';
 const LEFT = 42, // room for the hours
   TALL = { day: 58, week: 50 };
 export default function Calendar() {
-  const q = useLocalSearchParams<{ day?: string; view?: Kind; at?: string }>(),
+  const q = useLocalSearchParams<{ day?: string; view?: Kind }>(),
     { now } = useApp(),
     [view, setView] = useState<Kind>(q.view ?? 'day'),
     [day, setDay] = useState<Day>(q.day ? Number(q.day) : now),
     [show, setShow] = useState<Show>('all'),
     [dir, setDir] = useState(0),
     [ask, setAsk] = useState<Ask>(null);
-  // A widget can ask for a day while the page is already open.
+  // A widget can ask for a day while the page is already open, even for the one it asked for before.
   useEffect(() => {
-    if (!q.day) return;
-    setDay(Number(q.day));
-    setView(q.view ?? 'day');
-    setDir(0);
-  }, [q.day, q.view, q.at]);
+    const l = Linking.addEventListener('url', ({ url }) => {
+      if (!/^nishta:\/\/\/?calendar/.test(url)) return;
+      const get = (k: string) => new RegExp(`[?&]${k}=([^&]*)`).exec(url)?.[1],
+        v = get('view') as Kind | undefined;
+      setDir(0);
+      setDay(Number(get('day')) || today());
+      setView(v && ['day', 'week', 'month'].includes(v) ? v : 'day');
+    });
+    return () => l.remove();
+  }, []);
   const go = (by: number) => {
       setDir(by);
       setDay(d => move(view, d, by));

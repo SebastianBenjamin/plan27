@@ -66,6 +66,7 @@ jobs:
           profile: pixel_6
           ram-size: 6144M
           cores: 4
+          enable-hw-keyboard: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: nishta
           script: python3 test/device.py app-release.apk
