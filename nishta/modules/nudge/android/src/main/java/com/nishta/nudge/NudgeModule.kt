@@ -25,7 +25,10 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
+private const val PICK = 7423
+
 class NudgeModule : Module() {
+  private var picking: Promise? = null
   private val c: Context
     get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
 
@@ -121,6 +124,33 @@ class NudgeModule : Module() {
       (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Nishta", text))
     }
     Function("takeShared") { ShareActivity.take(c) }
+    // Android's own file picker. Only the chosen file is read, so no permission is needed.
+    AsyncFunction("pickText") { promise: Promise ->
+      val a = appContext.currentActivity
+      if (a == null || picking != null) {
+        promise.resolve("")
+      } else {
+        picking = promise
+        try {
+          a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK)
+        } catch (e: Exception) {
+          picking = null
+          promise.resolve("")
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
+    OnActivityResult { _, r ->
+      if (r.requestCode == PICK) {
+        val p = picking
+        picking = null
+        val file = r.data?.data
+        p?.resolve(if (file == null) "" else try {
+          ShareActivity.readFile(c, file) ?: ""
+        } catch (e: Exception) {
+          ""
+        })
+      }
+    }
 
     // A copied password is marked as secret, so the keyboard does not show it.
     Function("copySecret") { text: String ->

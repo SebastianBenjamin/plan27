@@ -20,7 +20,7 @@ export default function Welcome() {
         <View style={{ gap: 10 }}>
           <Btn text="Create my first plan" onPress={() => router.push('/newplan')} />
           <Btn kind="soft" text="Add one habit" onPress={() => router.push('/item')} />
-          <Btn kind="soft" text="Add a plan from an AI" onPress={() => router.push('/import')} />
+          <Btn kind="soft" text="Import a plan" onPress={() => router.push('/import')} />
           <Btn
             kind="soft"
             text="Look around first"

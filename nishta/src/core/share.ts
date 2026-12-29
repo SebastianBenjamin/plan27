@@ -56,7 +56,7 @@ function find(t: string): Raw | null {
   return null;
 }
 export function readShared(t: string, now: Day): Incoming | string {
-  if (!t.trim()) return "There is no text to read. Copy the AI's answer first.";
+  if (!t.trim()) return 'There is no text to read. Copy the plan first.';
   const o = find(t.slice(0, 200_000));
   if (!o) return 'This is not something Nishta can read. Give the AI the instructions below, then copy its whole answer.';
   const notes: string[] = [],

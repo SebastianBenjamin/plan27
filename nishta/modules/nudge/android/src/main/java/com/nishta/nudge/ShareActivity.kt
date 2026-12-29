@@ -28,8 +28,13 @@ class ShareActivity : Activity() {
     @Suppress("DEPRECATION")
     val file = (i.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri) ?: return null
     // Only what another app hands over, never a path to this app's own files
-    if (file.scheme != "content") return null
-    return contentResolver.openInputStream(file)?.use { s ->
+    return if (file.scheme == "content") readFile(this, file) else null
+  }
+
+  companion object {
+    private const val KEY = "shared"
+    private const val MOST = 200_000
+    fun readFile(c: Context, file: Uri): String? = c.contentResolver.openInputStream(file)?.use { s ->
       val buf = ByteArray(MOST)
       var n = 0
       while (n < MOST) {
@@ -39,11 +44,7 @@ class ShareActivity : Activity() {
       }
       String(buf, 0, n, Charsets.UTF_8)
     }
-  }
 
-  companion object {
-    private const val KEY = "shared"
-    private const val MOST = 200_000
     fun take(c: Context): String? {
       val p = Nudges.prefs(c)
       val t = p.getString(KEY, null)

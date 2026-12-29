@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { full, fullYear, plural } from '../core/dates';
 import type { Item } from '../core/model';
-import { copyText, pasteText, takeShared } from '../core/nudge';
+import { copyText, pasteText, pickText, takeShared } from '../core/nudge';
 import { itemWords, phaseName } from '../core/rules';
 import { addShared, howTo, Incoming, readShared, twins } from '../core/share';
 import { act, load, say } from '../store';
@@ -55,8 +55,8 @@ export default function Import() {
   return (
     <Page
       back
-      title="Add from an AI"
-      sub={x ? 'Check it, then add it' : 'Claude, Gemini, ChatGPT or any other'}
+      title="Import a plan"
+      sub={x ? 'Check it, then add it' : 'Also habits, tasks and reminders'}
       foot={
         x ? (
           <View style={{ gap: 10 }}>
@@ -64,7 +64,10 @@ export default function Import() {
             <Btn small kind="soft" text="Not this" onPress={() => (setX(null), setErr(''))} />
           </View>
         ) : (
-          <Btn text="Paste" onPress={() => read(pasteText())} />
+          <View style={{ gap: 10 }}>
+            <Btn text="Paste" onPress={() => read(pasteText())} />
+            <Btn kind="soft" text="Choose a file" onPress={() => void pickText().then(t => t && read(t))} />
+          </View>
         )
       }
     >
@@ -72,11 +75,12 @@ export default function Import() {
       {!x && (
         <>
           <T style={{ marginTop: 10 }}>
-            Copy the AI's answer, then tap Paste. You can also share it to Nishta from the other app. You see everything before it is added.
+            Copy the text of a plan and tap Paste, or choose its file. You can also share it to Nishta from another app. You see everything
+            before it is added.
           </T>
           <Card style={{ marginTop: 18 }}>
             <T b size={16}>
-              Teach your AI
+              Let an AI write it
             </T>
             <T dim style={{ marginTop: 6 }}>
               Copy these instructions and send them to the AI once, or save them in its settings. Then ask, for example, "Add gym on Monday

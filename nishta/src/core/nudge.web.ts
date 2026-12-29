@@ -44,3 +44,4 @@ const clip = globalThis as { nishtaClip?: string };
 export const pasteText = () => clip.nishtaClip ?? '';
 export const takeShared = () => '';
 export const copyText = (t: string) => void (clip.nishtaClip = t);
+export const pickText = async () => clip.nishtaClip ?? '';

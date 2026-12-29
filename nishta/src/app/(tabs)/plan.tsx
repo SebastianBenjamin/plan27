@@ -131,9 +131,10 @@ export default function PlanTab() {
               <View style={{ gap: 10 }}>{rest.map(card)}</View>
             </>
           )}
-          {s.plans.length > 0 && (
-            <Btn small kind="soft" text="New plan" onPress={() => router.push('/newplan')} style={{ marginTop: 12 }} />
-          )}
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            {s.plans.length > 0 && <Btn small kind="soft" text="New plan" onPress={() => router.push('/newplan')} style={{ flex: 1 }} />}
+            <Btn small kind="soft" text="Import a plan" onPress={() => router.push('/import')} style={{ flex: 1 }} />
+          </View>
         </>
       )}
       {v === 'habits' && (
