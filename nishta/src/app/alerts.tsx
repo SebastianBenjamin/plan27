@@ -74,6 +74,7 @@ export default function Alerts() {
                 title={i.name}
                 sub={[i.must ? 'Must-do' : '', itemWords(i), i.remind ? pushWords(i) : ''].filter(Boolean).join(', ')}
                 on={i.remind}
+                onOpen={i.remind ? () => setOne(i) : undefined}
                 onChange={remind => (quiet(t => saveItem(t, { ...i, remind })), remind && setOne(i))}
               />
             ))}

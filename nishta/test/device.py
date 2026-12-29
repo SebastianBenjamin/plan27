@@ -85,6 +85,7 @@ def comes(word, minutes=4):
         if word in notes(): return
         time.sleep(5)
     raise AssertionError(f'no notification "{word}" after {minutes} minutes. Alarms: ' + sh('dumpsys', 'alarm')[:300])
+def press(a): b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
 def shade(on=True): sh('cmd', 'statusbar', 'expand-notifications' if on else 'collapse'); time.sleep(3)
 
 adb('logcat', '-c'); adb('logcat', '-G', '8M')
@@ -168,12 +169,10 @@ step('The other widgets', others)
 def set_way(name, *ways):
     link('nishta://alerts')
     for _ in range(6):
-        a = next((a for a in nodes() if a['class'] == 'android.widget.Switch' and a['content-desc'].startswith(name)), None)
-        if a and box(a)[3] < 2200: break
+        a = next((a for a in nodes() if a['text'] == name and box(a)[3] < 2200), None)
+        if a: break
         swipe()
-    assert a, 'no switch for ' + name; b = box(a); c = lambda: tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
-    c(); time.sleep(1.5)
-    if not find('How it shows'): c(); time.sleep(1.5)
+    assert a, 'no row for ' + name; press(a); time.sleep(1.5); has('How it shows')
     for w in ways: tap(w, wait=0.8)
     shot('way-' + ways[0].lower().replace(' ', '-')); tap('OK', scroll=2, wait=2)
 def alarm():
@@ -217,7 +216,6 @@ def swipehome(want, n=8):
         if a: return a
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
     raise AssertionError(f'"{want}" is on no home screen: ' + text()[:400])
-def press(a): b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
 def quick_task(name): link('nishta-quick://add'); time.sleep(2); typed(name); tap('Add', wait=5)
 def isdone(name): fresh(); tap('Whole day', wait=2); assert any(a['checked'] == 'true' and name in a['content-desc'] for a in nodes()), name + ' is not ticked in the app: ' + text()[:400]
 def list_tick():

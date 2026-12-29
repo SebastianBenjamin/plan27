@@ -449,8 +449,25 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (b: boo
     </Tap>
   );
 }
-export const SwitchRow = ({ title, sub, on, onChange }: { title: string; sub?: string; on: boolean; onChange: (b: boolean) => void }) => (
-  <Row title={title} sub={sub} right={<Switch label={title} on={on} onChange={onChange} />} />
+export const SwitchRow = ({
+  title,
+  sub,
+  on,
+  onChange,
+  onOpen,
+}: {
+  title: string;
+  sub?: string;
+  on: boolean;
+  onChange: (b: boolean) => void;
+  onOpen?: () => void;
+}) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View style={{ flex: 1 }}>
+      <Row title={title} sub={sub} onPress={onOpen} />
+    </View>
+    <Switch label={title} on={on} onChange={onChange} />
+  </View>
 );
 export function Stepper({ text, less, more }: { text: string; less: () => void; more: () => void }) {
   const { c, r } = useApp(),
