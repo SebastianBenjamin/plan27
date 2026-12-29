@@ -4,7 +4,7 @@ import { AppState, View } from 'react-native';
 import { newId } from '../../core/model';
 import { vault } from '../../core/nudge';
 import { quiet, say } from '../../store';
-import { Btn, Card, Err, Field, Label, Nothing, Page, Round, Sheet, Sure, SwitchRow, T, Tap } from '../../ui/kit';
+import { Btn, Card, Err, Field, Label, Nothing, Page, Sheet, Sure, SwitchRow, T, Tap } from '../../ui/kit';
 import { badPin, plainLength, Unlock } from '../../ui/Lock';
 import { useApp } from '../../ui/use';
 type Secret = { id: string; name: string; user: string; pass: string; note: string };
@@ -73,7 +73,7 @@ export default function VaultTab() {
   if (!made) return <Create onDone={enter} />;
   if (!open)
     return (
-      <Page tabs plain>
+      <Page tabs title="Vault" sub="Passwords, only on this phone">
         <Unlock title="Vault is locked" text="Passwords stay on this phone only." onOpen={enter} />
       </Page>
     );
@@ -85,17 +85,7 @@ export default function VaultTab() {
       tabs
       title="Vault"
       sub="Locks after 1 minute"
-      right={
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Round name="gear" label="Vault settings" onPress={() => (touch(), setSet(true))} />
-          <Round
-            name="plus"
-            main
-            label="Add a password"
-            onPress={() => (touch(), setEdit({ id: '', name: '', user: '', pass: '', note: '' }))}
-          />
-        </View>
-      }
+      add={{ label: 'Add a password', go: () => (touch(), setEdit({ id: '', name: '', user: '', pass: '', note: '' })) }}
     >
       {list.length > 4 && <Field label="Search" value={find} onChange={t => (touch(), setFind(t))} />}
       {!list.length && (
@@ -151,7 +141,10 @@ export default function VaultTab() {
         ))}
         {list.length > 0 && !l.length && <T dim>Nothing found.</T>}
       </View>
-      {list.length > 0 && <Btn small kind="soft" text="Lock it now" onPress={close} style={{ marginTop: 16 }} />}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+        <Btn small kind="soft" text="Lock it now" onPress={close} style={{ flex: 1 }} />
+        <Btn small kind="soft" text="PIN and lock" onPress={() => (touch(), setSet(true))} style={{ flex: 1 }} />
+      </View>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Change it' : 'New password'}>
         {edit && (
           <Edit

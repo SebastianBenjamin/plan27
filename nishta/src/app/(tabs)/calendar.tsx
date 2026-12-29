@@ -2,10 +2,25 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Linking, PanResponder, ScrollView, View } from 'react-native';
 import { blocks, calList, monthDays, move, Show, special, View as Kind, weekOf } from '../../core/cal';
-import { clock, Day, full, monday, monthName, monthOf, plural, short, today, utc, WEEK, WEEKDAY, weekday } from '../../core/dates';
+import {
+  clock,
+  Day,
+  full,
+  fullYear,
+  monday,
+  monthName,
+  monthOf,
+  plural,
+  short,
+  today,
+  utc,
+  WEEK,
+  WEEKDAY,
+  weekday,
+} from '../../core/dates';
 import { Due, isMust, shownAt } from '../../core/rules';
 import { Ask, DueSheets } from '../../ui/DueSheets';
-import { Btn, Chips, Page, Round, Seg, T, Tap } from '../../ui/kit';
+import { Btn, Chips, Dates, Page, Seg, T, Tap } from '../../ui/kit';
 import { Slide } from '../../ui/motion';
 import { useApp } from '../../ui/use';
 const LEFT = 42, // room for the hours
@@ -47,13 +62,12 @@ export default function Calendar() {
     [],
   );
   const a = monday(day),
-    title = view === 'day' ? full(day) : monthName(monthOf(view === 'week' ? a + 3 : day)),
-    sub =
+    title =
       view === 'day'
-        ? `${WEEKDAY[weekday(day)]}${day === now ? ', today' : ''}`
+        ? `${WEEK[weekday(day)]}, ${fullYear(day)}`
         : view === 'week'
-          ? `${short(a)} to ${short(a + 6)}`
-          : String(utc(day).getUTCFullYear()),
+          ? `${short(a)} to ${short(a + 6)} ${utc(a + 6).getUTCFullYear()}`
+          : monthName(monthOf(day), true),
     here = view === 'day' ? day === now : view === 'week' ? a === monday(now) : monthOf(day) === monthOf(now),
     open = (d: Day) => {
       setDir(0);
@@ -65,24 +79,11 @@ export default function Calendar() {
     <Page
       tabs
       fixed
-      title={title}
-      sub={sub || undefined}
-      right={
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Round name="left" label={`The ${what} before`} size={44} onPress={() => go(-1)} />
-          <Round name="right" label={`The next ${what}`} size={44} onPress={() => go(1)} />
-          <Round
-            name="plus"
-            main
-            label="Add a habit or task"
-            size={44}
-            onPress={() => router.push({ pathname: '/item', params: { day: String(Math.max(day, now)) } })}
-          />
-        </View>
-      }
+      title="Calendar"
+      sub="Your habits and tasks"
+      add={{ label: 'Add a habit or task', go: () => router.push({ pathname: '/item', params: { day: String(Math.max(day, now)) } }) }}
     >
       <Seg
-        style={{ marginTop: 12 }}
         items={[
           ['day', 'Day'],
           ['week', 'Week'],
@@ -96,7 +97,8 @@ export default function Calendar() {
           setView(v);
         }}
       />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, minHeight: 44 }}>
+      <Dates text={title} what={what} onMove={go} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, minHeight: 44 }}>
         <Chips
           items={[
             ['all', 'All'],

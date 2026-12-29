@@ -70,12 +70,7 @@ export default function Stats() {
     );
   };
   return (
-    <Page
-      tabs
-      onBack={() => router.navigate('/')}
-      title="Stats"
-      right={<Round name="gear" label="Settings" onPress={() => router.push('/settings')} />}
-    >
+    <Page tabs onBack={() => router.navigate('/')} title="Stats" sub="How well you keep it up">
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
         <Card main style={{ flex: 1 }}>
           <T size={14} color={c.on}>

@@ -6,7 +6,7 @@ import { full, monthName, monthOf } from '../../core/dates';
 import { newId, Share } from '../../core/model';
 import { productWords, toBuy } from '../../core/rules';
 import { act, quiet } from '../../store';
-import { Btn, Card, Err, Field, H, Icon, Nothing, Page, Round, Row, Sheet, T, Tap } from '../../ui/kit';
+import { Btn, Card, Err, Field, H, Icon, Nothing, Page, Dates, Row, Sheet, T, Tap } from '../../ui/kit';
 import { rs } from '../../ui/Products';
 import { Wipe } from '../../ui/motion';
 import { useApp } from '../../ui/use';
@@ -24,18 +24,9 @@ export default function Month() {
     rest = s.salary - used,
     col = [c.acc, c.two === c.acc ? c.mut : c.two, c.ink, c.mut, c.line];
   return (
-    <Page
-      tabs
-      title={monthName(m, true)}
-      sub="What to buy and how to split"
-      right={
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Round name="left" label="Month before" onPress={() => setM(m - 1)} />
-          <Round name="right" label="Next month" onPress={() => setM(m + 1)} />
-        </View>
-      }
-    >
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+    <Page tabs title="Buy" sub="Products and salary" add={{ label: 'Add a product', go: () => router.push('/product') }}>
+      <Dates text={monthName(m, true)} what="month" onMove={by => setM(m + by)} />
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <Card main style={{ flex: 1 }}>
           <T size={14} color={c.on}>
             Still to buy

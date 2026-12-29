@@ -6,7 +6,7 @@ import { plural } from '../../core/dates';
 import { Item, Plan } from '../../core/model';
 import { itemWords, phaseAt, phaseName, phaseReady, planState } from '../../core/rules';
 import { act, quiet } from '../../store';
-import { Btn, Card, H, Icon, Nothing, Page, Round, Row, Seg, Switch, T, Tap } from '../../ui/kit';
+import { Btn, Card, H, Icon, Nothing, Page, Row, Seg, Switch, T, Tap } from '../../ui/kit';
 import { Products } from '../../ui/Products';
 import { Bar } from '../../ui/motion';
 import { useApp } from '../../ui/use';
@@ -99,18 +99,13 @@ export default function PlanTab() {
     <Page
       tabs
       title="Plan"
-      sub="Plans, habits and products"
-      right={
-        <Round
-          main
-          name="plus"
-          label={v === 'plans' ? 'New plan' : v === 'products' ? 'Add a product' : 'Add a habit or task'}
-          onPress={() => router.push(v === 'plans' ? '/newplan' : v === 'products' ? '/product' : '/item')}
-        />
-      }
+      sub="Plans and habits"
+      add={{
+        label: v === 'plans' ? 'New plan' : v === 'products' ? 'Add a product' : 'Add a habit or task',
+        go: () => router.push(v === 'plans' ? '/newplan' : v === 'products' ? '/product' : '/item'),
+      }}
     >
       <Seg
-        style={{ marginTop: 14 }}
         items={[
           ['plans', 'Plans'],
           ['habits', 'Habits'],

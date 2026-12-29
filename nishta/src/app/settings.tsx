@@ -10,7 +10,7 @@ export default function Settings() {
   const { s, look } = useApp(),
     go = <Icon name="right" size={20} />;
   return (
-    <Page back title="Settings">
+    <Page back title="Settings" sub="Look, widgets, reminders and vault">
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 14 }}>
         <Row
           title="Appearance"

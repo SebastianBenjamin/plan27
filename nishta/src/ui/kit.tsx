@@ -623,6 +623,19 @@ function Pick({
   );
 }
 // ---------- Pages
+const BAR = 44;
+// The day, week or month that is shown, with an arrow on each side
+export function Dates({ text, what, onMove }: { text: string; what: string; onMove: (by: number) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+      <Round name="left" label={`The ${what} before`} size={BAR} onPress={() => onMove(-1)} />
+      <T b size={16} lines={1} live style={{ flex: 1, textAlign: 'center' }}>
+        {text}
+      </T>
+      <Round name="right" label={`The next ${what}`} size={BAR} onPress={() => onMove(1)} />
+    </View>
+  );
+}
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function Page({
   title,
@@ -635,6 +648,7 @@ export function Page({
   onBack,
   plain,
   fixed,
+  add,
 }: Kids & {
   title?: string;
   sub?: string;
@@ -645,38 +659,55 @@ export function Page({
   onBack?: () => void;
   plain?: boolean;
   fixed?: boolean; // no scrolling of its own
+  add?: { label: string; go: () => void }; // what the plus does here
 }) {
   const { c } = useApp();
+  const inner = back || onBack;
+  // The same bar on every page: a title, then add, reminders and settings on the main pages, or back on the ones inside them.
   const top = !plain && (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
-      {(back || onBack) && <Round name="left" label="Back" onPress={onBack ?? goBack} />}
-      <View style={{ flex: 1 }}>
-        <T b size={back || onBack ? 21 : 25} head lines={2}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        height: 64,
+        paddingHorizontal: 20,
+        width: '100%',
+        maxWidth: 620,
+        alignSelf: 'center',
+      }}
+    >
+      {inner && <Round name="left" label="Back" size={BAR} onPress={onBack ?? goBack} />}
+      <View style={{ flex: 1, marginLeft: inner ? 4 : 0 }}>
+        <T b size={22} head lines={1}>
           {title}
         </T>
         {!!sub && (
-          <T dim size={14}>
+          <T dim size={13} lines={1}>
             {sub}
           </T>
         )}
       </View>
       {right}
+      {!inner && (
+        <>
+          {add && <Round name="plus" main label={add.label} size={BAR} onPress={add.go} />}
+          <Round name="bell" label="Reminders" size={BAR} onPress={() => router.push('/alerts')} />
+          <Round name="gear" label="Settings" size={BAR} onPress={() => router.push('/settings')} />
+        </>
+      )}
     </View>
   );
   return (
     <SafeAreaView edges={tabs ? ['top'] : ['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        {fixed && (
-          <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
-            {top}
-            {children}
-          </View>
-        )}
+        {top}
+        {fixed && <View style={{ flex: 1, paddingHorizontal: 20, width: '100%', maxWidth: 620, alignSelf: 'center' }}>{children}</View>}
         {!fixed && (
           <ScrollView
             contentContainerStyle={{
               paddingHorizontal: 20,
-              paddingTop: 16,
+              paddingTop: plain ? 16 : 0,
               paddingBottom: 28,
               flexGrow: 1,
               width: '100%',
@@ -686,7 +717,6 @@ export function Page({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {top}
             {enterAll(children)}
           </ScrollView>
         )}

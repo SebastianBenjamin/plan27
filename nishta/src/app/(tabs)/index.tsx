@@ -40,38 +40,23 @@ export default function Today() {
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Tap onPress={() => setCal(true)} label={`${WEEKDAY[weekday(d)]} ${full(d)}. Choose another day`} style={{ flex: 1 }}>
-        <T b size={25}>
-          {WEEKDAY[weekday(d)]}
-        </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <T dim size={14} lines={1} style={{ flexShrink: 1 }}>
-            {full(d)}
-            {d === now ? week : `, ${inDays(d - now)}`}
+          <T b size={16} lines={1} style={{ flexShrink: 1 }}>
+            {WEEKDAY[weekday(d)]} {full(d)}
           </T>
-          <Icon name="down" size={16} color={c.mut} />
+          <Icon name="down" size={18} color={c.mut} />
         </View>
       </Tap>
       {of > 0 && (
-        <Tap
-          onPress={() => router.push('/stats')}
-          label={`${st.ok.length} of ${plural(of, 'must-do')} done. Open stats`}
-          style={{ alignItems: 'flex-end' }}
-        >
-          <T b size={17} color={c.tint}>
-            {st.ok.length} of {of}
-          </T>
-          <T dim size={12}>
-            must-dos
-          </T>
+        <Tap onPress={() => router.push('/stats')} label={`${st.ok.length} of ${plural(of, 'must-do')} done. Open stats`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <T b size={14.5} color={c.tint}>
+              {st.ok.length} of {of} must-dos
+            </T>
+            <Icon name="right" size={16} color={c.tint} />
+          </View>
         </Tap>
       )}
-      <Round name="bell" label="Reminders" onPress={() => router.push('/alerts')} />
-      <Round
-        name="plus"
-        label="Add a habit or task"
-        main
-        onPress={() => router.push({ pathname: '/item', params: { day: String(Math.max(d, now)) } })}
-      />
     </View>
   );
   const tile = (y: Due) => {
@@ -193,7 +178,12 @@ export default function Today() {
     );
   };
   return (
-    <Page tabs plain>
+    <Page
+      tabs
+      title="Today"
+      sub={d === now ? (plan ? `${plan.name}${week}` : 'What to do now') : inDays(d - now)}
+      add={{ label: 'Add a habit or task', go: () => router.push({ pathname: '/item', params: { day: String(Math.max(d, now)) } }) }}
+    >
       {head}
       {day === null || day === now ? (
         <Seg

@@ -6,7 +6,7 @@ import type { Item, Quiet, Settings } from '../core/model';
 import { allowed, askNotes, settings } from '../core/nudge';
 import { itemWords } from '../core/rules';
 import { quiet } from '../store';
-import { Btn, Card, Chips, H, Page, Round, Sheet, SwitchRow, T, TimeRow } from '../ui/kit';
+import { Btn, Card, Chips, H, Page, Sheet, SwitchRow, T, TimeRow } from '../ui/kit';
 import { useApp } from '../ui/use';
 import { PushPick, pushWords } from '../ui/PushPick';
 export default function Alerts() {
@@ -33,12 +33,7 @@ export default function Alerts() {
     );
   const box = { paddingHorizontal: 16, paddingVertical: 4 };
   return (
-    <Page
-      back
-      title="Reminders"
-      sub="Set on this phone, no internet needed"
-      right={<Round name="gear" label="Settings" onPress={() => router.push('/settings')} />}
-    >
+    <Page back title="Reminders" sub="Set on this phone, no internet needed">
       {!ok.notes && (
         <Card main style={{ marginTop: 14 }}>
           <T b color={c.on}>
