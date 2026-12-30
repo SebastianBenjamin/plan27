@@ -46,6 +46,8 @@ jobs:
     if: ${{ !cancelled() && needs.build.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
+    strategy: { fail-fast: false, matrix: { part: [old, write] } }
+    env: { PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4
       - id: apk
@@ -67,13 +69,13 @@ jobs:
           ram-size: 6144M
           cores: 4
           enable-hw-keyboard: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           working-directory: nishta
           script: python3 test/device.py app-release.apk
       - name: Keep the pictures on their own branch
         if: always()
         run: |
           mkdir -p small && cd small && gzip -9 -c ../out/logcat.txt > logcat.txt.gz || true
-          git init -q -b nishta-pictures . && git add -A
+          git init -q -b "nishta-pictures-$PART" . && git add -A
           git -c user.name=device -c user.email=device@users.noreply.github.com commit -qm "Pictures of run $GITHUB_RUN_ID"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" nishta-pictures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "nishta-pictures-$PART"

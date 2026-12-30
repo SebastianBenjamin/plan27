@@ -82,7 +82,8 @@ export function Drawing({
 }
 export function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   const [w, setW] = useState(Math.min(useWindowDimensions().width, 620) - 40);
-  return [w, e => setW(e.nativeEvent.layout.width)];
+  // A page behind another one has no width for a moment
+  return [w, e => e.nativeEvent.layout.width > 0 && setW(e.nativeEvent.layout.width)];
 }
 export function Photo({ f, s, owner, w, r }: { f: Media; s?: Stroke[]; owner: string; w: number; r: number }) {
   const { c } = useApp(),

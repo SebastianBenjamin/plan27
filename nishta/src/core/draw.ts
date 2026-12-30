@@ -97,5 +97,11 @@ export const addPoint = (p: number[], x: number, y: number) => {
   if (n >= 2 && Math.hypot(x - p[n - 2], y - p[n - 1]) < 4) return p;
   return [...p, Math.round(x), Math.round(y)];
 };
+// How tall a drawing is on the page: down to its last line, not the whole sheet
+export const heightOf = (l: Stroke[], most: number) => {
+  let y = 0;
+  for (const s of l) for (let i = 1; i < s.p.length; i += 2) y = Math.max(y, s.p[i] + s.w / 2);
+  return Math.round(Math.min(most, Math.max(320, y + 50)));
+};
 export const tooSmall = (s: Stroke) => s.k !== 'free' && Math.hypot(s.p[s.p.length - 2] - s.p[0], s.p[s.p.length - 1] - s.p[1]) < 14;
 export type Pal = Pick<Colors, 'ink' | 'card' | 'line'>;

@@ -163,7 +163,11 @@ export const setBlocks = (f: (l: Block[]) => Block[]) => change(d => ({ ...d, bl
 export const setFocus = (id?: string) => {
   if (book.focus !== id) book = { ...book, focus: id };
 };
-export const put = (l: Block[]) => setBlocks(b => insert(b, l, book.focus));
+// The next thing goes after this one
+export const put = (l: Block[]) => {
+  setBlocks(b => insert(b, l, book.focus));
+  setFocus(l[l.length - 1]?.id);
+};
 let didNow: ((day: Day) => Did[]) | undefined;
 export const whatDid = (f: (day: Day) => Did[]) => (didNow = f);
 export function flush() {

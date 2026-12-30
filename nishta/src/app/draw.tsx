@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { peek, put, setBlocks, touch, useBook } from '../book';
-import { addPoint, drawingSvg, Ink, INKS, inkOf, near, Shape, Stroke, tooSmall } from '../core/draw';
+import { addPoint, drawingSvg, heightOf, Ink, INKS, inkOf, near, Shape, Stroke, tooSmall } from '../core/draw';
 import { newId } from '../core/model';
 import type { Block, Paper } from '../core/pages';
 import type { IconName } from '../ui/icons';
@@ -52,8 +52,9 @@ export default function DrawPage() {
     [box, setBox] = useState({ w: 0, h: 0 }),
     main = photo ? '#ffffff' : c.ink;
   useSecret(!!doc?.lock);
-  // The sheet keeps the shape it was made with, on any screen
-  const ratio = photo ? (photo.f.h ?? 3) / (photo.f.w ?? 4) : old?.k === 'draw' ? old.h / 1000 : box.w ? Math.min(1.7, box.h / box.w) : 1,
+  const page = box.w ? Math.min(1.7, box.h / box.w) : 1,
+    // An older drawing gets the whole sheet back to go on with
+    ratio = photo ? (photo.f.h ?? 3) / (photo.f.w ?? 4) : old?.k === 'draw' ? Math.max(old.h / 1000, page) : page,
     w = box.w ? Math.min(box.w, box.h / ratio) : 0,
     h = w * ratio;
   const now = useRef({ list, tool, shape, ink, wide, w, live: null as Stroke | null, wiped: null as Stroke[] | null });
@@ -145,12 +146,12 @@ export default function DrawPage() {
               b.id !== old.id
                 ? b
                 : b.k === 'photo' || b.k === 'draw'
-                  ? ({ ...b, s: o.list, ...(b.k === 'draw' ? { paper: o.paper } : {}) } as Block)
+                  ? ({ ...b, s: o.list, ...(b.k === 'draw' ? { paper: o.paper, h: heightOf(o.list, o.h) } : {}) } as Block)
                   : b,
             )
             .filter(b => !(b.k === 'draw' && b.id === old.id && !o.list.length)),
         );
-      else if (o.list.length) put([{ id: newId(), k: 'draw', s: o.list, h: Math.round(o.h), paper: o.paper }]);
+      else if (o.list.length) put([{ id: newId(), k: 'draw', s: o.list, h: heightOf(o.list, o.h), paper: o.paper }]);
     },
     [],
   );

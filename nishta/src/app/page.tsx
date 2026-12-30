@@ -230,6 +230,7 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
           />
         </View>
       )}
+      {a.sheets}
       <BlockMenu b={menu} all={doc.blocks} onClose={() => setMenu(null)} />
       <Sheet
         open={sheet === 'task'}
