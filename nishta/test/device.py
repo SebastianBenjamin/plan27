@@ -421,6 +421,11 @@ step('Keep a copy, lose everything, bring it back', copy, 'write')
 def icon():
     link('nishta://look'); tap('Steps', scroll=9, wait=4); x = sh('cmd', 'package', 'resolve-activity', '--brief', '-c', 'android.intent.category.LAUNCHER', APP); assert 'IconSteps' in x, x[:300]
 step('Change the app icon', icon)
+def themes():
+    # New fonts and pictures, in the app and on the widgets that are on the home screen
+    for name, colour in (('Orbit', None), ('Kite', None), ('Zip', 'Honey'), ('Tune', None)):
+        link('nishta://look'); [swipe(False) for _ in range(4)]; tap(colour or "Theme's own", scroll=2, wait=2); shot('colours-' + name.lower()); tap(name, scroll=14, wait=4); link('nishta://'); shot('theme-' + name.lower()); home(); time.sleep(6); shot('widgets-' + name.lower())
+step('New themes and colours, app and widgets', themes)
 def starts():
     for i in range(12): stop(); sh('am', 'start', '-W', '-n', f'{APP}/.IconSteps'); time.sleep(2.5); assert APP in front(), f'start {i} closed'
 step('Twelve starts in a row', starts)
