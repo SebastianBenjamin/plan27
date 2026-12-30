@@ -115,7 +115,7 @@ def icon_time():
     link('nishta://alerts'); x = text(); assert 'Notifications are off' not in x, x[:300]
 step('Notifications are allowed', icon_time)
 def pages():
-    for p, w in [('calendar', 'Must-dos'), ('plan?v=buy', 'Still to buy'), ('write', 'Journal'), ('ready', 'Packing'), ('copy', 'Password for the file'), ('plan', 'Run 5 km'), ('stats', 'Streak'), ('look', 'Weave'), ('widgets', 'Quick add'), ('settings', 'Your data'), ('vault', 'Choose a PIN'), ('reset', 'Next week')]:
+    for p, w in [('calendar', 'Must-dos'), ('plan?v=buy', 'Still to buy'), ('write', 'Journal'), ('ready', 'Packing'), ('copy', 'Password for the file'), ('plan?v=plans', 'Run 5 km'), ('stats', 'Streak'), ('look', 'Weave'), ('widgets', 'Quick add'), ('settings', 'Your data'), ('vault', 'Choose a PIN'), ('reset', 'Next week')]:
         link('nishta://' + p); shot('page-' + re.sub(r'\W+', '-', p))
         for _ in range(9 if p == 'look' else 3):
             if find(w): break

@@ -242,7 +242,10 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
                 setSheet('');
                 flush();
                 // "Tomorrow: run" is a task for the day after this page, called "Run"
-                const q = quick(taskName(t), day ?? now),
+                const q = quick(
+                    taskName(t).replace(/^((?:on |next )?[a-z]+):(?=\s)/i, (x, w) => (quick(w, now).dated ? w : x)),
+                    day ?? now,
+                  ),
                   said = q.name.replace(/^[\s:,.;-]+/, '');
                 router.push({
                   pathname: '/item',
