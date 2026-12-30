@@ -48,9 +48,9 @@ export default function Settings() {
       <View style={{ marginTop: 12 }}>
         <Sure
           text="Delete everything and start again"
-          again="Tap again. This cannot be undone."
+          again="Tap again. Your journal, locked notes and passwords go too."
           onPress={() => {
-            eraseBook();
+            eraseBook(true);
             vault.erase();
             eraseAll();
             router.dismissAll?.();

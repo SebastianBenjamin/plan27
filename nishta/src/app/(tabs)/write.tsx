@@ -20,7 +20,7 @@ import {
   whenWords,
 } from '../../core/pages';
 import { quiet } from '../../store';
-import { Gate } from '../../ui/Gate';
+import { Gate, useSecret } from '../../ui/Gate';
 import { Btn, Card, Field, H, Icon, Nothing, Page, Seg, T, Tap } from '../../ui/kit';
 import { Mood, MoodPick } from '../../ui/Pages';
 import { useApp } from '../../ui/use';
@@ -222,13 +222,15 @@ function TodayMood() {
 }
 function Notes() {
   const { s, now, c, r } = useApp(),
-    { titles } = useBook(),
+    { titles, open: unlocked } = useBook(),
     name = (n: Note) => (n.lock ? (titles[n.id] ?? 'Locked note') : titleOf(n)),
     [q, setQ] = useState(''),
     list = s.notes.filter(n => found(n, q)).sort(byNew),
     top = q ? [] : pinned(s),
     first = top[0],
     rest = list.filter(n => n.id !== first?.id);
+  // The names of locked notes are private too
+  useSecret(unlocked && s.notes.some(n => n.lock));
   const open = (n: Note) => router.push({ pathname: '/page', params: { id: n.id } });
   const f = first && ticks(first.blocks),
     lines = first ? first.blocks.flatMap(b => (b.k === 'list' ? b.items.filter(i => i.t.trim()) : [])) : [];

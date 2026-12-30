@@ -2,11 +2,11 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { change, closeDoc, deleteDoc, enter, flush, lockNote, openDay, openNote, startNote, useBook } from '../book';
+import { change, closeDoc, deleteDoc, enter, flush, lockNote, openDay, openNote, peek, startNote, useBook } from '../book';
 import { Day, full, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { newId } from '../core/model';
 import { vault } from '../core/nudge';
-import { Block, Did, fresh, isEmpty, linesOf, taskName } from '../core/pages';
+import { Block, Did, didOf, fresh, isEmpty, linesOf, taskName } from '../core/pages';
 import { quick } from '../core/quick';
 import { dayList, shownAt } from '../core/rules';
 import { act, load, quiet, say } from '../store';
@@ -21,11 +21,23 @@ export const didOn = (day: Day): Did[] => {
   const s = load();
   return dayList(s, day, day)
     .filter(x => x.mark)
-    .map(x => ({ name: x.item.name, at: shownAt(s, x, day), done: x.mark!.s === 'done', why: x.mark!.why }));
+    .map(x => ({
+      id: x.item.id,
+      ...(x.item.hidden ? { own: true } : {}),
+      name: x.item.name,
+      at: shownAt(s, x, day),
+      done: x.mark!.s === 'done',
+      why: x.mark!.why,
+    }));
 };
-export default function PagePage() {
-  const q = useLocalSearchParams<{ day?: string; id?: string; from?: string }>(),
-    { s, now } = useApp(),
+type Q = { day?: string; id?: string; from?: string };
+// A widget can ask for today while another day is open
+export default function PageOf() {
+  const q = useLocalSearchParams<Q>();
+  return <PagePage key={`${q.day}/${q.id}/${q.from}`} q={q} />;
+}
+function PagePage({ q }: { q: Q }) {
+  const { s, now } = useApp(),
     { open, doc } = useBook(),
     // The day it was opened for, also after midnight
     [day] = useState<Day | undefined>(() => (q.id || q.from === 'new' ? undefined : q.day ? Number(q.day) : now)),
@@ -42,8 +54,15 @@ export default function PagePage() {
   }, [ok, id]);
   const key = day !== undefined ? `j-${day}` : id;
   useEffect(() => () => closeDoc(key), [key]);
-  useFocusEffect(useCallback(() => flush, []));
-  if (day !== undefined && (day > now + 1 || !Number.isFinite(day)) && !(open && doc?.day === day && !doc.fresh))
+  useFocusEffect(
+    useCallback(() => {
+      // Another page was opened on top of this one
+      const d = peek().doc;
+      if (ok && d && d.key !== key) day !== undefined ? openDay(day) : id && openNote(id);
+      return flush;
+    }, [ok, key]),
+  );
+  if (day !== undefined && (day > now || !Number.isFinite(day)) && !(open && doc?.day === day && !doc.fresh))
     return (
       <Page back title="Journal">
         <Nothing
@@ -77,8 +96,7 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
     [sheet, setSheet] = useState<'' | 'task' | 'mine'>(''),
     [name, setName] = useState(''),
     [key, setKey] = useState(false),
-    live = day === undefined ? [] : didOn(day),
-    did = live.length >= (doc.did?.length ?? 0) ? live : doc.did!,
+    did = day === undefined ? [] : didOf(doc.did, didOn(day), k => s.items.some(i => i.id === k)),
     lines = linesOf(doc),
     empty = doc.blocks.every(isEmpty),
     solo = doc.blocks.length === 1;
@@ -235,7 +253,7 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
         sub="You choose the day and the time next. The line stays here."
       >
         <View style={{ gap: 8 }}>
-          {lines.slice(0, 40).map(t => (
+          {lines.slice(0, 200).map(t => (
             <Tap
               key={t}
               onPress={() => {

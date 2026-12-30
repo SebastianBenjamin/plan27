@@ -194,13 +194,25 @@ object Books {
     if (owner != OPEN && keep.isEmpty()) media(c, owner).deleteRecursively()
   }
   fun empty(d: File) { d.listFiles()?.forEach { it.deleteRecursively() } }
-  fun erase(c: Context) { root(c).deleteRecursively(); empty(shown(c)); empty(passing(c)) }
+  /** all: everything. Else what the vault locks; the media of open notes stays. */
+  fun erase(c: Context, all: Boolean) {
+    if (all) root(c).deleteRecursively()
+    else { boxes(c).deleteRecursively(); owners(c).forEach { if (it != OPEN) media(c, it).deleteRecursively() } }
+    empty(shown(c)); empty(passing(c))
+  }
+  /** What the camera or the microphone left in the cache is not needed once it is kept. */
+  fun used(c: Context, u: Uri) {
+    if (u.scheme != "file") return
+    val f = File(u.path!!).canonicalFile
+    if (f.path.startsWith(passing(c).canonicalPath + File.separator) || f.path.startsWith(shown(c).canonicalPath + File.separator)) f.delete()
+  }
 
   // ---------- To other apps
   fun uri(c: Context, f: File): Uri = FileProvider.getUriForFile(c, c.packageName + ".nishta.files", f)
   /** A file with its own name, ready for another app. */
-  fun pass(c: Context, name: String): File {
-    val d = File(passing(c), System.nanoTime().toString(36)).apply { mkdirs() }
+  fun pass(c: Context, name: String, locked: Boolean = false): File {
+    // A locked one goes away again when its page closes
+    val d = File(if (locked) shown(c) else passing(c), System.nanoTime().toString(36)).apply { mkdirs() }
     return File(d, name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").trim().trimStart('.').takeLast(100).ifEmpty { "file" })
   }
   fun view(c: Context, f: File, mime: String) = Intent(Intent.ACTION_VIEW).setDataAndType(uri(c, f), mime)

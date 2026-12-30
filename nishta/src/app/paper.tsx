@@ -26,6 +26,7 @@ export default function PaperPage() {
   const pick = async (what: 'photo' | 'picture') => {
     const [p] = await away(() => phone.pick(what)).catch(() => []);
     if (!p) return;
+    touch();
     setBusy('Looking for the edges');
     try {
       const s = await phone.paper(p.uri);

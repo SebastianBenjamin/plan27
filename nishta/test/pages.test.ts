@@ -180,3 +180,17 @@ test('a photo moves past a long text one paragraph at a time', () => {
   l = P.shift(P.shift(P.shift(l, 'f1', 1), 'f1', 1), 'f1', 1);
   assert.deepEqual(shape(l), ['one\ntwo\nthree', 'photo', '']);
 });
+test('every heading has a line under it to write on', () => {
+  const l = P.tidy([T('Agenda', true), T('Decided', true), T('Next', true)]);
+  assert.deepEqual(shape(l), ['Agenda', '', 'Decided', '', 'Next', '']);
+  // They are not kept, and come back when the page is opened again
+  assert.deepEqual(shape(P.packed({ title: '', blocks: l }).blocks), ['Agenda', 'Decided', 'Next']);
+  assert.deepEqual(shape(P.tidy([T('To buy', true), P.listBlock(['Milk'])])), ['To buy', 'list', '']);
+});
+test('what was done stays with the page when a habit is deleted, and an untick counts', () => {
+  const d = (id: string): P.Did => ({ id, name: id, at: '', done: true });
+  assert.deepEqual(
+    P.didOf([d('gone'), d('run'), d('gym')], [d('gym')], id => id !== 'gone').map(x => x.id),
+    ['gym', 'gone'],
+  );
+});

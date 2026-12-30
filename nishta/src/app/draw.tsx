@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { peek, put, setBlocks, touch, useBook } from '../book';
+import { put, setBlocks, touch, useBook } from '../book';
 import { addPoint, drawingSvg, heightOf, Ink, INKS, inkOf, near, Shape, Stroke, tooSmall } from '../core/draw';
 import { newId } from '../core/model';
 import type { Block, Paper } from '../core/pages';
@@ -37,7 +37,9 @@ export default function DrawPage() {
   const q = useLocalSearchParams<{ b?: string }>(),
     { doc } = useBook(),
     { c, r } = useApp(),
-    old = doc?.blocks.find(b => b.id === q.b),
+    // What it was when it was opened; the page itself changes with every line
+    [old] = useState(() => doc?.blocks.find(b => b.id === q.b)),
+    [id] = useState(() => old?.id ?? newId()),
     photo = old?.k === 'photo' ? old : undefined,
     [first] = useState<Stroke[]>(() => (old?.k === 'draw' || old?.k === 'photo' ? (old.s ?? []) : [])),
     [list, setList] = useState(first),
@@ -129,33 +131,23 @@ export default function DrawPage() {
     setPast(p => [...p, was].slice(-60));
     setList(n.list);
   };
-  // Leaving keeps what was drawn, with Done and with Back
-  const out = useRef({ list, h: ratio * 1000, paper });
-  out.current = { list, h: ratio * 1000, paper };
-  useEffect(
-    () => () => {
-      const o = out.current;
-      if (!peek().doc || o.list === first) {
-        if (old?.k === 'draw' && old.paper !== o.paper)
-          setBlocks(l => l.map(b => (b.id === old.id && b.k === 'draw' ? { ...b, paper: o.paper } : b)));
-        return;
-      }
-      if (old)
-        setBlocks(l =>
-          l
-            .map(b =>
-              b.id !== old.id
-                ? b
-                : b.k === 'photo' || b.k === 'draw'
-                  ? ({ ...b, s: o.list, ...(b.k === 'draw' ? { paper: o.paper, h: heightOf(o.list, o.h) } : {}) } as Block)
-                  : b,
-            )
-            .filter(b => !(b.k === 'draw' && b.id === old.id && !o.list.length)),
-        );
-      else if (o.list.length) put([{ id: newId(), k: 'draw', s: o.list, h: heightOf(o.list, o.h), paper: o.paper }]);
-    },
-    [],
-  );
+  // Every finished line is on the page at once, so nothing is lost when the phone rings or the journal locks
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!doc || (!begun.current && list === first && (old?.k !== 'draw' || old.paper === paper))) return;
+    begun.current = true;
+    const now = doc.blocks.find(b => b.id === id);
+    if (photo) return setBlocks(l => l.map(b => (b.id === id && b.k === 'photo' ? { ...b, s: list } : b)));
+    if (!now) return list.length ? put([{ id, k: 'draw', s: list, h: heightOf(list, ratio * 1000), paper }]) : undefined;
+    setBlocks(l =>
+      list.length
+        ? l.map(b => (b.id === id && b.k === 'draw' ? { ...b, s: list, paper, h: heightOf(list, ratio * 1000) } : b))
+        : l.filter(b => b.id !== id),
+    );
+  }, [list, paper]);
+  useEffect(() => {
+    if (!doc) goBack();
+  }, [!doc]);
   useEffect(() => void (last = { ink, wide }), [ink, wide]);
   // What is finished is one picture; only the line under the finger is drawn again
   const liveXml = live ? drawingSvg([live], ratio * 1000, main) : '';

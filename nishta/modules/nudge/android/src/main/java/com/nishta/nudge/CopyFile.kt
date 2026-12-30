@@ -84,6 +84,10 @@ object CopyFile {
     fun mine(n: String) = what.any { n.startsWith(it) }
     val s = stage(c)
     val pages = File(s, "box").listFiles()?.filter { mine(it.name) } ?: emptyList()
+    // Nothing is touched when it cannot be finished: enough room, and an open vault for what is locked
+    val need = s.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    if (need + 20_000_000L > c.filesDir.usableSpace) throw IOException("full")
+    if (vault || pages.isNotEmpty()) Books.key()
     var n = 0
     File(s, "media").listFiles()?.forEach { o ->
       if (mine(o.name)) o.listFiles()?.forEach { f ->

@@ -5,7 +5,23 @@ import type { Day } from './core/dates';
 import { today } from './core/dates';
 import { newId, State } from './core/model';
 import { vault } from './core/nudge';
-import { blank, Block, Did, entryOf, filesOf, Index, insert, newNote, Note, packed, saveNote, Sheet, tidy, titleOf } from './core/pages';
+import {
+  blank,
+  Block,
+  Did,
+  didOf,
+  entryOf,
+  filesOf,
+  Index,
+  insert,
+  newNote,
+  Note,
+  packed,
+  saveNote,
+  Sheet,
+  tidy,
+  titleOf,
+} from './core/pages';
 import { phone, trouble } from './core/phone';
 import { load, quiet, say, takeOver } from './store';
 export const IDLE = 5 * 60_000;
@@ -26,7 +42,24 @@ let book: Book = { open: false, index: {}, doc: null, titles: {} },
   dirty = false,
   timer: ReturnType<typeof setTimeout> | undefined,
   picking = 0,
+  moving = false,
+  seen = 0, // when something was touched last
+  stay = 0, // how long the next time in the background may take
   seenAt = 0;
+// What to do as soon as the journal is open again
+let later: (() => void)[] = [];
+// Media that can still be brought back with Undo
+const held = new Set<string>();
+// A recording or a drawing that is not on its page yet puts itself there before the lock closes
+const keepers = new Set<() => Promise<void> | void>();
+export const beforeLock = (f: () => Promise<void> | void) => {
+  keepers.add(f);
+  return () => void keepers.delete(f);
+};
+export function keepAll(): Promise<unknown> | undefined {
+  const l = [...keepers].map(f => f()).filter(Boolean);
+  return l.length ? Promise.all(l).catch(() => {}) : undefined;
+}
 const subs = new Set<() => void>(),
   tell = (p: Partial<Book>) => {
     book = { ...book, ...p };
@@ -42,7 +75,10 @@ export const peek = () => book;
 export const boxOf = (day: Day) => `j-${day}`;
 export const noteBox = (id: string) => `n-${id}`;
 // ---------- The lock
-export const touch = () => vault.touch();
+export const touch = () => {
+  seen = Date.now();
+  vault.touch();
+};
 // After the PIN was right
 export function enter() {
   try {
@@ -52,6 +88,10 @@ export function enter() {
     tell({ open: true, index: rebuild(), titles: readTitles() });
   }
   touch();
+  const l = later;
+  later = [];
+  l.forEach(f => f());
+  sweepLocked();
 }
 function readTitles() {
   const out: Record<string, string> = {};
@@ -76,7 +116,16 @@ function rebuild(): Index {
   phone.write('index', JSON.stringify(x));
   return x;
 }
+let closing = false;
 export function lockBook() {
+  if (closing) return;
+  const wait = keepAll();
+  if (!wait) return shut();
+  // The key stays for the moment it takes to encrypt a recording
+  closing = true;
+  void wait.then(() => ((closing = false), shut()));
+}
+function shut() {
   flush();
   vault.lock();
   phone.hide();
@@ -84,7 +133,8 @@ export function lockBook() {
 }
 // Still open? Looked at every few seconds, and locks when nothing was touched for a while.
 export function check() {
-  if (book.open && !vault.open(IDLE)) lockBook();
+  const long = picking ? Date.now() - picking > PICKING : Date.now() - seen > IDLE;
+  if (book.open && (long || !vault.open(24 * 3600_000))) lockBook();
   return book.open;
 }
 setInterval(check, 5000);
@@ -99,15 +149,23 @@ export async function away<X>(f: () => Promise<X>): Promise<X> {
     if (book.open) touch();
   }
 }
+// A video plays in a window of its own, for as long as it lasts
+export const stayFor = (ms: number) => (stay = ms);
 let left = 0;
+// How long the app may be away before it locks, asked when it went to the background
+export const mayBeAway = () => (picking ? PICKING : AWAY + stay);
+let limit = AWAY;
 AppState.addEventListener('change', x => {
   if (x === 'background') {
     left = Date.now();
+    // Android gives the photo back before it says that the app is in front again
+    limit = mayBeAway();
+    stay = 0;
     flush();
     phone.pause();
   }
   if (x === 'active' && left) {
-    if (book.open && Date.now() - left > (picking ? PICKING : AWAY)) lockBook();
+    if (book.open && Date.now() - left > limit) lockBook();
     left = 0;
     refreshNote();
   }
@@ -198,8 +256,8 @@ export function flush() {
         phone.drop(d.owner);
         delete index[d.day];
       } else {
-        const did = didNow?.(d.day);
-        phone.write(d.owner, JSON.stringify({ ...p, did: did?.length ? did : d.did }));
+        const did = didOf(d.did, didNow?.(d.day) ?? [], id => load().items.some(i => i.id === id));
+        phone.write(d.owner, JSON.stringify({ ...p, did: did.length ? did : undefined }));
         index[d.day] = entryOf(p);
       }
       phone.write('index', JSON.stringify(index));
@@ -277,28 +335,125 @@ export async function lockNote(on: boolean): Promise<string> {
   if (!load().notes.some(n => n.id === d.id)) quiet(s => saveNote(s, newNote({ id: d.id!, title: d.title })), true);
   const old = load().notes.find(n => n.id === d.id)!;
   if (dirty) return 'It could not be saved. Try again.';
+  if (moving) return 'It is still busy. Try again in a moment.';
   const to = on ? noteBox(d.id) : 'open',
-    p = packed<Sheet>({ title: d.title, blocks: d.blocks }),
-    ids = filesOf(d.blocks),
-    at = Date.now();
+    id = d.id,
+    ids = filesOf(d.blocks);
+  moving = true;
   try {
     // The new place is complete before the old one goes
-    if (on) phone.write(to, JSON.stringify(p));
+    if (on) phone.write(to, JSON.stringify(packed<Sheet>({ title: d.title, blocks: d.blocks })));
     await phone.move(ids, d.owner, to);
-    quiet(s =>
-      saveNote(s, on ? { id: old.id, title: '', blocks: [], lock: true, made: old.made, at } : { ...old, ...p, lock: undefined, at }),
-    );
+    // What was typed while a large video moved belongs to it too
+    flush();
+    const now = book.doc?.id === id ? book.doc : null,
+      raw = !now && !on ? phone.read(noteBox(id)) : null,
+      was = now ?? (raw ? (JSON.parse(raw) as Sheet) : (load().notes.find(n => n.id === id) ?? d)),
+      p = packed<Sheet>({ title: was.title, blocks: was.blocks }),
+      at = Date.now();
+    if (on) phone.write(to, JSON.stringify(p));
+    dirty = false;
+    quiet(s => saveNote(s, on ? { id, title: '', blocks: [], lock: true, made: old.made, at } : { ...old, ...p, lock: undefined, at }));
     if (!on) {
-      phone.drop(noteBox(d.id));
-      phone.sweep(noteBox(d.id), []);
+      phone.drop(noteBox(id));
+      phone.sweep(noteBox(id), []);
     }
     phone.hide();
     seenAt = at;
-    tell({ doc: { ...d, lock: on, owner: to, fresh: false }, titles: { ...book.titles, [d.id]: titleOf(p) } });
+    tell({
+      ...(now ? { doc: { ...now, lock: on, owner: to, fresh: false } } : {}),
+      titles: { ...book.titles, [id]: titleOf(p) },
+    });
     return '';
   } catch (e) {
     if (on) phone.drop(to);
     return trouble(e) === 'full' ? 'There is not enough room on the phone to do this.' : 'That did not work. Nothing was changed.';
+  } finally {
+    moving = false;
+  }
+}
+// ---------- Undo, also after the page was left
+const goneBox = (day: Day) => `x-${day}`;
+const setIndex = (x: Index) => {
+  phone.write('index', JSON.stringify(x));
+  const l = Object.keys(x).map(Number);
+  quiet(s => ({ ...s, wrote: l.length ? Math.max(...l) : undefined }));
+  tell({ index: x });
+};
+// Now, or as soon as the journal is open again
+const whenOpen = (f: () => void) => {
+  if (book.open) return f();
+  later.push(f);
+  say('It comes back when you open the journal');
+};
+function restoreDay(day: Day) {
+  flush();
+  const box = boxOf(day),
+    raw = phone.read(goneBox(day));
+  if (!raw) return;
+  const old = JSON.parse(raw) as Sheet,
+    here = book.doc?.day === day ? book.doc : null,
+    now = here
+      ? packed<Sheet>({ title: '', mood: here.mood, blocks: here.blocks })
+      : (JSON.parse(phone.read(box) ?? 'null') as Sheet | null),
+    // Something new was written there since: both stay
+    p: Sheet = now && !blank(now) ? { ...old, mood: now.mood ?? old.mood, blocks: [...old.blocks, ...now.blocks] } : old;
+  phone.write(box, JSON.stringify(p));
+  phone.drop(goneBox(day));
+  setIndex({ ...book.index, [day]: entryOf(p) });
+  dirty = false;
+  if (here) tell({ doc: { ...here, ...fill(p), fresh: false } });
+}
+// Takes one part off the page. It can come back, wherever the person is by then.
+export function removeBlock(b: Block, said: string) {
+  const d = book.doc;
+  if (!d) return;
+  const i = d.blocks.findIndex(x => x.id === b.id),
+    files = filesOf([b]);
+  files.forEach(f => held.add(f));
+  setBlocks(l => l.filter(x => x.id !== b.id));
+  if (d.lock && files.length)
+    try {
+      const l = JSON.parse(phone.read('sweep') ?? '[]') as string[];
+      if (!l.includes(d.owner)) phone.write('sweep', JSON.stringify([...l, d.owner]));
+    } catch {
+      // It only takes a little room until the page is deleted
+    }
+  takeOver(`${said} removed`, () => {
+    const back = (l: Block[]) => tidy([...l.slice(0, i), b, ...l.slice(i)]);
+    if (book.doc?.key === d.key) return setBlocks(back);
+    const n = load().notes.find(x => x.id === d.id);
+    if (d.id && n && !n.lock) return quiet(s => saveNote(s, { ...n, blocks: packed<Sheet>({ title: '', blocks: back(n.blocks) }).blocks }));
+    if (d.id && !n) return quiet(s => saveNote(s, newNote({ id: d.id!, title: d.title, blocks: [b] })));
+    whenOpen(() => {
+      if (book.doc?.key === d.key) return setBlocks(back);
+      const p = (JSON.parse(phone.read(d.owner) ?? 'null') as Sheet | null) ?? { title: d.title, mood: d.mood, blocks: [] },
+        q = { ...p, blocks: back(p.blocks).filter(x => !(x.k === 'text' && !x.t.trim())) };
+      phone.write(d.owner, JSON.stringify(q));
+      if (d.day !== undefined) setIndex({ ...book.index, [d.day]: entryOf(q) });
+    });
+  });
+}
+// What was removed from locked pages in an earlier session goes for good. Only the key can tell what is still used.
+let swept = false;
+function sweepLocked() {
+  if (swept) return;
+  swept = true;
+  try {
+    const l = JSON.parse(phone.read('sweep') ?? '[]') as string[];
+    for (const o of l) {
+      const p = phone.read(o),
+        gone = phone.read(o.replace(/^j-/, 'x-'));
+      if (p)
+        phone.sweep(o, [
+          ...filesOf((JSON.parse(p) as Sheet).blocks),
+          ...(gone ? filesOf((JSON.parse(gone) as Sheet).blocks) : []),
+          ...held,
+        ]);
+    }
+    if (l.length) phone.drop('sweep');
+  } catch {
+    // The next time
   }
 }
 export function deleteDoc() {
@@ -310,26 +465,12 @@ export function deleteDoc() {
   if (d.day !== undefined) {
     const day = d.day,
       raw = phone.read(d.owner),
-      was = book.index[day];
-    const set = (x: Index) => {
-      phone.write('index', JSON.stringify(x));
-      const l = Object.keys(x).map(Number);
-      quiet(s => ({ ...s, wrote: l.length ? Math.max(...l) : undefined }));
-      tell({ index: x });
-    };
-    const { [day]: _, ...rest } = book.index;
+      { [day]: _, ...rest } = book.index;
+    // It waits, still encrypted, until the app starts again. Its media too.
+    if (raw) phone.write(goneBox(day), raw);
     phone.drop(d.owner);
-    set(rest);
-    // Its media waits until the app starts again, so this can be taken back
-    takeOver('Page deleted', () => {
-      if (!raw) return;
-      try {
-        phone.write(d.owner, raw);
-        set({ ...book.index, [day]: was });
-      } catch {
-        say('The journal is locked, so the page could not be put back.');
-      }
-    });
+    setIndex(rest);
+    takeOver('Page deleted', () => raw && whenOpen(() => restoreDay(day)));
     return;
   }
   const n = load().notes.find(x => x.id === d.id);
@@ -347,6 +488,7 @@ export function sweepAll() {
       'open',
       s.notes.flatMap(n => filesOf(n.blocks)),
     );
+    for (const n of names) if (n.startsWith('x-')) (phone.drop(n), names.delete(n));
     for (const n of names) if (n.startsWith('n-') && !s.notes.some(x => x.lock && noteBox(x.id) === n)) (phone.drop(n), names.delete(n));
     for (const o of phone.owners()) if (o !== 'open' && !names.has(o)) phone.sweep(o, []);
   } catch {
@@ -390,7 +532,7 @@ export async function makeCopy(uri: string, password: string, has: Parts) {
     media: string[][] = [];
   const take = (owner: string, l: Block[]) => l.forEach(b => 'f' in b && (has.videos || b.k !== 'video') && media.push([owner, b.f.id]));
   for (const n of names)
-    if ((has.journal && n.startsWith('j-')) || (has.notes && n.startsWith('n-'))) {
+    if ((has.journal && n.startsWith('j-')) || (has.notes && s.notes.some(x => x.lock && noteBox(x.id) === n))) {
       pages.push(n);
       take(n, (JSON.parse(phone.read(n)!) as Sheet).blocks);
     }
@@ -444,9 +586,11 @@ export async function bringBack(p: InCopy, has: Parts) {
   phone.copyDrop();
   if (book.open) enter();
 }
-export function eraseBook() {
+// all: everything goes. Else only what the vault locks; open notes keep their photos.
+export function eraseBook(all = false) {
   dirty = false;
-  phone.erase();
+  later = [];
+  phone.erase(all);
   tell({ open: false, index: {}, titles: {}, doc: null });
   quiet(s => ({ ...s, wrote: undefined, notes: s.notes.filter(n => !n.lock) }));
 }

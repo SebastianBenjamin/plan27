@@ -3,12 +3,12 @@ import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, LayoutChangeEvent, Platform, TextInput, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { peek, setBlocks, setFocus, touch } from '../book';
+import { removeBlock, setBlocks, setFocus, stayFor, touch } from '../book';
 import { drawingSvg, paperSvg, Stroke } from '../core/draw';
 import { newId } from '../core/model';
 import { Block, canShift, Line, Media, MOODS, Paper, saidOf, secsWords, shift, sizeWords } from '../core/pages';
 import { phone } from '../core/phone';
-import { say, takeOver } from '../store';
+import { say } from '../store';
 import { moodSvg } from '../theme/mood';
 import { Btn, Icon, Sheet, T, Tap, TickBox } from './kit';
 import { Pop } from './motion';
@@ -138,8 +138,8 @@ function Video({ f, owner, w, r }: { f: Media; owner: string; w: number; r: numb
           ?.toLowerCase()
           .replace(/[^a-z0-9]/g, '') || 'mp4',
       )
-      .then(p => phone.video(p, owner !== 'open'))
-      .catch(() => say('This video could not be opened'));
+      .then(p => (stayFor((f.secs ?? 600) * 1000), phone.video(p, owner !== 'open')))
+      .catch(() => say('This video is not here. It may have been left out of a copy.'));
     setBusy(false);
   };
   return (
@@ -529,11 +529,8 @@ export function BlockMenu({ b, all, onClose }: { b: Block | null; all: Block[]; 
             kind="warn"
             text="Remove it"
             onPress={() => {
-              const i = all.findIndex(x => x.id === b.id),
-                key = peek().doc?.key;
-              setBlocks(l => l.filter(x => x.id !== b.id));
               onClose();
-              removed(b, i, key);
+              removeBlock(b, b.k === 'text' ? 'Heading' : b.k === 'list' ? 'Checklist' : saidOf(b));
             }}
           />
         </View>
@@ -541,7 +538,3 @@ export function BlockMenu({ b, all, onClose }: { b: Block | null; all: Block[]; 
     </Sheet>
   );
 }
-const removed = (b: Block, i: number, key?: string) =>
-  takeOver(`${b.k === 'text' ? 'Heading' : b.k === 'list' ? 'Checklist' : saidOf(b)} removed`, () => {
-    if (peek().doc?.key === key) setBlocks(l => [...l.slice(0, i), b, ...l.slice(i)]);
-  });

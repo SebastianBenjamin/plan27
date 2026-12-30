@@ -30,7 +30,7 @@ export const phone = {
   drop: (name: string) => localStorage.removeItem(K + name),
   names: () => keys(K).map(k => k.slice(K.length)),
   owners: () => [...new Set(keys(M).map(k => k.slice(M.length).split('/')[0]))],
-  erase: () => [...keys(K), ...keys(M)].forEach(k => localStorage.removeItem(k)),
+  erase: (all: boolean) => [...keys(K), ...keys(M).filter(k => all || !k.startsWith(M + 'open/'))].forEach(k => localStorage.removeItem(k)),
   hide: () => {},
   clean: () => {},
   pick: async (_: string): Promise<Picked[]> => g.nishtaPick ?? [],

@@ -1,10 +1,10 @@
 // One photo, as large as the screen. Two fingers make it larger, two quick taps too.
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, View } from 'react-native';
 import { touch, useBook } from '../book';
 import { useSecret } from '../ui/Gate';
-import { Btn, Page } from '../ui/kit';
+import { Btn, goBack, Page } from '../ui/kit';
 import { Photo } from '../ui/Pages';
 const MOST = 5;
 export default function PhotoPage() {
@@ -18,6 +18,10 @@ export default function PhotoPage() {
     size = useRef({ w: 0, h: 0 });
   size.current = { w: box.w, h: box.h };
   useSecret(!!doc?.lock);
+  // The journal locked itself, or the photo is gone
+  useEffect(() => {
+    if (!p) goBack();
+  }, [!p]);
   const v = useRef({ z: new Animated.Value(1), x: new Animated.Value(0), y: new Animated.Value(0) }).current,
     at = useRef({ z: 1, x: 0, y: 0, far: 0, z0: 1, x0: 0, y0: 0, dx: 0, dy: 0, tap: 0 }).current;
   const show = (z: number, dx: number, dy: number, soft = false) => {

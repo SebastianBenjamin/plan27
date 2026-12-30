@@ -4,8 +4,9 @@ import { LayoutChangeEvent, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { touch, useBook } from '../book';
 import { WEEKDAY, fullYear, weekday } from '../core/dates';
-import { Block, isEmpty, media, MOODS, saidOf, secsWords, sizeWords, titleOf } from '../core/pages';
+import { Block, didOf, isEmpty, media, MOODS, saidOf, secsWords, sizeWords, titleOf } from '../core/pages';
 import { phone, trouble } from '../core/phone';
+import { PRIVATE } from '../core/rules';
 import { say } from '../store';
 import { LOOKS } from '../theme/looks';
 import { moodSvg } from '../theme/mood';
@@ -19,7 +20,7 @@ const INK = '#1c1c1c',
   W = 360;
 export default function Send() {
   const { doc } = useBook(),
-    { c, look, r } = useApp(),
+    { s, c, look, r } = useApp(),
     [pdf, setPdf] = useState(false),
     [date, setDate] = useState(true),
     [did, setDid] = useState(false),
@@ -29,7 +30,7 @@ export default function Send() {
   useSecret(!!doc?.lock);
   if (!doc) return <Page back title="Send" />;
   const day = doc.day,
-    done = day === undefined ? [] : (doc.did ?? didOn(day)),
+    done = day === undefined ? [] : didOf(doc.did, didOn(day), k => s.items.some(i => i.id === k)),
     light = LOOKS.find(l => l.name === look.name)!.light,
     title =
       day === undefined ? doc.title.trim() || titleOf({ title: '', blocks: doc.blocks }) : `${WEEKDAY[weekday(day)]} ${fullYear(day)}`,
@@ -190,7 +191,8 @@ export default function Send() {
                 <T size={14 / look.scale} color={SOFT}>
                   {done
                     .filter(x => x.done)
-                    .map(x => x.name)
+                    // Private ones keep their names to themselves
+                    .map(x => (x.own ? PRIVATE : x.name))
                     .join(', ')}
                 </T>
               </View>

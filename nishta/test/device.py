@@ -19,7 +19,7 @@ def shot(name):
     open(f'{OUT}/{n:02d}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', raw=True))
 def nodes():
     for _ in range(4):
-        x = sh('uiautomator dump /sdcard/u.xml && cat /sdcard/u.xml', t=40)
+        x = sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml && cat /sdcard/u.xml', t=40)
         i = x.find('<?xml')
         if i >= 0:
             try: l = [e.attrib for e in ET.fromstring(x[i:x.rfind('>') + 1].encode()).iter('node')]
@@ -301,9 +301,9 @@ def edit(label, words):
 def close_keys():
     # The emulator types through a hardware keyboard, so nothing covers the page and Back would leave it
     time.sleep(0.6)
-def choose(k=0):
+def choose(k=0, slow=0):
     # The first picture in Android's own picker
-    time.sleep(4); shot('picker'); l = [a for a in nodes() if re.search(r'(Photo|Video|image|video).*(taken|\d)', a['content-desc']) or 'icon_thumbnail' in a.get('resource-id', '')]
+    time.sleep(4 + slow); shot('picker'); l = [a for a in nodes() if re.search(r'(Photo|Video|image|video).*(taken|\d)', a['content-desc']) or 'icon_thumbnail' in a.get('resource-id', '')]
     assert l, 'picker: ' + text()[:500]; press(l[k]); time.sleep(2)
     for w in ('Add (1)', 'Add', 'Done', 'Select'):
         a = find(w, exact=True) or (find('Add (', exact=False) if w == 'Add' else None)
@@ -314,7 +314,7 @@ def unlock():
 def disk(what): return sh(f'grep -rl "{what}" /data/data/{APP} 2>/dev/null').strip()
 def journal():
     link('nishta://write'); has('Choose a PIN'); field('Choose a PIN', '482915'); field('PIN again', '482915'); field('Your question', 'First robot'); field('The answer', 'Cubit'); close_keys(); tap('Make my vault', scroll=2, wait=9)
-    has('How was today?'); tap('Good', wait=3); has('Your day so far'); tap('Go on writing', wait=4); edit('Text', 'Zebra crossing in the morning'); time.sleep(2); close_keys(); has('saves by itself')
+    has('How was today?'); tap('Good', wait=3); has('Your day so far'); tap('Go on writing', wait=4); edit('Text', 'Zebra crossing in the morning'); time.sleep(2); close_keys(); has('Saves by itself')
     sh('input', 'keyevent', '3'); time.sleep(3); stop(); start(); link('nishta://write'); has('Your journal is locked'); assert 'Zebra' not in text()
     field('PIN', '111111'); tap('Open', wait=6); has('not right'); field('PIN', '482915'); tap('Open', wait=8); has('Zebra crossing in the morning')
     adb('root'); time.sleep(4); x = disk('Zebra'); assert not x, 'readable on the phone: ' + x; print('     files:', sh(f'ls -la /data/data/{APP}/files/nishta/box').replace('\n', ' ')[:300])
@@ -348,20 +348,41 @@ def drawing():
     [swipe(False) for _ in range(2)]; tap('Photo. Open it', wait=4); shot('photo-large'); tap('Draw on it', wait=4); b[:] = box(find('Photo to draw on')); w, h = b[2] - b[0], b[3] - b[1]; tap('Shapes', wait=1); tap('Circle', wait=1); line([at(.55, .3), at(.7, .5), at(.85, .7)]); shot('draw-on-photo'); tap('Done', wait=3)
 step('Drawing, shapes, eraser, undo, and on a photo', drawing, 'write')
 def voice():
-    tap('Add: Voice', wait=3); tap('Start', wait=8); sh('input', 'keyevent', '4'); time.sleep(2); shot('voice-back'); has('Throw it away'); sh('input', 'keyevent', '4'); time.sleep(2); has('Paused'); tap('Go on', wait=3); shot('voice'); has('Listening', 'Pause'); tap('Pause', wait=1); has('Paused'); a = re.search(r'0:0\d', text()); print('     length', a and a.group()); tap('Go on', wait=4); has('Listening'); sh('input', 'keyevent', '3'); time.sleep(3); start(); time.sleep(1); has('Paused'); tap('Keep it', wait=6)
+    # While it records, the screen changes all the time and cannot be read, so the buttons are pressed where they were
+    long = lambda: int(re.search(r'\b0:(\d\d)\b', text()).group(1))
+    tap('Add: Voice', wait=3); tap('Start', wait=8); shot('voice'); sh('input', 'keyevent', '4'); time.sleep(3); shot('voice-back'); has('Throw it away'); sh('input', 'keyevent', '4'); time.sleep(2); has('Paused'); x = long(); g = find('Go on')
+    press(g); time.sleep(5); press(g); time.sleep(2); has('Paused'); y = long(); print('     length', x, y); assert y > x + 2, (x, y); press(g); time.sleep(4); sh('input', 'keyevent', '3'); time.sleep(3); start(); has('Paused'); assert long() > y; tap('Keep it', wait=6)
     a = find('Play the voice note') or (swipe() or find('Play the voice note')); assert a, text()[:500]; press(a); time.sleep(1.5); shot('voice-kept'); assert 'could not' not in text(), text()[:300]
 step('Voice: record, pause, go on, keep, play', voice, 'write')
+def gone():
+    # Longer than a minute away: the journal locks, but what was not on the page yet is kept
+    link('nishta://write'); unlock(); tap('Go on writing', wait=4); tap('Add: Voice', wait=3); tap('Start', wait=9); sh('input', 'keyevent', '3'); time.sleep(75); start(); shot('locked-while-recording'); has('is locked'); assert 'Zebra' not in text(); unlock()
+    if not find('Add: Draw'): link('nishta://write'); tap('Go on writing', wait=4)
+    a = find('Play the voice note')
+    for _ in range(4):
+        if a: break
+        swipe(); a = find('Play the voice note')
+    assert a, 'recording lost: ' + text()[:500]
+    tap('Add: Draw', wait=4); b = box(find('Paper to draw on')); sh('input', 'swipe', str(b[0] + 100), str(b[1] + 200), str(b[2] - 100), str(b[1] + 500), '600'); time.sleep(2); shot('drawn'); sh('input', 'keyevent', '3'); time.sleep(75); start(); has('is locked'); unlock()
+    if not find('Add: Draw'): link('nishta://write'); tap('Go on writing', wait=4)
+    a = find('Drawing. Change it')
+    for _ in range(5):
+        if a: break
+        swipe(); a = find('Drawing. Change it')
+    assert a, 'drawing lost: ' + text()[:500]; shot('kept-after-lock')
+step('Recording and drawing survive the lock', gone, 'write')
 def video():
+    link('nishta://write?v=notes'); tap('Everything. Open it', wait=4)
     sh('screenrecord', '--time-limit', '4', '/sdcard/Movies/walk.mp4', t=30) if sh('mkdir', '-p', '/sdcard/Movies') is not None else None; sh('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Movies/walk.mp4'); time.sleep(4)
-    tap('Add: Photo', wait=2); tap('Choose from the gallery', wait=3); choose(); a = find('Play the video', exact=False) or (swipe() or find('Play the video', exact=False)); assert a, text()[:500]; shot('note-video'); press(a); time.sleep(2.5); print('     playing in', front()[:140]); assert 'PlayActivity' in front(), front(); shot('video-plays'); time.sleep(5); has('saves by itself') if 'Saves' not in text() else None
+    tap('Add: Photo', wait=2); tap('Choose from the gallery', wait=3); choose(); a = find('Play the video', exact=False) or (swipe() or find('Play the video', exact=False)); assert a, text()[:500]; shot('note-video'); press(a); time.sleep(2.5); print('     playing in', front()[:140]); assert 'PlayActivity' in front(), front(); shot('video-plays'); time.sleep(5); has('aves by itself')
 step('A video, played inside the app', video, 'write')
 def paper():
-    pic('bill.jpg', True); tap('More to add', wait=2); tap('Paper. A bill or page, cut straight', wait=3); shot('paper'); tap('Choose from the gallery', wait=3); choose(); time.sleep(4); shot('paper-corners'); has('Clear text', 'Find edges'); tap('Colour', wait=3); tap('Clear text', wait=2); tap('Add to the page', wait=9); shot('paper-added')
+    pic('bill.jpg', True); tap('More to add', wait=2); tap('Paper. A bill or page, cut straight', wait=3); shot('paper'); tap('Choose from the gallery', wait=3); choose(slow=70); time.sleep(4); shot('paper-corners'); has('Clear text', 'Find edges'); tap('Colour', wait=3); tap('Clear text', wait=2); tap('Add to the page', wait=9); shot('paper-added')
     f = sh(f'ls -t /data/data/{APP}/files/nishta/media/open').split()[0]; adb('pull', f'/data/data/{APP}/files/nishta/media/open/{f}', 'cut.jpg'); from PIL import Image; k = Image.open('cut.jpg').convert('L'); w, h = k.size; e = [k.getpixel((int(w * x), int(h * y))) for x in (.03, .97) for y in (.03, .5, .97)]; print('     cut out', k.size, 'edges', e); k.convert('RGB').resize((432, 432 * h // w)).save(f'{OUT}/99-cut.png'); assert min(e) > 200 and 1.2 < h / w < 1.8, (k.size, e)
 step('Paper: corners found, cut out and straightened', paper, 'write')
 def listing():
     link('nishta://ready'); tap('Packing', wait=2); tap('Use Packing', wait=5); shot('ready-made'); tap('Chargers', wait=2); tap('Pin it', scroll=4, wait=3); has('Pinned'); tap('Done', wait=3); link('nishta://write?v=notes'); has('Packing list', '1 of 5', 'Everything'); shot('notes')
-    pin('Note'); pin('Write'); a = swipehome('Tick: Shoes'); shot('w-note'); press(a); time.sleep(8); assert APP not in front(), front(); has('2 of 5'); shot('w-note-ticked'); link('nishta://write?v=notes'); has('2 of 5'); press(swipehome("Write today's page") if find("Write today's page") else swipehome('Go on writing')); time.sleep(6); assert find('is locked', exact=False) or 'saves by itself' in text(), text()[:300]
+    pin('Note'); pin('Write'); a = swipehome('Tick: Shoes'); shot('w-note'); press(a); time.sleep(8); assert APP not in front(), front(); has('2 of 5'); shot('w-note-ticked'); link('nishta://write?v=notes'); has('2 of 5'); press(swipehome("Write today's page") if find("Write today's page") else swipehome('Go on writing')); time.sleep(6); assert find('is locked', exact=False) or 'aves by itself' in text(), text()[:300]
 step('Ready-made note, pinned, ticked on the home screen; Write widget', listing, 'write')
 def lock():
     link('nishta://write?v=notes'); tap('Everything. Open it', wait=4); x = sh(f'ls /data/data/{APP}/files/nishta/media/open').split(); tap('Lock this note', scroll=4, wait=3)
@@ -378,8 +399,8 @@ def send():
         if find('Send or save'): break
         swipe()
     tap('Send or save', wait=5); shot('send'); tap('Save', wait=4); saving('picture'); x = sh('ls -la /sdcard/Download /sdcard/Documents /sdcard/Pictures'); print('     saved:', x.replace('\n', ' ')[:400]); assert '.png' in x, x[:400]
-    tap('PDF', wait=2); tap('Save', wait=4); saving('pdf'); f = sh('find /sdcard -name "Everything*.pdf"').strip().split('\n')[0]; assert f.endswith('.pdf'), f; adb('pull', f, OUT + '/page.pdf'); d = open(OUT + '/page.pdf', 'rb').read(); print('     pdf', len(d), 'sheets', d.count(b'/Type /Page') - d.count(b'/Type /Pages')); assert d[:4] == b'%PDF'
-    f = sh('find /sdcard -name "Everything*.png"').strip().split('\n')[0]; adb('pull', f, OUT + '/98-sent.png'); tap('Send the PDF', wait=5); shot('share-sheet'); assert 'Chooser' in front() or 'Resolver' in front() or 'intentresolver' in front(), front(); sh('input', 'keyevent', '4'); time.sleep(2)
+    tap('PDF', wait=2); tap('Save', wait=4); saving('pdf'); f = sh('find /sdcard/ -name "Everything*.pdf"').strip().split('\n')[0]; assert f.endswith('.pdf'), f; adb('pull', f, OUT + '/page.pdf'); d = open(OUT + '/page.pdf', 'rb').read(); print('     pdf', len(d), 'sheets', d.count(b'/Type /Page') - d.count(b'/Type /Pages')); assert d[:4] == b'%PDF'
+    f = sh('find /sdcard/ -name "Everything*.png"').strip().split('\n')[0]; adb('pull', f, OUT + '/98-sent.png'); tap('Send the PDF', wait=5); shot('share-sheet'); assert 'Chooser' in front() or 'Resolver' in front() or 'intentresolver' in front(), front(); sh('input', 'keyevent', '4'); time.sleep(2)
 step('Send: a picture and a PDF', send, 'write')
 def shared():
     t = 'Remember the window seat'; subprocess.run(['adb', 'shell', f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{t}' -n {APP}/com.nishta.nudge.ShareActivity"]); time.sleep(6); tap('Keep it as a note', wait=5); assert any(t in a['text'] for a in nodes()), text()[:300]
@@ -389,7 +410,7 @@ step('A note from another app and from Quick add; delete and undo', shared, 'wri
 def copy():
     link('nishta://copy'); field('Password for the file', 'bluerivernine'); field('Password again', 'bluerivernine'); close_keys(); tap('Save the file', scroll=3, wait=3)
     if find('Your PIN'): field('PIN', '482915'); tap('Open', wait=8)
-    saving('copy'); time.sleep(10); shot('copy-saved'); f = sh('find /sdcard -name "*.nishta"').strip().split('\n')[0]; print('     copy:', sh('ls', '-la', f).strip()); assert f.endswith('.nishta'); assert not sh(f'grep -l "Marigold" "{f}"').strip().endswith('.nishta')
+    saving('copy'); time.sleep(10); shot('copy-saved'); f = sh('find /sdcard/ -name "*.nishta"').strip().split('\n')[0]; print('     copy:', sh('ls', '-la', f).strip()); assert f.endswith('.nishta'); assert not sh(f'grep -l "Marigold" "{f}"').strip().endswith('.nishta')
     # A new phone: everything is gone
     sh('pm', 'clear', APP); sh('pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS'); start(); tap('Look around first', wait=3); link('nishta://copy'); tap('Bring back from a file', scroll=4, wait=6); shot('open-copy'); a = find('.nishta', exact=False); assert a, text()[:400]; press(a); time.sleep(4)
     field('Password', 'wrongpassword', 0); tap('Open it', wait=8); has('not right'); a = next(a for a in nodes() if a['class'] == 'android.widget.EditText'); press(a); sh('input', 'keyevent', 'KEYCODE_MOVE_END'); [sh('input', 'keyevent', *(['67'] * 8)) for _ in range(3)]; typed('bluerivernine'); tap('Open it', wait=12); shot('bring-back'); has('journal page', 'notes'); tap('Replace and bring back', wait=4)

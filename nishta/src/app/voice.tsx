@@ -3,11 +3,11 @@ import { useNavigation, usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { addMedia, touch, useBook } from '../book';
+import { addMedia, beforeLock, peek, touch, useBook } from '../book';
 import { newId } from '../core/model';
 import { secsWords } from '../core/pages';
 import { phone } from '../core/phone';
-import { say } from '../store';
+import { load, say } from '../store';
 import { moodSvg } from '../theme/mood';
 import { useSecret } from '../ui/Gate';
 import { Btn, goBack, Page, Sheet, T } from '../ui/kit';
@@ -27,6 +27,7 @@ export default function Voice() {
     [no, setNo] = useState(false),
     [done, setDone] = useState(false),
     next = useRef<unknown>(null),
+    keepNow = useRef<() => Promise<void>>(async () => {}),
     [sure, setSure] = useState<'' | 'again' | 'back'>(''),
     t = useRef({ st, from: 0, sum: 0, all: [] as number[], done: false });
   t.current.st = st;
@@ -62,7 +63,12 @@ export default function Voice() {
   useEffect(() => {
     // Android takes the microphone away from apps in the background
     const a = AppState.addEventListener('change', x => x !== 'active' && hold());
+    // The journal locks: the recording goes onto the page first
+    const k = beforeLock(() => {
+      if (peek().doc?.lock || load().set.lock) return t.current.st === 'on' || t.current.st === 'hold' ? keepNow.current() : undefined;
+    });
     return () => {
+      k();
       a.remove();
       if (!t.current.done) phone.recDrop();
     };
@@ -121,6 +127,7 @@ export default function Voice() {
     next.current = null;
     leave();
   };
+  keepNow.current = keep;
   const drop = () => {
     phone.recDrop();
     t.current.sum = 0;

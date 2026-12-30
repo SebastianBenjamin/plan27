@@ -53,7 +53,7 @@ class BookModule : Module() {
     Function("drop") { name: String -> File(Books.boxes(c), Books.safe(name)).delete(); Unit }
     Function("names") { Books.boxes(c).list()?.filter { !it.endsWith(".tmp") } ?: emptyList<String>() }
     Function("owners") { Books.owners(c) }
-    Function("erase") { Books.erase(c) }
+    Function("erase") { all: Boolean -> Books.erase(c, all) }
     Function("hide") { Sounds.stop(); Books.empty(Books.shown(c)) }
     Function("clean") { Books.empty(Books.passing(c)) }
 
@@ -101,7 +101,7 @@ class BookModule : Module() {
         p?.resolve(out.toString())
       }
     }
-    AsyncFunction("add") { uri: String, owner: String, id: String -> safely { Books.add(c, Uri.parse(uri), owner, id).toString() } }
+    AsyncFunction("add") { uri: String, owner: String, id: String -> safely { Books.add(c, Uri.parse(uri), owner, id).toString() }.also { Books.used(c, Uri.parse(uri)) } }
     AsyncFunction("show") { owner: String, id: String, end: String -> safely { Books.show(c, owner, id, end) } }
     AsyncFunction("move") { ids: List<String>, from: String, to: String -> safely { Books.move(c, ids, from, to) } }
     Function("sweep") { owner: String, keep: List<String> -> Books.sweep(c, owner, keep.toSet()) }
@@ -115,7 +115,7 @@ class BookModule : Module() {
     /** Gives a file to another app. False: no app on the phone can open it. */
     AsyncFunction("openOut") { owner: String, id: String, name: String, mime: String ->
       safely {
-        val f = Books.pass(c, name)
+        val f = Books.pass(c, name, owner != Books.OPEN)
         Books.into(f) { o -> Books.source(c, owner, id).use { it.copyTo(o, 65536) } }
         try {
           (appContext.currentActivity ?: throw IOException("gone")).startActivity(Books.view(c, f, mime))
@@ -145,6 +145,7 @@ class BookModule : Module() {
     AsyncFunction("paper") { uri: String ->
       safely {
         val b = Books.photo(c, Uri.parse(uri))
+        Books.used(c, Uri.parse(uri))
         val f = File(Books.shown(c), "paper-" + System.nanoTime().toString(36) + ".jpg")
         f.writeBytes(Books.jpeg(b, 92))
         JSONObject().put("path", f.path).put("w", b.width).put("h", b.height).put("q", JSONArray(Paper.corners(b).toList())).toString()

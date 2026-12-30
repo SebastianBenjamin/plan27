@@ -2,6 +2,7 @@
 import { addMonths, Day, short, utc } from './dates';
 import { newId, State } from './model';
 import type { Stroke } from './draw';
+import { due } from './rules';
 export type Media = {
   id: string;
   name: string; // as it was called on the phone, with its ending
@@ -22,7 +23,12 @@ export type Block =
   | { id: string; k: 'file'; f: Media };
 export type Paper = 'plain' | 'lines' | 'dots' | 'grid';
 // did: what was ticked and skipped, kept with a journal page, so deleting a habit later does not empty it
-export type Did = { name: string; at: string; done: boolean; why?: string };
+export type Did = { id?: string; name: string; at: string; done: boolean; why?: string; own?: boolean }; // own: a private one
+// What is true now, and what was kept of habits that are not there any more
+export const didOf = (kept: Did[] | undefined, now: Did[], there: (id: string) => boolean): Did[] => [
+  ...now,
+  ...(kept ?? []).filter(x => !now.some(y => y.id === x.id) && !(x.id && there(x.id))),
+];
 export type Sheet = { title: string; mood?: number; blocks: Block[]; did?: Did[] };
 export type Note = Sheet & { id: string; pin?: number; lock?: boolean; made: number; at: number };
 export type Ready = { id: string; name: string; blocks: Block[] };
@@ -47,7 +53,17 @@ export function tidy(l: Block[]): Block[] {
     if (b.k === 'text' && !b.big && was?.k === 'text' && !was.big) {
       // Two texts that meet are one text again
       if (b.t.trim()) out[out.length - 1] = { ...was, t: was.t.trim() ? `${was.t.trimEnd()}\n${b.t}` : b.t };
-    } else if (b.k !== 'text' || b.t.trim() || i === l.length - 1 || (b.big && i === l.length - 2)) out.push(b);
+    } else if (
+      b.k !== 'text' ||
+      b.t.trim() ||
+      i === l.length - 1 ||
+      (b.big && i === l.length - 2) ||
+      (!b.big && was?.k === 'text' && was.big)
+    ) {
+      // A heading with nothing under it gets a line to write on before the next one
+      if (b.k === 'text' && b.big && was?.k === 'text' && was.big) out.push(textBlock());
+      out.push(b);
+    }
   });
   const last = out[out.length - 1];
   return last?.k === 'text' && !last.big ? out : [...out, textBlock()];
@@ -269,7 +285,8 @@ export function goodWith(s: State, x: Index, from: Day, to: Day) {
       .filter(i => i.rep.type !== 'once' && i.kind !== 'reminder')
       .map(i => {
         const did = moods.filter(d => s.log[d]?.[i.id]?.s === 'done'),
-          not = moods.filter(d => d >= i.start && !did.includes(d)),
+          // Only days it was due: a Monday habit says nothing about a Friday
+          not = moods.filter(d => !did.includes(d) && due(s, i, d, d)),
           fine = (l: Day[]) => l.filter(d => x[d].m! >= 3).length;
         return { id: i.id, name: i.name, good: fine(did), of: did.length, other: not.length ? fine(not) / not.length : 0, not: not.length };
       })

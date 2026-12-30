@@ -112,7 +112,20 @@ export default function Copy() {
   const rows = (l: typeof NAMES, off?: (k: keyof Parts) => boolean) =>
     l
       .filter(([k]) => !off?.(k))
-      .map(([k, n, w]) => <SwitchRow key={k} title={n} sub={w} on={has[k]} onChange={v => (setHas({ ...has, [k]: v }), setErr(''))} />);
+      .map(([k, n, w]) => (
+        <SwitchRow key={k} title={n} sub={inn ? both(k) : w} on={has[k]} onChange={v => (setHas({ ...has, [k]: v }), setErr(''))} />
+      ));
+  const n2 = (a: number, b: number, w: string) => `${a} in the copy, ${b ? `${b} on this phone now` : 'none on this phone'}${w}`,
+    both = (k: keyof Parts) =>
+      k === 'journal'
+        ? n2(inn!.count.days, phone.names().filter(x => /^j-\d+$/.test(x)).length, '')
+        : k === 'notes'
+          ? n2(inn!.count.notes, s.notes.length, '')
+          : k === 'plans'
+            ? n2(inn!.plans?.items?.length ?? 0, s.items.length, '. Your settings too.')
+            : vault.state().made
+              ? 'They replace the passwords on this phone'
+              : 'This phone has none yet';
   const key = (
     <Sheet open={!!ask} onClose={() => setAsk(null)} title={vault.state().made ? 'Open your vault first' : 'Make a vault first'}>
       {vault.state().made ? (

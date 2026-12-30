@@ -5,7 +5,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { schedule, vault } from '../core/nudge';
-import { sweepAll, whatDid } from '../book';
+import { keepAll, mayBeAway, sweepAll, touch, whatDid } from '../book';
 import { load, onSave } from '../store';
 import { FILES } from '../theme/fonts';
 import { Toast } from '../ui/kit';
@@ -23,8 +23,6 @@ export default function Root() {
     </AppProvider>
   );
 }
-// The app locks itself after this long in the background.
-const AWAY = 60_000;
 function Shell() {
   const { s, c, dark, look } = useApp(),
     still = useStill(),
@@ -48,11 +46,18 @@ function Shell() {
     });
   }, []);
   useEffect(() => {
-    let left = 0;
+    let left = 0,
+      limit = 0;
     const l = AppState.addEventListener('change', x => {
-      if (x === 'background') left = Date.now();
+      // A minute, but longer while the camera or a picker is in front
+      if (x === 'background') ((left = Date.now()), (limit = mayBeAway()));
       if (x === 'active') {
-        if (left && Date.now() - left > AWAY && load().set.lock && vault.state().made) setLocked(true);
+        if (left && Date.now() - left > limit && load().set.lock && vault.state().made) {
+          // A recording goes onto its page first
+          const w = keepAll();
+          if (w) void w.then(() => setLocked(true));
+          else setLocked(true);
+        }
         left = 0;
         schedule(load());
       }
@@ -64,7 +69,8 @@ function Shell() {
   }, [c.bg]);
   if (!ready) return null;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    // Reading and scrolling keep the journal open too
+    <View style={{ flex: 1, backgroundColor: c.bg }} onTouchStart={touch}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       {locked ? (
         <Locked onOpen={() => setLocked(false)} />
