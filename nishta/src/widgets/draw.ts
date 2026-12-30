@@ -5,12 +5,12 @@ import { State, WHYS } from '../core/model';
 import { firstWords, pinned, ticks, titleOf } from '../core/pages';
 import { dayList, Due, isMust, lateBy, later, nextToday, parts, productWords, queue, shownAt, shownName, stat } from '../core/rules';
 import { hero, middle } from '../theme/hero';
-import { Colors, Look, lookOf } from '../theme/looks';
+import { Colors, Look, lookOf, quietOn, tallOf } from '../theme/looks';
 import type { WidgetId } from './list';
 import { col, Node, row, stack, Style, svg, Tap, text } from './node';
 export type Ask = '' | 'late' | 'skip';
 export type Box = { id: string; w: number; h: number };
-export const lookFor = (s: State, id: string): Look => lookOf(s.set.same ? s.set.theme : (s.set.widgets[id] ?? s.set.theme));
+export const lookFor = (s: State, id: string): Look => lookOf(s.set.same ? s.set.theme : (s.set.widgets[id] ?? s.set.theme), s.set.palette);
 const pic = (l: Look, c: Colors, w: number, h: number, n: number, of: number): Node => ({
   k: 'svg',
   w,
@@ -25,10 +25,10 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
     pill = l.r ? Math.min(l.r, 22) : 0,
     tiny = w < 100 || h < 70,
     pad = tiny ? 8 : h < 110 ? 12 : 16,
-    // The lime card keeps its own colours on the Now widget.
-    lime = l.name === 'Stack' && box.id === 'Now',
-    bg = lime ? c.acc : c.bg,
-    ink = lime ? c.on : c.ink,
+    // The card of Stack is in the main colour.
+    solid = l.name === 'Stack' && box.id === 'Now',
+    bg = solid ? c.acc : c.bg,
+    ink = solid ? c.on : c.ink,
     st = stat(s, now, now),
     { n: k, of } = parts(st),
     z = (n: number) => Math.round(n * l.scale * 10) / 10,
@@ -39,15 +39,15 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
         { ...base, align: 'center', justify: 'center' },
         [
           text(a, z(tiny ? 12 : 16), ink, { bold: true, lines: 2, align: 'center' }),
-          !tiny && h > 90 && text(b, z(13), lime ? c.on : c.mut, { lines: 2, align: 'center' }),
+          !tiny && h > 90 && text(b, z(13), solid ? c.on : c.mut, { lines: 2, align: 'center' }),
         ],
         open(path),
         a,
       );
   const button = (t: string, tap: Tap, main = false): Node =>
     row(
-      { flex: 1, h: 44, bg: main ? (lime ? c.on : c.acc) : lime ? '#9ed563' : c.card, r: pill, align: 'center', justify: 'center' },
-      [text(t, z(14), main ? (lime ? '#ffffff' : c.on) : ink, { bold: true })],
+      { flex: 1, h: 44, bg: main ? (solid ? c.on : c.acc) : solid ? quietOn(c) : c.card, r: pill, align: 'center', justify: 'center' },
+      [text(t, z(14), main ? (solid ? c.acc : c.on) : ink, { bold: true })],
       tap,
       t,
     );
@@ -121,11 +121,10 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
               ),
         ]);
       }
-      const art = !lime && w >= 250 && h >= 130,
+      const art = !solid && w >= 250 && h >= 130,
         aw = Math.min(136, Math.round(w * 0.38)),
         ah = Math.min(92, h - 2 * pad - 60),
-        // Kalam and Anton have taller lines than the other fonts.
-        tall = (l.name === 'Chalk' ? 1.62 : l.name === 'Poster' ? 1.52 : 1.32) * l.scale,
+        tall = tallOf(l),
         buttons = w >= 170 && h >= 100,
         room = h - 2 * pad - (buttons ? 50 : 0),
         when = !tiny && h >= 90 && room >= 44,
@@ -150,7 +149,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
         next = left - size * tall * lines >= 14.5 * tall,
         head = col({ flex: 1 }, [
           when &&
-            text([at, isMust(x, now) ? 'must-do' : ''].filter(Boolean).join(', ') || 'Any time', z(13.5), lime ? c.on : c.tint, {
+            text([at, isMust(x, now) ? 'must-do' : ''].filter(Boolean).join(', ') || 'Any time', z(13.5), solid ? c.on : c.tint, {
               bold: true,
             }),
           text(name, z(size), ink, { bold: true, big: true, lines }),
@@ -401,7 +400,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
         go = (x: Day, view: string) => open(`calendar?view=${view}&day=${x}`),
         name =
           kind === 'day'
-            ? `${w > 280 ? WEEKDAY[weekday(d)] : WEEK[weekday(d)]}, ${w > 280 ? full(d) : short(d)}`
+            ? `${w > 310 ? WEEKDAY[weekday(d)] : WEEK[weekday(d)]}, ${w > 280 ? full(d) : short(d)}`
             : monthName(monthOf(kind === 'week' ? weekOf(d)[3] : d), w > 250),
         P = Math.min(pad, 12),
         top = row({ w: 'fill', h: 36, align: 'center' }, [
@@ -481,7 +480,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
       }
       if (kind === 'week') {
         const fit = Math.max(0, Math.floor((h - 2 * P - 36 - 46) / 19)),
-          lh = Math.ceil(10 * l.scale * (l.name === 'Chalk' ? 1.62 : l.name === 'Poster' ? 1.52 : 1.32)),
+          lh = Math.ceil(10 * tallOf(l)),
           chars = Math.floor(((w - 2 * P - 18) / 7 - 7) / (10 * l.scale * 0.58)),
           // How many lines a name takes, up to three
           linesOf = (t: string) => {

@@ -1,5 +1,5 @@
 // Draws the widgets as a page to look at, and the pictures for Android's widget picker.
-// npx tsx test/sheet.ts <out.html> sizes|looks|picker
+// npx tsx test/sheet.ts <out.html> sizes|looks|cal|picker [palette]
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as A from '../src/core/actions';
@@ -11,7 +11,7 @@ import { LOOKS } from '../src/theme/looks';
 import { Ask, draw } from '../src/widgets/draw';
 import { WIDGETS } from '../src/widgets/list';
 import { html } from './html';
-const [out, mode] = process.argv.slice(2),
+const [out, mode, palette = 'own'] = process.argv.slice(2),
   mon = dayOf(2027, 0, 4),
   item = (name: string, m = {}) => newItem(mon, { name, ...m });
 let s: State = {
@@ -43,7 +43,7 @@ s = saveNote(s, newNote({ title: 'Shop sizes', pin: 2, blocks: [textBlock('Shirt
 s = { ...s, notes: s.notes.map(n => (n.title === 'Packing list' ? { ...n, pin: 3 } : n)) };
 const cell = (look: string, id: string, w: number, h: number, dark: boolean, ask: Ask = '') => {
   const l = LOOKS.find(x => x.name === look)!;
-  return `<div class="w" id="${id}" style="width:${w}px;height:${h}px;--fam:'${look}';--big:'${look} big';font-family:'${look}'">${html(draw({ ...s, set: { ...s.set, theme: l.name } }, { id, w, h }, dark, mon, 1110, ask))}</div>`;
+  return `<div class="w" id="${id}" style="width:${w}px;height:${h}px;--fam:'${look}';--big:'${look} big';font-family:'${look}'">${html(draw({ ...s, set: { ...s.set, theme: l.name, palette } }, { id, w, h }, dark, mon, 1110, ask))}</div>`;
 };
 let body = '';
 if (mode === 'picker')

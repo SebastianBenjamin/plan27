@@ -31,7 +31,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearInterval(i);
     };
   }, []);
-  const look = lookOf(s.set.theme),
+  const look = lookOf(s.set.theme, s.set.palette),
     dark = s.set.mode === 'dark' || (s.set.mode === 'phone' && phone === 'dark');
   const app = useMemo(
     () => ({ s, ...t, look, dark, c: dark ? look.dark : look.light, r: look.r, pill: look.r ? Math.min(look.r + 8, 28) : 0 }),

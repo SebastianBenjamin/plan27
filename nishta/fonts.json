@@ -27,5 +27,19 @@
  "./node_modules/@expo-google-fonts/lexend/700Bold/Lexend_700Bold.ttf",
  "./node_modules/@expo-google-fonts/rubik/400Regular/Rubik_400Regular.ttf",
  "./node_modules/@expo-google-fonts/rubik/700Bold/Rubik_700Bold.ttf",
- "./node_modules/@expo-google-fonts/anton/400Regular/Anton_400Regular.ttf"
+ "./node_modules/@expo-google-fonts/anton/400Regular/Anton_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/zilla-slab/400Regular/ZillaSlab_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/zilla-slab/700Bold/ZillaSlab_700Bold.ttf",
+ "./node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf",
+ "./node_modules/@expo-google-fonts/chakra-petch/400Regular/ChakraPetch_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/chakra-petch/700Bold/ChakraPetch_700Bold.ttf",
+ "./node_modules/@expo-google-fonts/overlock/400Regular/Overlock_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/overlock/900Black/Overlock_900Black.ttf",
+ "./node_modules/@expo-google-fonts/kanit/400Regular/Kanit_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/kanit/700Bold/Kanit_700Bold.ttf",
+ "./node_modules/@expo-google-fonts/baloo-2/400Regular/Baloo2_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/baloo-2/700Bold/Baloo2_700Bold.ttf",
+ "./node_modules/@expo-google-fonts/comfortaa/400Regular/Comfortaa_400Regular.ttf",
+ "./node_modules/@expo-google-fonts/comfortaa/700Bold/Comfortaa_700Bold.ttf"
 ]

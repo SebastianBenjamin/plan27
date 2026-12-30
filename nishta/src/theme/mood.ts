@@ -1,5 +1,5 @@
 // The five moods, drawn in the shape of each theme: the more it is filled, the better the day.
-import type { Colors } from './looks';
+import { Colors, contrast } from './looks';
 const poly = (n: number, r: number, turn = 0, inner?: number) => {
   const k = inner ? n * 2 : n;
   return `M${Array.from({ length: k }, (_, i) => {
@@ -27,15 +27,22 @@ const SHAPES: Record<string, string> = {
   Fold: poly(6, 20, Math.PI / 6),
   Poster: poly(3, 23),
   Weave: poly(4, 25, 0, 13),
-};
-const light = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16),
-    f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
-};
-export const contrast = (a: string, b: string) => {
-  const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
+  // A tile that tips over
+  Domino:
+    'M-14.6 -16.1L1.3 -21.9A4 4 0 0 1 6.4 -19.500L17.5 11A4 4 0 0 1 15.100 16.1L-0.800 21.9A4 4 0 0 1 -5.900 19.5L-17 -11A4 4 0 0 1 -14.600 -16.1Z',
+  // A bell
+  Tune: 'M0 -21C10 -21 13 -13 14 -3C14.700 5 17 8 20 13C21 15 20 17 18 17H-18C-20 17 -21 15 -20 13C-17 8 -14.700 5 -14 -3C-13 -13 -10 -21 0 -21Z',
+  // The stone at the top of an arch
+  Bridge:
+    'M-18.500 -19H18.500A3 3 0 0 1 21.400 -15.200L13.600 16.800A3 3 0 0 1 10.700 19H-10.700A3 3 0 0 1 -13.600 16.800L-21.400 -15.200A3 3 0 0 1 -18.500 -19Z',
+  // One house
+  Street: 'M-17 20V-3L0 -20L8 -12V-18H14V-6L17 -3V20Z',
+  // The puller of a zip
+  Zip: 'M-5 -22H5A3 3 0 0 1 8 -19.500L13 9A13 13 0 0 1 -13 9L-8 -19.500A3 3 0 0 1 -5 -22Z',
+  // A bow
+  Kite: 'M0 -5C6 -16 22 -19 22 -10V10C22 19 6 16 0 5C-6 16 -22 19 -22 10V-10C-22 -19 -6 -16 0 -5Z',
+  // A planet with its ring
+  Orbit: 'M-13.98 -0.75A14 14 0 0 1 10.23 -9.56A24 6.5 -20 0 1 13.98 0.75A14 14 0 0 1 -10.23 9.56A24 6.5 -20 0 1 -13.98 -0.75Z',
 };
 // The strong colour of a few light themes is too pale for a small shape
 export const strong = (c: Colors) => (Math.min(contrast(c.acc, c.card), contrast(c.acc, c.bg)) < 3 ? c.tint : c.acc);

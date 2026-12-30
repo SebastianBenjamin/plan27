@@ -62,5 +62,69 @@ export const MOVES: Record<string, Move> = {
   },
   // Threads from both sides
   Weave: { from: { x: 60, alt: true }, fade: true, ms: 480, gap: 50, ease: 'soft', press: 0.97, tick: 750, screen: 'fade', bit: 'line' },
+  // Tips over and lands
+  Domino: {
+    from: { turn: -9, x: -26 },
+    fade: true,
+    ms: 460,
+    gap: 60,
+    ease: 'bounce',
+    press: 0.96,
+    tick: 520,
+    screen: 'slide_from_left',
+    bit: 'square',
+  },
+  // Comes down onto its line, like the notes
+  Tune: { from: { y: -20 }, fade: true, ms: 500, gap: 85, ease: 'soft', press: 0.97, tick: 640, screen: 'fade', bit: 'dot' },
+  // Heavy stones are put down slowly
+  Bridge: {
+    from: { y: 22, size: 1.03 },
+    fade: true,
+    ms: 540,
+    gap: 70,
+    ease: 'sharp',
+    press: 0.98,
+    tick: 1050,
+    screen: 'slide_from_right',
+    bit: 'square',
+  },
+  // One light after the other
+  Street: {
+    from: { y: 12, size: 0.97 },
+    fade: true,
+    ms: 520,
+    gap: 110,
+    ease: 'soft',
+    press: 0.97,
+    tick: 900,
+    screen: 'fade',
+    bit: 'square',
+  },
+  // Pulled shut in one go
+  Zip: { from: { x: -54 }, fade: true, ms: 340, gap: 40, ease: 'sharp', press: 0.96, tick: 780, screen: 'slide_from_right', bit: 'line' },
+  // Blown in by the wind
+  Kite: {
+    from: { x: 40, y: 26, turn: 4 },
+    fade: true,
+    ms: 600,
+    gap: 60,
+    ease: 'spring',
+    press: 0.95,
+    tick: 760,
+    screen: 'fade_from_bottom',
+    bit: 'star',
+  },
+  // Floats in from below, without weight
+  Orbit: {
+    from: { y: 44, turn: -3, size: 0.95 },
+    fade: true,
+    ms: 700,
+    gap: 75,
+    ease: 'soft',
+    press: 0.96,
+    tick: 1200,
+    screen: 'slide_from_bottom',
+    bit: 'star',
+  },
 };
 export const moveOf = (name: string) => MOVES[name] ?? MOVES.Stack;

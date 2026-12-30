@@ -54,7 +54,8 @@ export default function Today() {
       <Tap onPress={() => setCal(true)} label={`${WEEKDAY[weekday(d)]} ${full(d)}. Choose another day`} style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T b size={16} lines={1} style={{ flexShrink: 1 }}>
-            {WEEKDAY[weekday(d)]} {full(d)}
+            {/* Next to the counter there is only room for the short name of the day */}
+            {(of ? WEEK : WEEKDAY)[weekday(d)]} {full(d)}
           </T>
           <Icon name="down" size={18} color={c.mut} />
         </View>

@@ -85,6 +85,7 @@ export type Past = { must: string[]; ok: string[]; all: number; done: number; pt
 export type Quiet = { on: boolean; from: string; to: string };
 export type Settings = {
   theme: string;
+  palette: string; // 'own', or the name of a palette that is laid over every theme
   mode: 'phone' | 'light' | 'dark';
   still?: boolean; // no animations
   same: boolean; // widgets match the app
@@ -138,6 +139,7 @@ export const empty = (): State => ({
   mine: [],
   set: {
     theme: 'Stack',
+    palette: 'own',
     mode: 'phone',
     same: true,
     widgets: {},
