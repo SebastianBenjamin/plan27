@@ -118,9 +118,11 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
           pts = Array.from({ length: 40 }, (_, j) => {
             const t = (2 * Math.PI * j) / 40,
               q = k * (1 + 0.13 * Math.sin(2 * t + 0.6) + 0.08 * Math.sin(3 * t + 1.9));
-            return `${f(w * (0.5 + 0.015 * i) + w * 0.4 * q * Math.cos(t))} ${f(h * (0.5 - 0.015 * i) + h * 0.4 * q * Math.sin(t))}`;
+            return [w * (0.5 + 0.015 * i) + w * 0.4 * q * Math.cos(t), h * (0.5 - 0.015 * i) + h * 0.4 * q * Math.sin(t)];
           });
-        const d = `M${pts.join('L')}Z`,
+        // Curves through the middle of every two points, so the line has no corners
+        const mid = (j: number) => [0, 1].map(m => f((pts[j % 40][m] + pts[(j + 1) % 40][m]) / 2)).join(' '),
+          d = `M${mid(0)}${pts.map((_, j) => `Q${pts[(j + 1) % 40].map(f).join(' ')} ${mid(j + 1)}`).join('')}Z`,
           col = i % 2 ? c.acc : c.two;
         return (
           P(d, `fill="${on(i) ? col : c.bg}" stroke="${on(i) || part(i) ? c.acc : c.mut}" stroke-width="2" stroke-linejoin="round"`) +

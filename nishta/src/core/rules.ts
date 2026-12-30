@@ -196,6 +196,15 @@ export function snapshot(s: State, d: Day, now: Day): Past {
 }
 export const firstDay = (s: State, now: Day) => Math.min(now, ...s.items.map(i => i.made), ...Object.keys(s.log).map(Number));
 export const stat = (s: State, d: Day, now: Day): Past => (d < now ? (s.past[d] ?? snapshot(s, d, now)) : snapshot(s, d, now));
+// What the progress picture shows: the must-dos, or everything on a day without any. Never more than five parts for the latter.
+export const parts = (p: Past): { n: number; of: number } =>
+  p.must.length
+    ? { n: p.ok.length, of: p.must.length }
+    : p.all && p.all <= 5
+      ? { n: p.done, of: p.all }
+      : { n: p.done && Math.max(1, Math.floor((5 * p.done) / p.all)), of: 5 };
+// Is this one still more than 20 minutes away?
+export const later = (s: State, x: Due, d: Day, minute: number) => x.at !== null && !x.item.many && x.at + lateBy(s, d) - minute > 20;
 // Writes down the days that ended since the app was last open.
 export function closeDays(s: State, now: Day): State {
   if (!s.items.length) return s;

@@ -12,6 +12,7 @@ export type NowProps = {
   sub: string;
   done: number;
   of: number;
+  what: string;
   onDone: () => void;
   onLate: () => void;
   onSkip: () => void;
@@ -26,7 +27,7 @@ export function NowCard(p: NowProps) {
     w = Math.min(useWindowDimensions().width, 620) - 40,
     of = p.of || 5,
     pic = (pw: number, h: number) => (
-      <Hero w={pw} h={h} n={p.done} of={of} label={p.of ? `${p.done} of ${p.of} must-dos done` : 'No must-dos today'} />
+      <Hero w={pw} h={h} n={p.done} of={of} label={`${p.done} of ${p.of} ${p.what} done`} />
     ),
     when = [p.time, p.must ? 'must-do' : ''].filter(Boolean).join(', ');
   const title = (big: number, color?: string, center?: boolean) => (
@@ -181,7 +182,7 @@ export function NowCard(p: NowProps) {
             <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderColor: c.on, marginHorizontal: 24 }} />
             <View
               accessible
-              accessibilityLabel={`${p.done} of ${p.of} must-dos done`}
+              accessibilityLabel={`${p.done} of ${p.of} ${p.what} done`}
               style={{ flexDirection: 'row', justifyContent: 'center', gap: Math.min(22, w / 16), paddingVertical: 20 }}
             >
               {Array.from({ length: of }, (_, i) => (

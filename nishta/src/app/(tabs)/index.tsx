@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { late, putOff, setMark, skip, tick } from '../../core/actions';
 import { Day, full, inDays, MON, monday, plural, short, utc, WEEK, WEEKDAY, weekday } from '../../core/dates';
 import { WHYS } from '../../core/model';
-import { dayList, Due, isMust, lateBy, missed, nextToday, planOn, queue, shownAt, stat } from '../../core/rules';
+import { dayList, Due, isMust, lateBy, later, missed, nextToday, parts, planOn, queue, shownAt, stat } from '../../core/rules';
 import { act } from '../../store';
 import { Btn, Card, Chips, Field, H, Icon, Nothing, Page, Round, Seg, Sheet, T, Tap, TickBox } from '../../ui/kit';
 import { Cheer, Hero } from '../../ui/motion';
@@ -220,12 +220,13 @@ export default function Today() {
       ) : x ? (
         <>
           <NowCard
-            time={shownAt(s, x, now)}
+            time={(later(s, x, now, minute) ? 'Next, ' : '') + shownAt(s, x, now)}
             must={isMust(x, now)}
             title={x.item.name}
             sub={sub(x)}
-            done={st.ok.length}
-            of={of}
+            done={parts(st).n}
+            of={parts(st).of}
+            what={of ? 'must-dos' : 'things'}
             onDone={() => done(x)}
             onSkip={() => setAsk({ kind: 'skip', x, d })}
             onLate={() => setAsk({ kind: 'late', x, d })}

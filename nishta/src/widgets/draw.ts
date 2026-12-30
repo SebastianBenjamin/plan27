@@ -2,7 +2,7 @@
 import { calList, monthDays, move, special, weekOf } from '../core/cal';
 import { clock, Day, full, monthName, monthOf, plural, short, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { State, WHYS } from '../core/model';
-import { dayList, Due, isMust, lateBy, nextToday, productWords, queue, shownAt, shownName, stat } from '../core/rules';
+import { dayList, Due, isMust, lateBy, later, nextToday, parts, productWords, queue, shownAt, shownName, stat } from '../core/rules';
 import { hero, middle } from '../theme/hero';
 import { Colors, Look, lookOf } from '../theme/looks';
 import type { WidgetId } from './list';
@@ -29,8 +29,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
     bg = lime ? c.acc : c.bg,
     ink = lime ? c.on : c.ink,
     st = stat(s, now, now),
-    of = st.must.length || 5,
-    k = st.must.length ? st.ok.length : Math.round((5 * st.done) / Math.max(1, st.all)),
+    { n: k, of } = parts(st),
     z = (n: number) => Math.round(n * l.scale * 10) / 10,
     open = (path: string): Tap => ({ do: 'open', path }),
     base: Style = { w: 'fill', h: 'fill', bg, r, p: pad },
@@ -94,7 +93,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
             : say('Nothing planned today', 'Tap to add something', 'item');
       const id = x.item.id,
         name = shownName(s, x.item),
-        at = shownAt(s, x, now);
+        at = (later(s, x, now, minute) ? 'Next, ' : '') + shownAt(s, x, now);
       if (ask && w >= 170 && h >= 100) {
         const list: [string, Tap][] =
           ask === 'late'

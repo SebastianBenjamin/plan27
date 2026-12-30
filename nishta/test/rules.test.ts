@@ -454,3 +454,14 @@ test('an AI can ask for many times a day and for every year', () => {
     ],
   );
 });
+
+test('the progress picture counts everything on a day without must-dos', () => {
+  const p = (must: number, ok: number, all: number, done: number) =>
+    R.parts({ must: Array(must).fill('a'), ok: Array(ok).fill('a'), all, done, pts: 0 });
+  assert.deepEqual(p(2, 1, 6, 4), { n: 1, of: 2 });
+  assert.deepEqual(p(0, 0, 3, 2), { n: 2, of: 3 });
+  assert.deepEqual(p(0, 0, 0, 0), { n: 0, of: 5 });
+  assert.deepEqual(p(0, 0, 12, 1), { n: 1, of: 5 });
+  assert.deepEqual(p(0, 0, 12, 11), { n: 4, of: 5 });
+  assert.deepEqual(p(0, 0, 12, 12), { n: 5, of: 5 });
+});
