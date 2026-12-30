@@ -373,7 +373,10 @@ def gone():
 step('Recording and drawing survive the lock', gone, 'write')
 def video():
     link('nishta://write?v=notes'); tap('Everything. Open it', wait=4)
-    sh('screenrecord', '--time-limit', '4', '/sdcard/Movies/walk.mp4', t=30) if sh('mkdir', '-p', '/sdcard/Movies') is not None else None; sh('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Movies/walk.mp4'); time.sleep(4)
+    # A recording of a still screen has no length, so the page is scrolled while it records
+    sh('mkdir', '-p', '/sdcard/Movies'); p = subprocess.Popen(['adb', 'shell', 'screenrecord --time-limit 9 /sdcard/Movies/walk.mp4']); time.sleep(1)
+    for k in range(6): swipe(k % 2 == 0)
+    p.wait(timeout=40); sh('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Movies/walk.mp4'); time.sleep(4)
     tap('Add: Photo', wait=2); tap('Choose from the gallery', wait=3); choose(); a = None
     for _ in range(6):
         a = find('Play the video', exact=False)
@@ -394,7 +397,7 @@ def lock():
     if find('Your PIN'): field('PIN', '482915'); tap('Open', wait=9)
     time.sleep(4); has('Locked'); y = sh(f'ls /data/data/{APP}/files/nishta/media/open').split(); print('     open files before and after:', len(x), len(y)); assert len(y) < len(x); assert not disk('Marigold'), disk('Marigold')
     d = sh(f'ls -d /data/data/{APP}/files/nishta/media/n-*').strip().split()[0]; f = sh('ls', d).split(); h = [sh(f'head -c 3 {d}/{k} | od -An -tx1').strip() for k in f]; print('     locked files:', len(f), h[:4]); assert not any(k.startswith('ff d8') for k in h)
-    tap('Done', wait=4); has('Everything'); stop(); start(); link('nishta://write?v=notes'); has('Locked note'); assert 'Everything' not in text(); tap('Locked note. Open it', wait=6); unlock(); x = text(); assert 'Marigold' in x and 'cannot be found' not in x, x[:500]; tap('Take the lock off', scroll=4, wait=8); has('Saves by itself'); shot('unlocked-again'); assert 'cannot be found' not in text()
+    tap('Done', wait=4); has('Everything'); stop(); start(); link('nishta://write?v=notes'); has('Locked note'); assert 'Everything' not in text(); tap('Locked note. Open it', wait=6); unlock(); x = text(); assert 'Marigold' in x and 'cannot be found' not in x, x[:500]; tap('Take the lock off', scroll=14, wait=8); has('Saves by itself'); shot('unlocked-again'); assert 'cannot be found' not in text()
 step('Locking a note encrypts its words and photos, and back', lock, 'write')
 def saving(name):
     # Android's own page for choosing a place
@@ -417,11 +420,7 @@ def copy():
     if find('Your PIN'): field('PIN', '482915'); tap('Open', wait=8)
     saving('copy'); time.sleep(10); shot('copy-saved'); f = sh('find /sdcard/ -name "*.nishta"').strip().split('\n')[0]; print('     copy:', sh('ls', '-la', f).strip()); assert f.endswith('.nishta'); assert not sh(f'grep -l "Marigold" "{f}"').strip().endswith('.nishta')
     # A new phone: everything is gone
-    sh('pm', 'clear', APP); sh('pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS'); start(); tap('Look around first', wait=3); link('nishta://copy'); tap('Bring back from a file', scroll=4, wait=6); shot('open-copy'); a = find('.nishta', exact=False); assert a, text()[:400]; press(a); time.sleep(4)
-    for _ in range(3):
-        # The first tap can only scroll the list of files
-        if not (a := find('.nishta', exact=False)) or 'documentsui' not in front(): break
-        sh('input', 'tap', str((box(a)[0] + box(a)[2]) // 2), str(box(a)[1] - 120)); time.sleep(5)
+    sh('pm', 'clear', APP); sh('pm', 'grant', APP, 'android.permission.POST_NOTIFICATIONS'); start(); tap('Look around first', wait=3); link('nishta://copy'); tap('Bring back from a file', scroll=4, wait=6); shot('open-copy'); a = next((a for a in nodes() if a['text'].startswith('Nishta 20')), None); assert a, text()[:400]; press(a); time.sleep(6)
     shot('copy-chosen'); print('     chosen:', front()[:120]); field('Password', 'wrongpassword', 0); tap('Open it', wait=8); has('not right'); a = next(a for a in nodes() if a['class'] == 'android.widget.EditText'); press(a); sh('input', 'keyevent', 'KEYCODE_MOVE_END'); [sh('input', 'keyevent', *(['67'] * 8)) for _ in range(3)]; typed('bluerivernine'); tap('Open it', wait=12); shot('bring-back'); has('journal page', 'notes'); tap('Replace and bring back', wait=4)
     has('Make a vault first'); field('Choose a PIN', '739164'); field('PIN again', '739164'); field('Your question', 'Second robot'); field('The answer', 'Tally'); close_keys(); tap('Make my vault', scroll=2, wait=14); shot('back-again'); link('nishta://write?v=notes'); has('Everything', 'Packing list'); link('nishta://write?v=journal')
     if find('is locked', exact=False): field('PIN', '739164'); tap('Open', wait=8)
