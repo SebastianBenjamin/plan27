@@ -23,7 +23,11 @@ export default function Layout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },
-        animation: still ? 'none' : ['Track', 'Ticket', 'Weave', 'Poster'].includes(look.name) ? 'shift' : 'fade',
+        animation: still
+          ? 'none'
+          : ['Track', 'Ticket', 'Weave', 'Poster', 'Domino', 'Bridge', 'Zip'].includes(look.name)
+            ? 'shift'
+            : 'fade',
       }}
       tabBar={({ state }: { state: { index: number; routes: { name: string }[] } }) => (
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.card, paddingBottom: e.bottom, paddingTop: 4 }}>

@@ -1,4 +1,4 @@
-// The fifteen looks: colours in light and dark, corner size and fonts. Android widgets find fonts by file name, so names match the files.
+// The looks: colours in light and dark, corner size and fonts. Android widgets find fonts by file name, so names match the files.
 export type Colors = {
   bg: string;
   card: string;
@@ -10,7 +10,7 @@ export type Colors = {
   tint: string;
   two: string;
 };
-export type Look = { name: string; r: number; font: Font; big?: string; scale: number; light: Colors; dark: Colors };
+export type Look = { name: string; r: number; font: Font; big?: string; tall?: number; scale: number; light: Colors; dark: Colors };
 export type Font = { regular: string; bold: string };
 export const LOOKS: Look[] = [
   {
@@ -155,6 +155,7 @@ export const LOOKS: Look[] = [
   },
   {
     name: 'Chalk',
+    tall: 1.62,
     r: 18,
     scale: 1.08,
     font: { regular: 'Kalam_400Regular', bold: 'Kalam_700Bold' },
@@ -379,6 +380,7 @@ export const LOOKS: Look[] = [
   },
   {
     name: 'Poster',
+    tall: 1.52,
     r: 0,
     scale: 1,
     font: { regular: 'Archivo_400Regular', bold: 'Archivo_700Bold' },
@@ -434,5 +436,510 @@ export const LOOKS: Look[] = [
       two: '#e8737d',
     },
   },
+  {
+    // A row of tiles: every must-do pushes the next one over
+    name: 'Domino',
+    r: 8,
+    scale: 1.08,
+    font: { regular: 'ZillaSlab_400Regular', bold: 'ZillaSlab_700Bold' },
+    light: {
+      bg: '#f3ece6',
+      card: '#fffdfa',
+      ink: '#2b0f1b',
+      mut: '#6c505a',
+      acc: '#7a1b3d',
+      on: '#fff6ea',
+      line: '#ddcdc8',
+      tint: '#7a1b3d',
+      two: '#c9812f',
+    },
+    dark: {
+      bg: '#1f0d16',
+      card: '#341a27',
+      ink: '#fbefe4',
+      mut: '#c9a7b0',
+      acc: '#f1dfbf',
+      on: '#331021',
+      line: '#5a3546',
+      tint: '#f1dfbf',
+      two: '#d0567f',
+    },
+  },
+  {
+    // A tune on five lines: every must-do is a note
+    name: 'Tune',
+    r: 18,
+    scale: 0.92,
+    font: { regular: 'LibreBaskerville_400Regular', bold: 'LibreBaskerville_700Bold' },
+    light: {
+      bg: '#eaf3ee',
+      card: '#ffffff',
+      ink: '#0e2420',
+      mut: '#4a625b',
+      acc: '#0f5c4c',
+      on: '#ffffff',
+      line: '#bfd1c9',
+      tint: '#0f5c4c',
+      two: '#d9617f',
+    },
+    dark: {
+      bg: '#121b1a',
+      card: '#1e2b29',
+      ink: '#eef8f4',
+      mut: '#a0b7b0',
+      acc: '#a3e6cd',
+      on: '#06281f',
+      line: '#3d514c',
+      tint: '#a3e6cd',
+      two: '#f08ba6',
+    },
+  },
+  {
+    // A stone bridge that is built arch by arch
+    name: 'Bridge',
+    r: 4,
+    scale: 1,
+    font: { regular: 'ChakraPetch_400Regular', bold: 'ChakraPetch_700Bold' },
+    light: {
+      bg: '#efebe2',
+      card: '#fffefb',
+      ink: '#17222c',
+      mut: '#55606a',
+      acc: '#2f5a7c',
+      on: '#ffffff',
+      line: '#cfcabd',
+      tint: '#2f5a7c',
+      two: '#c25a2c',
+    },
+    dark: {
+      bg: '#12171d',
+      card: '#1f2730',
+      ink: '#eef3f7',
+      mut: '#a1aeba',
+      acc: '#a9c9e3',
+      on: '#0c2233',
+      line: '#3c4854',
+      tint: '#a9c9e3',
+      two: '#e58a5c',
+    },
+  },
+  {
+    // A street in the evening: house after house puts its lights on
+    name: 'Street',
+    r: 20,
+    scale: 1.06,
+    font: { regular: 'Overlock_400Regular', bold: 'Overlock_900Black' },
+    light: {
+      bg: '#e5eff1',
+      card: '#ffffff',
+      ink: '#0f2a33',
+      mut: '#4a636c',
+      acc: '#1b5265',
+      on: '#ffffff',
+      line: '#bdd0d5',
+      tint: '#1b5265',
+      two: '#e58a2b',
+    },
+    dark: {
+      bg: '#0c1c24',
+      card: '#173039',
+      ink: '#f3f6f2',
+      mut: '#9fb6bd',
+      acc: '#ffc069',
+      on: '#2e1a00',
+      line: '#35525d',
+      tint: '#ffc069',
+      two: '#c9583f',
+    },
+  },
+  {
+    // A quilted jacket that is zipped up
+    name: 'Zip',
+    tall: 1.52,
+    r: 16,
+    scale: 0.98,
+    font: { regular: 'Kanit_400Regular', bold: 'Kanit_700Bold' },
+    light: {
+      bg: '#f6eef7',
+      card: '#ffffff',
+      ink: '#2a0f33',
+      mut: '#6a5072',
+      acc: '#8a1c9e',
+      on: '#ffffff',
+      line: '#dfcbe3',
+      tint: '#8a1c9e',
+      two: '#f08a24',
+    },
+    dark: {
+      bg: '#170f1b',
+      card: '#291d2f',
+      ink: '#fbf1fd',
+      mut: '#bda8c4',
+      acc: '#e59cf5',
+      on: '#320a3c',
+      line: '#4b3954',
+      tint: '#e59cf5',
+      two: '#ff9f43',
+    },
+  },
+  {
+    // A kite whose tail gets one more bow with every must-do
+    name: 'Kite',
+    tall: 1.62,
+    r: 24,
+    scale: 1.04,
+    font: { regular: 'Baloo2_400Regular', bold: 'Baloo2_700Bold' },
+    light: {
+      bg: '#e2f0fa',
+      card: '#ffffff',
+      ink: '#0c2338',
+      mut: '#486075',
+      acc: '#c3281c',
+      on: '#ffffff',
+      line: '#b9d0e2',
+      tint: '#b32217',
+      two: '#eda400',
+    },
+    dark: {
+      bg: '#0b1a2c',
+      card: '#172b43',
+      ink: '#f0f7fd',
+      mut: '#a0b6cb',
+      acc: '#ff8a78',
+      on: '#360700',
+      line: '#36506d',
+      tint: '#ff9a8a',
+      two: '#ffd15c',
+    },
+  },
+  {
+    // A trip through space: every must-do reaches one more planet
+    name: 'Orbit',
+    r: 26,
+    scale: 0.98,
+    font: { regular: 'Comfortaa_400Regular', bold: 'Comfortaa_700Bold' },
+    light: {
+      bg: '#fdebdc',
+      card: '#fffaf5',
+      ink: '#141d4d',
+      mut: '#5a5a7c',
+      acc: '#2a43b5',
+      on: '#ffffff',
+      line: '#ebcfbd',
+      tint: '#2a43b5',
+      two: '#ee7b4d',
+    },
+    dark: {
+      bg: '#0a1647',
+      card: '#17265f',
+      ink: '#f3f5ff',
+      mut: '#a9b5e0',
+      acc: '#ffb48c',
+      on: '#3a1400',
+      line: '#3a4a8c',
+      tint: '#ffb48c',
+      two: '#66cfdc',
+    },
+  },
 ];
-export const lookOf = (name: string) => LOOKS.find(l => l.name === name) ?? LOOKS[0];
+// How tall a line of its letters is, for its size. Some fonts need more room than others.
+export const tallOf = (l: Look) => (l.tall ?? 1.32) * l.scale;
+export type Palette = { name: string; light: Colors; dark: Colors };
+// Colours that can be laid over any look
+export const PALETTES: Palette[] = [
+  {
+    // Calm and nearly without colour
+    name: 'Stone',
+    light: {
+      bg: '#ecebe7',
+      card: '#fbfaf8',
+      ink: '#22221f',
+      mut: '#5c5b55',
+      acc: '#4d4b44',
+      on: '#ffffff',
+      line: '#cdcbc3',
+      tint: '#4d4b44',
+      two: '#a39a86',
+    },
+    dark: {
+      bg: '#191917',
+      card: '#282826',
+      ink: '#f0efeb',
+      mut: '#aeaca4',
+      acc: '#d6d0c1',
+      on: '#23211b',
+      line: '#454440',
+      tint: '#d6d0c1',
+      two: '#8b8473',
+    },
+  },
+  {
+    // Warm: fired earth with a little sage
+    name: 'Clay',
+    light: {
+      bg: '#f8e9df',
+      card: '#fffaf6',
+      ink: '#35180d',
+      mut: '#75503f',
+      acc: '#a8431f',
+      on: '#ffffff',
+      line: '#e6c9b8',
+      tint: '#a03d1b',
+      two: '#6f8a5c',
+    },
+    dark: {
+      bg: '#21130d',
+      card: '#362118',
+      ink: '#fdeee5',
+      mut: '#cfa996',
+      acc: '#f79a72',
+      on: '#3a1303',
+      line: '#593a2d',
+      tint: '#f79a72',
+      two: '#90ab7a',
+    },
+  },
+  {
+    // Bright and sunny
+    name: 'Honey',
+    light: {
+      bg: '#fdf2cf',
+      card: '#fffdf4',
+      ink: '#2c2205',
+      mut: '#695a2c',
+      acc: '#f2b705',
+      on: '#2c2000',
+      line: '#e9d79c',
+      tint: '#775500',
+      two: '#3f6f9c',
+    },
+    dark: {
+      bg: '#1c1706',
+      card: '#2f280f',
+      ink: '#fdf6dc',
+      mut: '#c4b684',
+      acc: '#ffc928',
+      on: '#2e2200',
+      line: '#52481f',
+      tint: '#ffc928',
+      two: '#7fb0de',
+    },
+  },
+  {
+    // Deep wood, first new leaves
+    name: 'Moss',
+    light: {
+      bg: '#e4eddc',
+      card: '#fafdf6',
+      ink: '#14260f',
+      mut: '#4a6140',
+      acc: '#2f6b25',
+      on: '#ffffff',
+      line: '#bfd2b2',
+      tint: '#2f6b25',
+      two: '#b48a1e',
+    },
+    dark: {
+      bg: '#0f1a0d',
+      card: '#1e2e1b',
+      ink: '#eef7e9',
+      mut: '#a3ba99',
+      acc: '#9ad583',
+      on: '#0e2a06',
+      line: '#39502f',
+      tint: '#9ad583',
+      two: '#d9b64a',
+    },
+  },
+  {
+    // Cool and clear
+    name: 'Frost',
+    light: {
+      bg: '#e0f0f4',
+      card: '#fbfeff',
+      ink: '#092630',
+      mut: '#44626d',
+      acc: '#0b6484',
+      on: '#ffffff',
+      line: '#b3d1da',
+      tint: '#0b6484',
+      two: '#56aecb',
+    },
+    dark: {
+      bg: '#0b1a20',
+      card: '#172d36',
+      ink: '#eaf8fc',
+      mut: '#9bb9c4',
+      acc: '#9fe0f4',
+      on: '#04303f',
+      line: '#31505c',
+      tint: '#9fe0f4',
+      two: '#4a97b3',
+    },
+  },
+  {
+    // Blue cloth with copper thread
+    name: 'Denim',
+    light: {
+      bg: '#e3e9f4',
+      card: '#fbfcff',
+      ink: '#111e3b',
+      mut: '#4b5a7a',
+      acc: '#2b4c8f',
+      on: '#ffffff',
+      line: '#bcc8de',
+      tint: '#2b4c8f',
+      two: '#c1702c',
+    },
+    dark: {
+      bg: '#111a2e',
+      card: '#1f2b47',
+      ink: '#edf2fc',
+      mut: '#a4b2ce',
+      acc: '#93b4f5',
+      on: '#0a1c44',
+      line: '#3b4a6b',
+      tint: '#93b4f5',
+      two: '#dd9150',
+    },
+  },
+  {
+    // Rich and dark
+    name: 'Grape',
+    light: {
+      bg: '#ece3f5',
+      card: '#fdfaff',
+      ink: '#251039',
+      mut: '#5f4a75',
+      acc: '#5b2a8c',
+      on: '#ffffff',
+      line: '#cfbfe0',
+      tint: '#5b2a8c',
+      two: '#c9578a',
+    },
+    dark: {
+      bg: '#180d24',
+      card: '#2b1a3d',
+      ink: '#f6eefd',
+      mut: '#b9a4cd',
+      acc: '#c79af2',
+      on: '#280a45',
+      line: '#4a3463',
+      tint: '#c79af2',
+      two: '#f08fb8',
+    },
+  },
+  {
+    // Soft: powder colours with little contrast between the surfaces
+    name: 'Petal',
+    light: {
+      bg: '#fae6e8',
+      card: '#fff8f8',
+      ink: '#402229',
+      mut: '#785059',
+      acc: '#f0a3b1',
+      on: '#411620',
+      line: '#eccbd0',
+      tint: '#96394f',
+      two: '#8fa9c9',
+    },
+    dark: {
+      bg: '#2a1d21',
+      card: '#3c2b30',
+      ink: '#fcf0f2',
+      mut: '#cfb0b7',
+      acc: '#f5b9c4',
+      on: '#451a24',
+      line: '#5d454c',
+      tint: '#f5b9c4',
+      two: '#9fb6d3',
+    },
+  },
+  {
+    // Brown and cream with mint
+    name: 'Cocoa',
+    light: {
+      bg: '#eee3d8',
+      card: '#fdf9f4',
+      ink: '#2c1b12',
+      mut: '#685145',
+      acc: '#5a3626',
+      on: '#fff5ea',
+      line: '#d5c3b4',
+      tint: '#5a3626',
+      two: '#4f9e88',
+    },
+    dark: {
+      bg: '#1c1310',
+      card: '#30231e',
+      ink: '#f8eee6',
+      mut: '#c0aa9d',
+      acc: '#e4c3a5',
+      on: '#351d0f',
+      line: '#503d35',
+      tint: '#e4c3a5',
+      two: '#7cc7b0',
+    },
+  },
+  {
+    // The strongest contrast: easy to read in the sun
+    name: 'Ink',
+    light: {
+      bg: '#ffffff',
+      card: '#ececf0',
+      ink: '#000000',
+      mut: '#3f3f46',
+      acc: '#1a12c9',
+      on: '#ffffff',
+      line: '#a9a9b3',
+      tint: '#1a12c9',
+      two: '#ff4d12',
+    },
+    dark: {
+      bg: '#000000',
+      card: '#1b1b20',
+      ink: '#ffffff',
+      mut: '#cfcfd6',
+      acc: '#ffffff',
+      on: '#000000',
+      line: '#5a5a66',
+      tint: '#ffffff',
+      two: '#ff6a2e',
+    },
+  },
+];
+// The setting for "the colours of the look itself"
+export const OWN = 'own';
+const mixed: Record<string, Look> = {};
+// A look by name, in its own colours or in those of a palette. The same names always give the same object.
+export function lookOf(name: string, palette: string = OWN): Look {
+  const l = LOOKS.find(x => x.name === name) ?? LOOKS[0],
+    p = PALETTES.find(x => x.name === palette);
+  return p ? (mixed[`${l.name} ${p.name}`] ??= { ...l, light: p.light, dark: p.dark }) : l;
+}
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// Some of b in a: 0 is a, 1 is b
+export const mix = (a: string, b: string, part: number) => {
+  const [p, q] = [rgb(a), rgb(b)];
+  return `#${p
+    .map((v, i) =>
+      Math.round(v + (q[i] - v) * part)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+};
+const light = (h: string) => {
+  const [r, g, b] = rgb(h).map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+// How well two colours stand apart: 1 is not at all, 4.5 is enough for words
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+// A quiet button on a card in the main colour. Words on it are in c.on, so where that would get hard to read the tone goes the other way.
+export const quietOn = (c: Colors) => {
+  const t = mix(c.acc, c.on, 0.16);
+  return contrast(t, c.on) >= 4.5 ? t : mix(c.acc, contrast(c.on, '#000000') > contrast(c.on, '#ffffff') ? '#000000' : '#ffffff', 0.16);
+};

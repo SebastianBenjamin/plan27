@@ -4,6 +4,7 @@ import { useWindowDimensions, View } from 'react-native';
 import type { Kids } from './kit';
 import { Btn, T, Tap } from './kit';
 import { Enter, Gone, Hero, Pop, useStill } from './motion';
+import { mix, quietOn } from '../theme/looks';
 import { useApp } from './use';
 export type NowProps = {
   time: string;
@@ -96,10 +97,11 @@ export function NowCard(p: NowProps) {
         </View>
       );
     case 'Sunrise':
+    case 'Street':
       return (
         <View style={{ marginTop: 14 }}>
           <View style={BLEED}>
-            {pic(w + 40, 190)}
+            {pic(w + 40, n === 'Street' ? 184 : 190)}
             <View style={{ backgroundColor: c.acc, marginTop: -1, paddingHorizontal: 24, paddingBottom: 18 }}>
               {!!when && <T color={c.on}>{when}</T>}
               {name(46, c.on)}
@@ -110,11 +112,12 @@ export function NowCard(p: NowProps) {
         </View>
       );
     case 'Blocks':
+    case 'Domino':
       return (
         <View style={{ marginTop: 16 }}>
-          {pic(w, 90)}
-          <View style={{ backgroundColor: c.card, borderWidth: 2, borderColor: c.acc, borderRadius: 6, padding: 18, marginTop: 14 }}>
-            {words(42)}
+          {pic(w, n === 'Domino' ? 130 : 90)}
+          <View style={{ backgroundColor: c.card, borderWidth: 2, borderColor: c.acc, borderRadius: look.r, padding: 18, marginTop: 14 }}>
+            {words(n === 'Domino' ? 50 : 42)}
           </View>
           {acts}
         </View>
@@ -148,9 +151,10 @@ export function NowCard(p: NowProps) {
         </View>
       );
     case 'Tiles':
+    case 'Zip':
       return (
         <View style={{ marginTop: 16 }}>
-          <View style={{ backgroundColor: c.acc, borderRadius: 8, padding: 20 }}>
+          <View style={{ backgroundColor: c.acc, borderRadius: look.r, padding: 20 }}>
             {!!when && (
               <T b color={c.on}>
                 {when}
@@ -160,7 +164,7 @@ export function NowCard(p: NowProps) {
             <Sub color={c.on} />
           </View>
           <View style={{ height: 14 }} />
-          {pic(w, of >= 4 ? 66 : 80)}
+          {pic(w, n === 'Zip' ? 124 : of >= 4 ? 66 : 80)}
           {acts}
         </View>
       );
@@ -220,6 +224,8 @@ export function NowCard(p: NowProps) {
     case 'Contour':
     case 'Fold':
     case 'Weave':
+    case 'Bridge':
+    case 'Orbit':
       return (
         <View style={{ marginTop: 16 }}>
           {n === 'Weave' ? pic(w, 176) : <View style={BLEED}>{pic(w + 40, 190)}</View>}
@@ -228,13 +234,17 @@ export function NowCard(p: NowProps) {
           {acts}
         </View>
       );
-    // Words first: Chalk, Stars, Pulse
+    // Words first: Chalk, Stars, Pulse, Tune, Kite
     default:
       return (
         <View style={{ marginTop: 18 }}>
           {words(n === 'Chalk' ? 72 : 54)}
           <View style={{ height: 10 }} />
-          {n === 'Pulse' ? <View style={BLEED}>{pic(w + 40, 176)}</View> : pic(w, n === 'Chalk' ? 136 : 170)}
+          {n === 'Pulse' || n === 'Tune' ? (
+            <View style={BLEED}>{pic(w + 40, 176)}</View>
+          ) : (
+            pic(w, n === 'Chalk' ? 136 : n === 'Kite' ? 185 : 170)
+          )}
           {acts}
         </View>
       );
@@ -243,7 +253,7 @@ export function NowCard(p: NowProps) {
 // The cards of Stack: the answered one flies off, the next one is dealt.
 type DeckProps = NowProps & { name: (big: number, color?: string) => React.ReactNode };
 function Deck(p: DeckProps) {
-  const { c, pill, dark, look } = useApp(),
+  const { c, pill, look } = useApp(),
     still = useStill(),
     last = useRef<NowProps>(p),
     [gone, setGone] = useState<{ id: number; p: NowProps } | null>(null);
@@ -260,11 +270,11 @@ function Deck(p: DeckProps) {
         flex: main ? undefined : 1,
         minHeight: main ? 58 : 48,
         borderRadius: pill,
-        backgroundColor: main ? c.on : '#9ed563',
+        backgroundColor: main ? c.on : quietOn(c),
         alignItems: 'center',
       }}
     >
-      <T b size={main ? 17 : 15} color={main ? '#ffffff' : c.on}>
+      <T b size={main ? 17 : 15} color={main ? c.acc : c.on}>
         {text}
       </T>
     </Tap>
@@ -307,7 +317,7 @@ function Deck(p: DeckProps) {
           right: 28,
           height: 80,
           borderRadius: 26,
-          backgroundColor: dark ? '#36482b' : '#d3e3bd',
+          backgroundColor: mix(c.acc, c.bg, 0.7),
         }}
       />
       <View
@@ -318,7 +328,7 @@ function Deck(p: DeckProps) {
           right: 14,
           height: 80,
           borderRadius: 26,
-          backgroundColor: dark ? '#5f7f42' : '#c4e59c',
+          backgroundColor: mix(c.acc, c.bg, 0.42),
         }}
       />
       <View>

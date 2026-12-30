@@ -131,7 +131,7 @@ test('every theme has five moods of its own', () => {
     all.forEach(x => assert.doesNotMatch(x, /NaN|undefined/));
     seen.add(l.name);
   }
-  assert.equal(seen.size, 15);
+  assert.equal(seen.size, LOOKS.length);
 });
 test('the evening reminder comes at night, but not on a day with a page', () => {
   const s: State = {

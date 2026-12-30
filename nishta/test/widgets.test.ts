@@ -3,8 +3,8 @@ import test from 'node:test';
 import * as A from '../src/core/actions';
 import { dayOf } from '../src/core/dates';
 import { empty, newItem, newProduct, State } from '../src/core/model';
-import { LOOKS } from '../src/theme/looks';
-import { draw } from '../src/widgets/draw';
+import { contrast, LOOKS, PALETTES } from '../src/theme/looks';
+import { draw, lookFor } from '../src/widgets/draw';
 import { WIDGETS } from '../src/widgets/list';
 import type { Node, Tap } from '../src/widgets/node';
 const mon = dayOf(2027, 0, 4),
@@ -48,6 +48,40 @@ test('every widget draws in every look, size and state', () => {
             assert.ok(!/NaN|undefined|null/.test(o.json), `${l.name} ${w.id} ${x}x${y}`);
             assert.ok(o.taps.length, `${w.id} ${x}x${y} can be tapped`);
           }
+});
+test('every word on every widget can be read, in every look with every palette', () => {
+  let t = s;
+  for (const n of ['One', 'Two']) t = A.saveItem(t, item(n, { time: '18:30', must: true }));
+  t = A.tick(t, mon, t.items[0].id, mon);
+  const check = (n: Node, bg: string, name: string): void => {
+    if (n.k === 'text')
+      assert.ok(contrast(n.color, bg) >= 4.4, `${name}: ${n.t} ${n.color} on ${bg} is ${contrast(n.color, bg).toFixed(2)}`);
+    else if ('c' in n) n.c.forEach(x => check(x, n.s.bg ?? bg, name));
+  };
+  for (const l of LOOKS)
+    for (const p of ['own', ...PALETTES.map(x => x.name)])
+      for (const w of WIDGETS)
+        for (const [x, y] of [
+          [130, 110],
+          [330, 300],
+        ])
+          for (const dark of [true, false])
+            for (const ask of w.id === 'Now' ? (['', 'late', 'skip'] as const) : ([''] as const))
+              check(
+                draw({ ...t, set: { ...t.set, theme: l.name, palette: p } }, { id: w.id, w: x, h: y }, dark, mon, 1110, ask),
+                '#000000',
+                `${l.name} ${p} ${w.id} ${x} ${dark ? 'dark' : 'light'} ${ask}`,
+              );
+});
+test('a palette is on every widget, also on one with a theme of its own', () => {
+  const t = { ...s, set: { ...s.set, theme: 'Orbit', palette: 'Moss', same: false, widgets: { Now: 'Kite' } } },
+    moss = PALETTES.find(p => p.name === 'Moss')!;
+  assert.equal(lookFor(t, 'Now').name, 'Kite');
+  assert.equal(lookFor(t, 'DayRing').name, 'Orbit');
+  for (const id of ['Now', 'DayRing']) assert.equal(lookFor(t, id).dark, moss.dark);
+  // Saved before there were palettes
+  const { palette: _, ...old } = t.set;
+  assert.equal(lookFor({ ...t, set: old as typeof t.set }, 'Now').dark, LOOKS.find(l => l.name === 'Kite')!.dark);
 });
 test('the Now widget can be answered on the home screen', () => {
   const g = (ask: '' | 'late' | 'skip', w = 330) => all(draw(s, { id: 'Now', w, h: 130 }, true, mon, 1110, ask)).taps;
