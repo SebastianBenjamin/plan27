@@ -35,7 +35,9 @@ export function setNow(s: State) {
             ? `nishta://finish?id=${n.id}`
             : n.kind === 'sunday'
               ? 'nishta://reset'
-              : `nishta://goal?id=${n.id}`,
+              : n.kind === 'journal'
+                ? `nishta://page?day=${n.day}`
+                : `nishta://goal?id=${n.id}`,
     }));
   // What is on the screen stays there as long as it is still open.
   const live = [
@@ -55,6 +57,7 @@ export function setNow(s: State) {
     ...s.products.filter(p => !p.have && p.ask === now).map(p => `p:${p.id}:${now}`),
     ...s.products.filter(p => p.early && p.have && p.finish === now + 3).map(p => `e:${p.id}:${now}`),
     ...(s.reset === now ? [] : [`s:${now}`]),
+    ...(s.wrote === now ? [] : [`d:${now}`]),
     ...s.items.filter(i => i.ahead).map(i => `a:${i.id}:${now}`),
     ...s.plans.map(p => `f:${p.id}:${now}`),
   ];

@@ -238,6 +238,9 @@ object Nudges {
       b.addAction(0, "Snooze 15 min", act(c, key, "snooze"))
       if (o.optBoolean("many")) b.addAction(0, "Stop today", act(c, key, "skip"))
       else b.addAction(0, "Tomorrow", act(c, key, "tomorrow"))
+    } else if (o.optString("kind") == "journal") {
+      b.addAction(0, "Write", PendingIntent.getActivity(c, code(key), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+      b.addAction(0, "Not today", act(c, key, "skip"))
     } else if (o.optString("kind") == "product") b.addAction(0, "Later", act(c, key, "snooze"))
     if (Build.VERSION.SDK_INT < 26) {
       if (sound == "both") b.setSound(RingtoneManager.getDefaultUri(if (full) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION))

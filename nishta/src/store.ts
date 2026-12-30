@@ -8,7 +8,7 @@ import { closeDays, doneOn } from './core/rules';
 import * as disk from './core/storage';
 let state: State | null = null,
   raw = '',
-  undo: State | null = null,
+  undo: ((s: State) => State) | null = null,
   toast: { id: number; text: string; undo: boolean } | null = null,
   n = 0;
 const subs = new Set<() => void>(),
@@ -22,6 +22,8 @@ const merge = (d: Partial<State>): State => {
     ...e,
     ...d,
     items,
+    notes: d.notes ?? [],
+    mine: d.mine ?? [],
     set: { ...e.set, ...d.set, sleep: { ...e.set.sleep, ...d.set?.sleep }, work: { ...e.set.work, ...d.set?.work } },
   };
 };
@@ -36,13 +38,14 @@ export function load(): State {
   }
   return state;
 }
-export function save(next: State) {
+// still: nothing on the widgets or in the reminders changes with it, as while typing a note
+export function save(next: State, still = false) {
   if (next === state) return;
   state = next;
   raw = JSON.stringify(next);
   disk.write(raw);
   tell();
-  saved.forEach(f => f(next));
+  if (!still) saved.forEach(f => f(next));
 }
 // When the app comes back, a day has passed, or a widget or notification was used.
 export function refresh() {
@@ -70,22 +73,29 @@ export const onSave = (f: (s: State) => void) => {
   return () => void saved.delete(f);
 };
 // A change the person made. It can be undone from the message at the bottom.
-export function act(text: string, change: (s: State) => State) {
+// back: how, for changes to notes. Others put back what was there and leave the notes alone, which may have been written in since.
+export function act(text: string, change: (s: State) => State, back?: (s: State) => State) {
   const before = load();
-  undo = before;
+  undo = back ?? (s => ({ ...before, notes: s.notes, mine: s.mine, wrote: s.wrote, copied: s.copied }));
   toast = { id: ++n, text, undo: true };
   save(change(before));
   tell();
 }
-export const quiet = (change: (s: State) => State) => save(change(load()));
+export const quiet = (change: (s: State) => State, still = false) => save(change(load()), still);
 export function takeBack() {
   if (undo) {
     const u = undo;
     undo = null;
     toast = null;
-    save(u);
+    save(u(load()));
     tell();
   }
+}
+// Something that was done outside the state, with its own way back
+export function takeOver(text: string, back: () => void) {
+  undo = s => (back(), load() ?? s);
+  toast = { id: ++n, text, undo: true };
+  tell();
 }
 export function hideToast(id: number) {
   if (toast?.id === id) {

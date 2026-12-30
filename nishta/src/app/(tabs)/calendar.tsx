@@ -108,6 +108,15 @@ export default function Calendar() {
           value={show}
           onChange={setShow}
         />
+        {view === 'day' && day <= now && (
+          <Btn
+            small
+            kind="plain"
+            text="Journal"
+            onPress={() => router.push({ pathname: '/page', params: { day: String(day) } })}
+            style={{ paddingHorizontal: 8 }}
+          />
+        )}
         {!here && (
           <Btn small kind="plain" text="Today" onPress={() => (setDir(day > now ? -1 : 1), setDay(now))} style={{ paddingHorizontal: 8 }} />
         )}

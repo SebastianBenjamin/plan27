@@ -7,10 +7,10 @@ import { Item, Plan } from '../../core/model';
 import { itemWords, phaseAt, phaseName, phaseReady, planState } from '../../core/rules';
 import { act, quiet } from '../../store';
 import { Btn, Card, H, Icon, Nothing, Page, Row, Seg, Switch, T, Tap } from '../../ui/kit';
-import { Products } from '../../ui/Products';
+import { Buy } from '../../ui/Buy';
 import { Bar } from '../../ui/motion';
 import { useApp } from '../../ui/use';
-type V = 'plans' | 'habits' | 'products';
+type V = 'plans' | 'habits' | 'buy';
 export default function PlanTab() {
   const { s, now, c, r } = useApp(),
     q = useLocalSearchParams<{ v?: V }>(),
@@ -120,17 +120,17 @@ export default function PlanTab() {
     <Page
       tabs
       title="Plan"
-      sub="Plans and habits"
+      sub="Plans, habits and what to buy"
       add={{
-        label: v === 'plans' ? 'New plan' : v === 'products' ? 'Add a product' : 'Add a habit or task',
-        go: () => router.push(v === 'plans' ? '/newplan' : v === 'products' ? '/product' : '/item'),
+        label: v === 'plans' ? 'New plan' : v === 'buy' ? 'Add a product' : 'Add a habit or task',
+        go: () => router.push(v === 'plans' ? '/newplan' : v === 'buy' ? '/product' : '/item'),
       }}
     >
       <Seg
         items={[
           ['plans', 'Plans'],
           ['habits', 'Habits'],
-          ['products', 'Products'],
+          ['buy', 'Buy'],
         ]}
         value={v}
         onChange={setV}
@@ -180,8 +180,8 @@ export default function PlanTab() {
             ))}
         </>
       )}
-      {v === 'products' && <Products />}
-      {v !== 'products' && s.items.length > 0 && (
+      {v === 'buy' && <Buy />}
+      {v !== 'buy' && s.items.length > 0 && (
         <Card pad={0} style={{ paddingHorizontal: 16, marginTop: 16 }}>
           <Row
             title="Stats"

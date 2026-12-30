@@ -1,4 +1,5 @@
 import type { Day } from './dates';
+import type { Note, Ready } from './pages';
 export type Repeat =
   | { type: 'once' }
   | { type: 'daily' }
@@ -95,6 +96,8 @@ export type Settings = {
   products: { on: boolean; time: string };
   hide: boolean;
   lock: boolean;
+  evening: { on: boolean; time: string }; // asks for the journal
+  ago: boolean; // older pages of the same day on the Journal page
 };
 export type State = {
   v: 1;
@@ -111,6 +114,10 @@ export type State = {
   salary: number;
   shares: Share[];
   reset?: Day; // the last Sunday reset
+  notes: Note[]; // of a locked one only that it is there
+  mine: Ready[]; // own ready-made notes
+  wrote?: Day; // the last day with a journal page, so the evening reminder can stay away
+  copied?: number; // when the last copy was saved
   set: Settings;
 };
 export const empty = (): State => ({
@@ -127,6 +134,8 @@ export const empty = (): State => ({
   buys: [],
   salary: 0,
   shares: [],
+  notes: [],
+  mine: [],
   set: {
     theme: 'Stack',
     mode: 'phone',
@@ -139,6 +148,8 @@ export const empty = (): State => ({
     products: { on: true, time: '09:00' },
     hide: true,
     lock: false,
+    evening: { on: false, time: '22:30' },
+    ago: true,
   },
 });
 let last = 0;

@@ -1,17 +1,18 @@
+// What to buy this month, what is in use, and how the salary is split. A part of the Plan page.
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { buy } from '../../core/actions';
-import { full, monthName, monthOf } from '../../core/dates';
-import { newId, Share } from '../../core/model';
-import { productWords, toBuy } from '../../core/rules';
-import { act, quiet } from '../../store';
-import { Btn, Card, Err, Field, H, Icon, Nothing, Page, Dates, Row, Sheet, T, Tap } from '../../ui/kit';
-import { rs } from '../../ui/Products';
-import { Wipe } from '../../ui/motion';
-import { useApp } from '../../ui/use';
+import { buy } from '../core/actions';
+import { full, monthName, monthOf } from '../core/dates';
+import { newId, Share } from '../core/model';
+import { productWords, toBuy } from '../core/rules';
+import { act, quiet } from '../store';
+import { Btn, Card, Dates, Err, Field, H, Icon, Row, Sheet, Nothing, T, Tap } from './kit';
+import { Products, rs } from './Products';
+import { Wipe } from './motion';
+import { useApp } from './use';
 const num = (t: string) => Math.max(0, Number(t.replace(/[^0-9.]/g, '')) || 0);
-export default function Month() {
+export function Buy() {
   const { s, now, c, r, look } = useApp(),
     real = monthOf(now),
     [m, setM] = useState(real),
@@ -24,7 +25,7 @@ export default function Month() {
     rest = s.salary - used,
     col = [c.acc, c.two === c.acc ? c.mut : c.two, c.ink, c.mut, c.line];
   return (
-    <Page tabs title="Buy" sub="Products and salary" add={{ label: 'Add a product', go: () => router.push('/product') }}>
+    <>
       <Dates text={monthName(m, true)} what="month" onMove={by => setM(m + by)} />
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <Card main style={{ flex: 1 }}>
@@ -80,6 +81,12 @@ export default function Month() {
           act="Add a product"
           onPress={() => router.push('/product')}
         />
+      )}
+      {s.products.length > 0 && (
+        <>
+          <H>All products</H>
+          <Products />
+        </>
       )}
       {got.length > 0 && (
         <>
@@ -140,7 +147,7 @@ export default function Month() {
       <Sheet open={split} onClose={() => setSplit(false)} title="Salary split">
         <Split key={String(split)} close={() => setSplit(false)} />
       </Sheet>
-    </Page>
+    </>
   );
 }
 function Split({ close }: { close: () => void }) {

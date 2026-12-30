@@ -1,11 +1,13 @@
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
+import { eraseBook, lockBook, peek } from '../../book';
 import { newId } from '../../core/model';
 import { vault } from '../../core/nudge';
 import { quiet, say } from '../../store';
 import { Btn, Card, Err, Field, Label, Nothing, Page, Sheet, Sure, SwitchRow, T, Tap } from '../../ui/kit';
-import { badPin, plainLength, Unlock } from '../../ui/Lock';
+import { badPin, MakeVault, plainLength, Unlock } from '../../ui/Lock';
+import { useSecret } from '../../ui/Gate';
 import { useApp } from '../../ui/use';
 type Secret = { id: string; name: string; user: string; pass: string; note: string };
 const IDLE = 60_000;
@@ -25,8 +27,11 @@ export default function VaultTab() {
     [show, setShow] = useState(''),
     [edit, setEdit] = useState<Secret | null>(null),
     [set, setSet] = useState(false);
+  const inside = useRef(false);
   const close = useCallback(() => {
-    vault.lock();
+    // Only what was opened here is locked here. The journal has a lock of its own.
+    if (inside.current || !peek().open) lockBook();
+    inside.current = false;
     setOpen(false);
     setList([]);
     setShow('');
@@ -35,20 +40,18 @@ export default function VaultTab() {
     setSet(false);
   }, []);
   const enter = () => {
+    inside.current = true;
     setMade(true);
     setList(read());
     setOpen(true);
   };
   const touch = () => vault.touch();
+  useSecret(true);
   // Leaving the page, or a minute without a touch, locks it.
   useFocusEffect(
     useCallback(() => {
       setMade(vault.state().made);
-      vault.secret(true);
-      return () => {
-        vault.secret(false);
-        close();
-      };
+      return close;
     }, []),
   );
   useEffect(() => {
@@ -70,7 +73,15 @@ export default function VaultTab() {
     setList(l);
     return true;
   };
-  if (!made) return <Create onDone={enter} />;
+  if (!made)
+    return (
+      <Page tabs title="Vault" sub="Passwords, only on this phone">
+        <MakeVault
+          onDone={enter}
+          text="They are encrypted with your PIN, which also opens your journal. If you lose the phone or delete the app, they are gone, unless you saved a copy in Settings."
+        />
+      </Page>
+    );
   if (!open)
     return (
       <Page tabs title="Vault" sub="Passwords, only on this phone">
@@ -91,7 +102,7 @@ export default function VaultTab() {
       {!list.length && (
         <Nothing
           title="No passwords saved"
-          text="Only this phone has them, and there is no backup. Keep your bank and email passwords in a password manager too."
+          text="Only this phone has them. Keep your bank and email passwords in a password manager too."
           act="Add a password"
           onPress={() => setEdit({ id: '', name: '', user: '', pass: '', note: '' })}
         />
@@ -164,6 +175,7 @@ export default function VaultTab() {
           lock={s.set.lock}
           onLock={on => quiet(t => ({ ...t, set: { ...t.set, lock: on } }))}
           onErase={() => {
+            eraseBook();
             vault.erase();
             quiet(t => ({ ...t, set: { ...t.set, lock: false } }));
             close();
@@ -207,61 +219,6 @@ function Edit({ x, onSave, onDrop }: { x: Secret; onSave: (x: Secret) => void; o
     </>
   );
 }
-function Create({ onDone }: { onDone: () => void }) {
-  const [a, setA] = useState(''),
-    [b, setB] = useState(''),
-    [q, setQ] = useState(''),
-    [w, setW] = useState(''),
-    [err, setErr] = useState(''),
-    [busy, setBusy] = useState(false);
-  const go = async () => {
-    const e =
-      badPin(a) ||
-      (a !== b
-        ? 'The two PINs are not the same.'
-        : q.trim().length < 6
-          ? 'Write your own question.'
-          : plainLength(w) < 4
-            ? 'Use an answer with at least 4 letters or numbers.'
-            : q.toLowerCase().includes(w.trim().toLowerCase())
-              ? 'The question gives the answer away.'
-              : '');
-    if (e) return setErr(e);
-    setBusy(true);
-    try {
-      await vault.create(a, q.trim(), w);
-    } catch {
-      setBusy(false);
-      return setErr('The vault could not be made. Try again.');
-    }
-    if (vault.fingerReady()) await vault.finger(true, 'Use your fingerprint for the vault');
-    onDone();
-  };
-  return (
-    <Page tabs title="Vault" sub="Passwords, only on this phone">
-      <T style={{ marginTop: 10 }}>
-        They are encrypted with your PIN. If you lose the phone or delete the app, they are gone, because there is no backup.
-      </T>
-      <Field
-        label="Choose a PIN"
-        kind="pin"
-        secure
-        value={a}
-        onChange={t => (setA(t.replace(/\D/g, '')), setErr(''))}
-        hint="4 to 8 digits, 6 is better"
-      />
-      <Field label="PIN again" kind="pin" secure value={b} onChange={t => (setB(t.replace(/\D/g, '')), setErr(''))} />
-      <Label>
-        If you forget the PIN, this question opens the vault. Pick one that only you can answer, not something people know about you or can
-        find online.
-      </Label>
-      <Field label="Your question" value={q} onChange={t => (setQ(t), setErr(''))} hint="Write your own question" />
-      <Field label="The answer" value={w} onChange={t => (setW(t), setErr(''))} />
-      <Err text={err} />
-      <Btn text={busy ? 'Making the vault' : 'Make my vault'} disabled={busy} onPress={() => void go()} style={{ marginTop: 18 }} />
-    </Page>
-  );
-}
 function Options({ lock, onLock, onErase }: { lock: boolean; onLock: (b: boolean) => void; onErase: () => void }) {
   const [st, setSt] = useState(vault.state),
     [m, setM] = useState<'' | 'pin' | 'q'>(''),
@@ -297,7 +254,10 @@ function Options({ lock, onLock, onErase }: { lock: boolean; onLock: (b: boolean
         <View style={{ gap: 8, marginTop: 14 }}>
           <Btn small kind="soft" text="Change the PIN" onPress={() => (vault.touch(), setM('pin'))} />
           <Btn small kind="soft" text="Change the question" onPress={() => (vault.touch(), setM('q'))} />
-          <Sure text="Delete the vault" again="Tap again to delete every password" onPress={onErase} />
+          <T dim size={14} style={{ marginTop: 10 }}>
+            Deleting the vault also deletes your journal and your locked notes, because it holds their key. Save a copy in Settings first.
+          </T>
+          <Sure text="Delete the vault" again="Tap again: passwords, journal and locked notes go" onPress={onErase} />
         </View>
       )}
       {m === 'pin' && (

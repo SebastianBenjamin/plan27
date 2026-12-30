@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { plural } from '../core/dates';
 import { vault } from '../core/nudge';
-import { Btn, Err, Field, Icon, Page, T, Tap } from './kit';
+import { Btn, Err, Field, Icon, Label, Page, T, Tap } from './kit';
 import { useApp } from './use';
 const waitWords = (ms: number) => (ms > 90_000 ? plural(Math.ceil(ms / 60_000), 'minute') : plural(Math.ceil(ms / 1000), 'second'));
 export const badPin = (p: string) =>
@@ -152,5 +152,58 @@ export function Locked({ onOpen }: { onOpen: () => void }) {
         }}
       />
     </Page>
+  );
+}
+export function MakeVault({ onDone, text }: { onDone: () => void; text: string }) {
+  const [a, setA] = useState(''),
+    [b, setB] = useState(''),
+    [q, setQ] = useState(''),
+    [w, setW] = useState(''),
+    [err, setErr] = useState(''),
+    [busy, setBusy] = useState(false);
+  const go = async () => {
+    const e =
+      badPin(a) ||
+      (a !== b
+        ? 'The two PINs are not the same.'
+        : q.trim().length < 6
+          ? 'Write your own question.'
+          : plainLength(w) < 4
+            ? 'Use an answer with at least 4 letters or numbers.'
+            : q.toLowerCase().includes(w.trim().toLowerCase())
+              ? 'The question gives the answer away.'
+              : '');
+    if (e) return setErr(e);
+    setBusy(true);
+    try {
+      await vault.create(a, q.trim(), w);
+    } catch {
+      setBusy(false);
+      return setErr('The vault could not be made. Try again.');
+    }
+    if (vault.fingerReady()) await vault.finger(true, 'Use your fingerprint for the vault');
+    onDone();
+  };
+  return (
+    <>
+      <T style={{ marginTop: 10 }}>{text}</T>
+      <Field
+        label="Choose a PIN"
+        kind="pin"
+        secure
+        value={a}
+        onChange={t => (setA(t.replace(/\D/g, '')), setErr(''))}
+        hint="4 to 8 digits, 6 is better"
+      />
+      <Field label="PIN again" kind="pin" secure value={b} onChange={t => (setB(t.replace(/\D/g, '')), setErr(''))} />
+      <Label>
+        If you forget the PIN, this question opens the vault. Pick one that only you can answer, not something people know about you or can
+        find online.
+      </Label>
+      <Field label="Your question" value={q} onChange={t => (setQ(t), setErr(''))} hint="Write your own question" />
+      <Field label="The answer" value={w} onChange={t => (setW(t), setErr(''))} />
+      <Err text={err} />
+      <Btn text={busy ? 'Making the vault' : 'Make my vault'} disabled={busy} onPress={() => void go()} style={{ marginTop: 18 }} />
+    </>
   );
 }

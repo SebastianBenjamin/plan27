@@ -13,6 +13,7 @@ import { buy, finished, late, moreLeft, saveItem, saveProduct, skip, tick } from
 import { minutesNow, today, weekday } from '../core/dates';
 import { newItem, State } from '../core/model';
 import { setNow } from '../core/nudge';
+import { flip, saveNote } from '../core/pages';
 import { load, quiet, refresh as catchUp } from '../store';
 import { Ask, draw as plan, lookFor } from './draw';
 import { WIDGETS } from './list';
@@ -142,6 +143,10 @@ function change(s: State, t: Tap): State {
     case 'buy': {
       const p = s.products.find(x => x.id === t.id);
       return p ? buy(p.have ? finished(s, t.id, now) : s, t.id, now) : s;
+    }
+    case 'line': {
+      const n = s.notes.find(x => x.id === t.note && !x.lock);
+      return n ? saveNote(s, { ...n, blocks: flip(n.blocks, t.id), at: Date.now() }) : s;
     }
     case 'left':
       return moreLeft(s, t.id, now + 7);

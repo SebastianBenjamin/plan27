@@ -10,8 +10,8 @@ import { useApp } from '../../ui/use';
 const L: [string, string, IconName][] = [
   ['index', 'Today', 'today'],
   ['calendar', 'Calendar', 'calendar'],
+  ['write', 'Write', 'write'],
   ['plan', 'Plan', 'plan'],
-  ['month', 'Buy', 'month'],
   ['vault', 'Vault', 'vault'],
 ];
 export default function Layout() {

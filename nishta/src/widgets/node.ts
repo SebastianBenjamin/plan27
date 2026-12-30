@@ -8,6 +8,7 @@ export type Tap =
   | { do: 'add'; name: string }
   | { do: 'buy' | 'left' | 'wait'; id: string }
   | { do: 'page'; id: string; by: number } // another day, week or month on a calendar widget
+  | { do: 'line'; note: string; id: string } // a line of a note's checklist
   | { do: 'open'; path: string };
 export type Size = number | 'fill';
 export type Style = {

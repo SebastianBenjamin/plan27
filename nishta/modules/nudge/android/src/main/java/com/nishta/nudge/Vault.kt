@@ -163,6 +163,8 @@ object Vault {
     return key != null
   }
   fun lock() { key?.fill(0); key = null }
+  /** For the journal and locked notes, which are locked with the same key. Only while the vault is open. */
+  fun secret(): ByteArray? = key?.copyOf()
 
   fun read(c: Context): String? {
     val k = key ?: return null

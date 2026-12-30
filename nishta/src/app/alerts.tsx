@@ -96,6 +96,15 @@ export default function Alerts() {
           <TimeRow bare title="Product time" value={q.products.time} onChange={t => t && put({ products: { ...q.products, time: t } })} />
         )}
         <SwitchRow
+          title="Journal"
+          sub={q.evening.on ? `Every evening at ${q.evening.time}, unless you have written` : 'Asks how the day was, in the evening'}
+          on={q.evening.on}
+          onChange={v => (put({ evening: { ...q.evening, on: v } }), v && void askNotes().then(look))}
+        />
+        {q.evening.on && (
+          <TimeRow bare title="Journal time" value={q.evening.time} onChange={t => t && put({ evening: { ...q.evening, time: t } })} />
+        )}
+        <SwitchRow
           title="Sunday reset"
           sub={`Every Sunday, ${q.sunday.time}`}
           on={q.sunday.on}

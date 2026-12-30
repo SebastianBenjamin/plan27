@@ -5,12 +5,14 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { schedule, vault } from '../core/nudge';
+import { sweepAll, whatDid } from '../book';
 import { load, onSave } from '../store';
 import { FILES } from '../theme/fonts';
 import { Toast } from '../ui/kit';
 import { Locked } from '../ui/Lock';
 import { useStill } from '../ui/motion';
 import { moveOf } from '../theme/motion';
+import { didOn } from './page';
 import { AppProvider, useApp } from '../ui/use';
 import { refreshWidgets } from '../widgets/bridge';
 void SplashScreen.preventAutoHideAsync();
@@ -36,6 +38,8 @@ function Shell() {
         setReady(true);
         void SplashScreen.hideAsync();
       });
+    sweepAll();
+    whatDid(didOn);
     schedule(load());
     refreshWidgets();
     return onSave(x => {

@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { buy, unbuy } from '../core/actions';
-import { monthName, monthOf, plural } from '../core/dates';
-import { goodLink, lastsFor, productWords, spanWords, toBuy } from '../core/rules';
+import { goodLink, lastsFor, productWords, spanWords } from '../core/rules';
 import { act, say } from '../store';
 import { Btn, Card, Chips, Icon, Nothing, T, Tap } from './kit';
 import { useApp } from './use';
@@ -13,8 +12,6 @@ export function Products() {
   const { s, now, c, r } = useApp(),
     [type, setType] = useState(''),
     [open, setOpen] = useState(''),
-    m = monthOf(now),
-    need = toBuy(s, m),
     types = [...new Set(s.products.map(p => p.type).filter(Boolean))].sort(),
     list = s.products
       .filter(p => !type || !types.includes(type) || p.type === type)
@@ -25,32 +22,8 @@ export function Products() {
           (a.finish ?? 9e9) - (b.finish ?? 9e9) ||
           a.name.localeCompare(b.name),
       );
-  if (!s.products.length)
-    return (
-      <Nothing
-        title="No products yet"
-        text="Add creams, shampoo or anything that runs out. You get a reminder on the day it should finish."
-        act="Add a product"
-        onPress={() => router.push('/product')}
-      />
-    );
   return (
     <>
-      {need.length > 0 && (
-        <Card main style={{ marginTop: 16, flexDirection: 'row', alignItems: 'flex-end' }}>
-          <View style={{ flex: 1 }}>
-            <T size={14} color={c.on}>
-              To buy in {monthName(m)}
-            </T>
-            <T b size={30} color={c.on}>
-              {rs(need.reduce((a, p) => a + p.price, 0))}
-            </T>
-          </View>
-          <T b color={c.on} style={{ paddingBottom: 6 }}>
-            {plural(need.length, 'item')}
-          </T>
-        </Card>
-      )}
       {types.length > 1 && (
         <View style={{ marginTop: 14 }}>
           <Chips

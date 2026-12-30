@@ -7,7 +7,7 @@ import { clock, mins, plural, range, WEEKDAY, weekday } from '../core/dates';
 import type { Item } from '../core/model';
 import { dayList, kept, productWords, stat } from '../core/rules';
 import { act, quiet } from '../store';
-import { Btn, Card, goBack, H, Page, Row, T } from '../ui/kit';
+import { Btn, Card, goBack, H, Icon, Page, Row, T } from '../ui/kit';
 import { useApp } from '../ui/use';
 export default function Reset() {
   const { s, now } = useApp(),
@@ -90,6 +90,16 @@ export default function Reset() {
           );
         })}
       </View>
+      {s.wrote !== undefined && s.wrote >= now - 6 && (
+        <Card pad={0} style={{ paddingHorizontal: 16, marginTop: 22 }}>
+          <Row
+            title="Your week in the journal"
+            sub="Moods, and what you wrote"
+            right={<Icon name="right" size={20} />}
+            onPress={() => router.push('/lookback')}
+          />
+        </Card>
+      )}
       <H>Next week</H>
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         {next.length ? (

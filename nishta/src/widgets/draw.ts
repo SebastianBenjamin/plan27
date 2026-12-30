@@ -2,6 +2,7 @@
 import { calList, monthDays, move, pick, special, weekOf } from '../core/cal';
 import { clock, Day, full, monthName, monthOf, plural, short, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { State, WHYS } from '../core/model';
+import { firstWords, pinned, ticks, titleOf } from '../core/pages';
 import { dayList, Due, isMust, lateBy, later, nextToday, parts, productWords, queue, shownAt, shownName, stat } from '../core/rules';
 import { hero, middle } from '../theme/hero';
 import { Colors, Look, lookOf } from '../theme/looks';
@@ -211,6 +212,111 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
         open(''),
         st.must.length ? `${st.ok.length} of ${st.must.length} must-dos done` : `${st.done} of ${st.all} done`,
       );
+    }
+    case 'Write': {
+      const pen = Math.min(44, h * 0.3),
+        did = s.wrote === now;
+      return col(
+        { ...base, bg: c.acc, justify: w < 100 || h < 100 ? 'center' : 'between', align: w < 100 ? 'center' : 'start' },
+        [
+          svg(
+            pen,
+            pen,
+            `<path transform="scale(${pen / 24})" d="M4 20h4L19.500 8.500a2.100 2.100 0 0 0-3-3L5 17zM13 20h7" fill="none" stroke="${c.on}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+          ),
+          w >= 100 && h >= 100 && text(did ? 'Go on writing' : "Write today's page", z(w < 140 ? 15 : 18), c.on, { bold: true, lines: 2 }),
+        ],
+        open('page'),
+        did ? 'Go on writing in your journal' : "Write today's page",
+      );
+    }
+    case 'Note': {
+      const all = pinned(s),
+        n = all[((by % all.length) + all.length) % all.length];
+      if (!n)
+        return say(
+          s.notes.length ? 'No pinned note' : 'No notes yet',
+          s.notes.length ? 'Open a note and tap the pin' : 'Tap to write one',
+          s.notes.length ? 'write?v=notes' : 'ready',
+        );
+      const k = ticks(n.blocks),
+        lines = n.blocks.flatMap(b => (b.k === 'list' ? b.items.filter(i => i.t.trim()) : [])),
+        go = open(`page?id=${n.id}`),
+        arrow = (d: number, path: string, label: string) =>
+          row(
+            { w: 38, h: 34, align: 'center', justify: 'center' },
+            [
+              svg(
+                18,
+                18,
+                `<path d="${path}" fill="none" stroke="${c.ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+              ),
+            ],
+            { do: 'page', id: box.id, by: d },
+            label,
+          ),
+        many = all.length > 1 && w > 190,
+        top = row({ w: 'fill', h: 34, align: 'center' }, [
+          row({ flex: 1, h: 34, align: 'center' }, [text(titleOf(n), z(16.5), c.tint, { bold: true, s: { flex: 1 } })], go, titleOf(n)),
+          !!k.of && w > 150 && text(`${k.on} of ${k.of}`, z(13), c.mut),
+          many && arrow(by - 1, 'M11 4L6 9l5 5', 'The note before'),
+          many && arrow(by + 1, 'M7 4l5 5-5 5', 'The next note'),
+        ]),
+        room = Math.max(1, Math.floor((h - 2 * pad - 34) / 40)),
+        words = firstWords(n, 400);
+      if (!lines.length)
+        return col({ ...base }, [
+          top,
+          row(
+            { w: 'fill', flex: 1, mt: 4 },
+            [
+              text(n.title.trim() ? words : words.slice(titleOf(n).length).trim(), z(15), c.ink, {
+                lines: Math.max(1, Math.floor((h - 2 * pad - 40) / (15 * 1.5 * l.scale))),
+                s: { flex: 1 },
+              }),
+            ],
+            go,
+            words || titleOf(n),
+          ),
+        ]);
+      // Open lines first when not all of them fit
+      const list = lines.length <= room ? lines : [...lines.filter(i => !i.on), ...lines.filter(i => i.on)].slice(0, Math.max(1, room - 1)),
+        more = lines.length - list.length;
+      return col(base, [
+        top,
+        ...list.map(i =>
+          row(
+            { w: 'fill', h: 40, align: 'center', gap: 10 },
+            [
+              row(
+                {
+                  w: 22,
+                  h: 22,
+                  r: l.r ? Math.min(l.r, 7) : 0,
+                  border: c.tint,
+                  bg: i.on ? c.acc : c.bg,
+                  align: 'center',
+                  justify: 'center',
+                },
+                [
+                  i.on &&
+                    svg(
+                      14,
+                      14,
+                      `<path d="M2 7.500l3.300 3.300L12 4" fill="none" stroke="${c.on}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`,
+                    ),
+                ],
+              ),
+              text(i.t.trim(), z(15), i.on ? c.mut : c.ink, { bold: !i.on, s: { flex: 1 } }),
+            ],
+            { do: 'line', note: n.id, id: i.id },
+            `${i.on ? 'Open again' : 'Tick'}: ${i.t.trim()}`,
+          ),
+        ),
+        more > 0 &&
+          room > 1 &&
+          row({ w: 'fill', h: 30, align: 'center' }, [text(`and ${more} more`, z(13), c.mut)], go, `${more} more lines`),
+      ]);
     }
     case 'QuickAdd': {
       const add = open('add');

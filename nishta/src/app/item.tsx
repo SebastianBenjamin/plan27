@@ -9,7 +9,15 @@ import { HabitForm } from '../ui/HabitForm';
 import { Btn, goBack, Sure } from '../ui/kit';
 import { useApp } from '../ui/use';
 export default function ItemPage() {
-  const q = useLocalSearchParams<{ id?: string; day?: string; time?: string; name?: string; kind?: Kind; plan?: string }>(),
+  const q = useLocalSearchParams<{
+      id?: string;
+      day?: string;
+      time?: string;
+      name?: string;
+      kind?: Kind;
+      plan?: string;
+      hidden?: string;
+    }>(),
     { s, now } = useApp(),
     old = s.items.find(i => i.id === q.id),
     into = s.plans.find(p => p.id === q.plan),
@@ -20,6 +28,8 @@ export default function ItemPage() {
         time: q.time || undefined,
         remind: !!q.time,
         kind: q.kind ?? 'habit',
+        // From a locked page: its name stays off widgets and notifications until that is changed
+        hidden: q.hidden === '1',
         plan: into?.id,
         phase: into?.phases.length ? phaseAt(into, now) : 0,
         ...(q.kind === 'task' ? { rep: { type: 'once' } } : {}),

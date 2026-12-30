@@ -6,6 +6,7 @@ import { Day, mins, short, WEEK, weekday } from '../core/dates';
 import { newItem, Sound } from '../core/model';
 import { askNotes } from '../core/nudge';
 import { quick, whenWords } from '../core/quick';
+import { newNote, saveNote, textBlock } from '../core/pages';
 import { quiet } from '../store';
 import { Btn, Err, Field, Icon, Seg, T, Tap, WhenPick } from './kit';
 import { PushPick, pushWords } from './PushPick';
@@ -13,7 +14,7 @@ import { useApp } from './use';
 export function QuickAdd({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const { now, minute, c, r } = useApp(),
     tall = useWindowDimensions().height,
-    [kind, setKind] = useState<'task' | 'reminder'>('task'),
+    [kind, setKind] = useState<'task' | 'reminder' | 'note'>('task'),
     [text, setText] = useState(''),
     [err, setErr] = useState(''),
     // What was picked with a button counts more than what was typed.
@@ -25,6 +26,12 @@ export function QuickAdd({ onDone, onClose }: { onDone: () => void; onClose: () 
     d = day ?? q.day,
     t = time === undefined ? q.time : (time ?? undefined);
   const add = () => {
+    if (kind === 'note') {
+      // Exactly as it was typed: a time in a note is only a word
+      if (!text.trim()) return setErr('Write something first.');
+      quiet(s => saveNote(s, newNote({ blocks: [textBlock(text.trim())] })));
+      return onDone();
+    }
     if (!q.name) return setErr('Type what it is first.');
     if (kind === 'reminder' && !t) return setErr('Pick a time for the reminder.');
     if (t && d === now && mins(t)! <= minute) return setErr(`${t} is already over today. Pick another time or day.`);
@@ -45,32 +52,37 @@ export function QuickAdd({ onDone, onClose }: { onDone: () => void; onClose: () 
           items={[
             ['task', 'Task'],
             ['reminder', 'Reminder'],
+            ['note', 'Note'],
           ]}
           value={kind}
           onChange={k => (setKind(k), clear())}
         />
         <Field
-          label={kind === 'task' ? 'Task' : 'Remind me to'}
+          label={kind === 'task' ? 'Task' : kind === 'note' ? 'Note' : 'Remind me to'}
+          lines={kind === 'note' ? 4 : undefined}
           auto
           value={text}
           onChange={x => (setText(x), clear())}
-          hint="Call the bank tomorrow 5 pm"
+          hint={kind === 'note' ? 'It is kept under Write, Notes' : 'Call the bank tomorrow 5 pm'}
           onDone={add}
         />
-        <WhenPick
-          day={d}
-          time={t}
-          min={now}
-          dayText={d === now ? 'Today' : d === now + 1 ? 'Tomorrow' : `${WEEK[weekday(d)]}, ${short(d)}`}
-          onDay={x => (setDay(x), clear())}
-          onTime={x => (setTime(x ?? null), clear())}
-        />
-        {!!q.name && (q.dated || !!q.time) && (
+        {kind !== 'note' && (
+          <WhenPick
+            day={d}
+            time={t}
+            min={now}
+            dayText={d === now ? 'Today' : d === now + 1 ? 'Tomorrow' : `${WEEK[weekday(d)]}, ${short(d)}`}
+            onDay={x => (setDay(x), clear())}
+            onTime={x => (setTime(x ?? null), clear())}
+          />
+        )}
+        {kind !== 'note' && !!q.name && (q.dated || !!q.time) && (
           <T dim live size={13.5} style={{ marginTop: 8, marginHorizontal: 4 }}>
             {q.name}, {whenWords({ day: d, time: t }, now)}
           </T>
         )}
-        {!!t &&
+        {kind !== 'note' &&
+          !!t &&
           (ways ? (
             <PushPick
               small

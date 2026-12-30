@@ -1,1 +1,11 @@
-{ "platforms": ["android"], "android": { "modules": ["com.nishta.nudge.NudgeModule"] } }
+{
+  "platforms": [
+    "android"
+  ],
+  "android": {
+    "modules": [
+      "com.nishta.nudge.NudgeModule",
+      "com.nishta.nudge.BookModule"
+    ]
+  }
+}

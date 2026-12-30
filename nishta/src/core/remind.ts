@@ -11,7 +11,7 @@ export type Nudge = {
   push: Push;
   full?: boolean;
   sound?: Sound;
-  kind: 'item' | 'product' | 'sunday' | 'phase';
+  kind: 'item' | 'product' | 'sunday' | 'phase' | 'journal';
   id: string;
   times: number;
   many?: boolean;
@@ -27,7 +27,8 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
   const add = (n: Nudge, must: boolean) => {
     if (n.day === now && n.min <= minute) return;
     // A full screen one is asked for by name, so quiet hours let it through. Others wait for the morning, or are left out at work.
-    if (!n.full && q.sleep.on && inside(n.min, q.sleep.from, q.sleep.to)) return;
+    // The journal has its own time, late in the evening
+    if (!n.full && n.kind !== 'journal' && q.sleep.on && inside(n.min, q.sleep.from, q.sleep.to)) return;
     if (!must && q.work.on && weekday(n.day) < 5 && inside(n.min, q.work.from, q.work.to)) return;
     out.push(n);
   };
@@ -133,6 +134,21 @@ export function nudges(s: State, now: Day, days = 7, minute = minutesNow()): Nud
             false,
           );
       }
+    if (q.evening.on && s.wrote !== d)
+      add(
+        {
+          key: `d:${d}`,
+          day: d,
+          min: mins(q.evening.time)!,
+          title: 'How was today?',
+          text: 'Your journal is waiting',
+          push: 'once',
+          kind: 'journal',
+          id: '',
+          times: 0,
+        },
+        true,
+      );
     if (q.sunday.on && weekday(d) === 6 && s.items.length && s.reset !== d)
       add(
         {

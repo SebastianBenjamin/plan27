@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import * as A from '../src/core/actions';
 import { dayOf } from '../src/core/dates';
 import { empty, newItem, newProduct, State } from '../src/core/model';
+import { flip, listBlock, newNote, saveNote, textBlock } from '../src/core/pages';
 import { fontFile } from './font-file';
 import { LOOKS } from '../src/theme/looks';
 import { Ask, draw } from '../src/widgets/draw';
@@ -27,6 +28,19 @@ let s: State = {
 s = A.tick(s, mon, s.items[0].id, mon);
 s = A.saveProduct(s, newProduct({ name: 'Shampoo', finish: mode === 'sizes' ? mon : mon + 9 }));
 s = A.saveProduct(s, newProduct({ name: 'Toothpaste', finish: mon + 16 }));
+s = saveNote(
+  s,
+  newNote({ title: 'Packing list', pin: 1, blocks: [flip([listBlock(['Chargers', 'Shoes', 'Books', 'Water bottle'])], '')[0]] }),
+);
+s = {
+  ...s,
+  notes: s.notes.map(n => ({
+    ...n,
+    blocks: n.blocks.map(b => (b.k === 'list' ? { ...b, items: b.items.map((x, i) => ({ ...x, on: i === 0 })) } : b)),
+  })),
+};
+s = saveNote(s, newNote({ title: 'Shop sizes', pin: 2, blocks: [textBlock('Shirt, shoes and belt, so I never have to guess')] }));
+s = { ...s, notes: s.notes.map(n => (n.title === 'Packing list' ? { ...n, pin: 3 } : n)) };
 const cell = (look: string, id: string, w: number, h: number, dark: boolean, ask: Ask = '') => {
   const l = LOOKS.find(x => x.name === look)!;
   return `<div class="w" id="${id}" style="width:${w}px;height:${h}px;--fam:'${look}';--big:'${look} big';font-family:'${look}'">${html(draw({ ...s, set: { ...s.set, theme: l.name } }, { id, w, h }, dark, mon, 1110, ask))}</div>`;

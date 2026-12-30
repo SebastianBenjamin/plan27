@@ -8,20 +8,26 @@ import { itemWords, phaseName } from '../core/rules';
 import { addShared, howTo, Incoming, readShared, twins } from '../core/share';
 import { act, load, say } from '../store';
 import { Btn, Card, Err, H, Page, Row, T } from '../ui/kit';
+import { startNote } from '../book';
+import { textBlock } from '../core/pages';
 import { pushWords } from '../ui/PushPick';
 import { useApp } from '../ui/use';
 export default function Import() {
   const { s, now, c } = useApp(),
     [x, setX] = useState<Incoming | null>(null),
-    [err, setErr] = useState('');
+    [err, setErr] = useState(''),
+    // Text that is no plan can still be a note
+    [text, setText] = useState('');
   const read = (t: string) => {
       const r = readShared(t, now);
       if (typeof r === 'string') {
         setX(null);
         setErr(r);
+        setText(t.trim());
       } else {
         setX(r);
         setErr('');
+        setText('');
       }
     },
     // Text that was shared to Nishta from another app
@@ -65,7 +71,16 @@ export default function Import() {
           </View>
         ) : (
           <View style={{ gap: 10 }}>
-            <Btn text="Paste" onPress={() => read(pasteText())} />
+            {!!text && (
+              <Btn
+                text="Keep it as a note"
+                onPress={() => {
+                  router.replace({ pathname: '/page', params: { id: startNote({ blocks: [textBlock(text)] }) } });
+                  say(text.length >= 200_000 ? 'Kept as a note. It was very long, so the end was cut off.' : 'Kept as a note');
+                }}
+              />
+            )}
+            <Btn kind={text ? 'soft' : 'main'} text="Paste" onPress={() => read(pasteText())} />
             <Btn kind="soft" text="Choose a file" onPress={() => void pickText().then(t => t && read(t))} />
           </View>
         )

@@ -1,10 +1,46 @@
 [
-  { "id": "Now", "name": "Now", "about": "What to do now, with Done, Late and Skip", "size": [4, 2], "least": [110, 40] },
-  { "id": "NextUp", "name": "Next up", "about": "The next things today. Tap a circle to tick it.", "size": [4, 2], "least": [110, 40] },
-  { "id": "WholeDay", "name": "Whole day", "about": "Everything today, in order of time", "size": [4, 4], "least": [110, 110] },
-  { "id": "DayRing", "name": "Progress", "about": "Your must-dos as the picture of your theme", "size": [2, 2], "least": [40, 40] },
-  { "id": "QuickAdd", "name": "Quick add", "about": "Type a task without opening the app", "size": [4, 1], "least": [40, 40] },
-  { "id": "RunningOut", "name": "Running out", "about": "Products that finish soon", "size": [4, 2], "least": [110, 40] },
+  {
+    "id": "Now",
+    "name": "Now",
+    "about": "What to do now, with Done, Late and Skip",
+    "size": [4, 2],
+    "least": [110, 40]
+  },
+  {
+    "id": "NextUp",
+    "name": "Next up",
+    "about": "The next things today. Tap a circle to tick it.",
+    "size": [4, 2],
+    "least": [110, 40]
+  },
+  {
+    "id": "WholeDay",
+    "name": "Whole day",
+    "about": "Everything today, in order of time",
+    "size": [4, 4],
+    "least": [110, 110]
+  },
+  {
+    "id": "DayRing",
+    "name": "Progress",
+    "about": "Your must-dos as the picture of your theme",
+    "size": [2, 2],
+    "least": [40, 40]
+  },
+  {
+    "id": "QuickAdd",
+    "name": "Quick add",
+    "about": "Type a task without opening the app",
+    "size": [4, 1],
+    "least": [40, 40]
+  },
+  {
+    "id": "RunningOut",
+    "name": "Running out",
+    "about": "Products that finish soon",
+    "size": [4, 2],
+    "least": [110, 40]
+  },
   {
     "id": "CalDay",
     "name": "Calendar, day",
@@ -19,5 +55,25 @@
     "size": [4, 3],
     "least": [230, 130]
   },
-  { "id": "CalMonth", "name": "Calendar, month", "about": "The whole month. Tap a day to open it.", "size": [4, 4], "least": [230, 200] }
+  {
+    "id": "CalMonth",
+    "name": "Calendar, month",
+    "about": "The whole month. Tap a day to open it.",
+    "size": [4, 4],
+    "least": [230, 200]
+  },
+  {
+    "id": "Note",
+    "name": "Note",
+    "about": "Your pinned note. Tick its list there.",
+    "size": [4, 3],
+    "least": [110, 80]
+  },
+  {
+    "id": "Write",
+    "name": "Write",
+    "about": "Opens today's page of your journal",
+    "size": [2, 2],
+    "least": [40, 40]
+  }
 ]
