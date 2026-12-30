@@ -850,7 +850,7 @@ export function hero(name: string, c: Colors, w: number, h: number, n: number, o
         done = n >= N,
         over = (i: number): [number, number, number] =>
           i < 0
-            ? [Math.max(Z * 0.62, first.x - first.R - Z * 0.12), first.y - first.R + Z * 0.02, -16]
+            ? [Math.max(Z * 0.62, first.x - first.R - Z * 0.12), first.y - first.R + Z * 0.02, 8]
             : i === N - 1
               ? [balls[i].x, balls[i].y - balls[i].R + Z * 0.02, 0]
               : [balls[i].x + (big ? balls[i].R * 0.3 : 0), balls[i].y - balls[i].R - (big ? Z * 0.09 : 0), big ? 13 : 0],

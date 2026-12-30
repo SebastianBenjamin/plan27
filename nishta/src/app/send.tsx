@@ -8,7 +8,6 @@ import { Block, didOf, isEmpty, media, MOODS, saidOf, secsWords, sizeWords, titl
 import { phone, trouble } from '../core/phone';
 import { PRIVATE } from '../core/rules';
 import { say } from '../store';
-import { LOOKS } from '../theme/looks';
 import { moodSvg } from '../theme/mood';
 import { useSecret } from '../ui/Gate';
 import { Btn, Card, Page, Seg, SwitchRow, T } from '../ui/kit';
@@ -31,7 +30,7 @@ export default function Send() {
   if (!doc) return <Page back title="Send" />;
   const day = doc.day,
     done = day === undefined ? [] : didOf(doc.did, didOn(day), k => s.items.some(i => i.id === k)),
-    light = LOOKS.find(l => l.name === look.name)!.light,
+    light = look.light,
     title =
       day === undefined ? doc.title.trim() || titleOf({ title: '', blocks: doc.blocks }) : `${WEEKDAY[weekday(day)]} ${fullYear(day)}`,
     file =

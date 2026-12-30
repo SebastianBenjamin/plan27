@@ -16,7 +16,7 @@ export default function Settings() {
       <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4, marginTop: 14 }}>
         <Row
           title="Appearance"
-          sub={`${look.name}, ${{ phone: 'same as the phone', light: 'light', dark: 'dark' }[s.set.mode]}`}
+          sub={`${look.name}${s.set.palette !== 'own' ? ' in ' + s.set.palette : ''}, ${{ phone: 'same as the phone', light: 'light', dark: 'dark' }[s.set.mode]}`}
           right={go}
           onPress={() => router.push('/look')}
         />
