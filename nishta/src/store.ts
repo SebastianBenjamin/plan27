@@ -76,7 +76,7 @@ export const onSave = (f: (s: State) => void) => {
 // back: how, for changes to notes. Others put back what was there and leave the notes alone, which may have been written in since.
 export function act(text: string, change: (s: State) => State, back?: (s: State) => State) {
   const before = load();
-  undo = back ?? (s => ({ ...before, notes: s.notes, mine: s.mine, wrote: s.wrote, copied: s.copied }));
+  undo = back ?? (s => ({ ...before, notes: s.notes, mine: s.mine, wrote: s.wrote, copied: s.copied, back: s.back }));
   toast = { id: ++n, text, undo: true };
   save(change(before));
   tell();
@@ -119,8 +119,10 @@ export const useToast = () =>
     () => toast,
     () => toast,
   );
+export const forget = disk.forget;
 export const eraseAll = () => {
   undo = null;
   toast = null;
   save(empty());
+  forget();
 };

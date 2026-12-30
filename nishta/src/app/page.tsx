@@ -58,7 +58,7 @@ function PagePage({ q }: { q: Q }) {
     useCallback(() => {
       // Another page was opened on top of this one
       const d = peek().doc;
-      if (ok && d && d.key !== key) day !== undefined ? openDay(day) : id && openNote(id);
+      if (ok && d?.key !== key) day !== undefined ? openDay(day) : id && openNote(id);
       return flush;
     }, [ok, key]),
   );

@@ -5,7 +5,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { schedule, vault } from '../core/nudge';
-import { keepAll, mayBeAway, sweepAll, touch, whatDid } from '../book';
+import { awayFor, keepAll, sweepAll, touch, whatDid } from '../book';
 import { load, onSave } from '../store';
 import { FILES } from '../theme/fonts';
 import { Toast } from '../ui/kit';
@@ -46,13 +46,12 @@ function Shell() {
     });
   }, []);
   useEffect(() => {
-    let left = 0,
-      limit = 0;
+    let left = 0;
     const l = AppState.addEventListener('change', x => {
       // A minute, but longer while the camera or a picker is in front
-      if (x === 'background') ((left = Date.now()), (limit = mayBeAway()));
+      if (x === 'background') left = Date.now();
       if (x === 'active') {
-        if (left && Date.now() - left > limit && load().set.lock && vault.state().made) {
+        if (left && Date.now() - left > awayFor() && load().set.lock && vault.state().made) {
           // A recording goes onto its page first
           const w = keepAll();
           if (w) void w.then(() => setLocked(true));

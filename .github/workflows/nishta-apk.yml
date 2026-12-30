@@ -46,7 +46,7 @@ jobs:
     if: ${{ !cancelled() && needs.build.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
-    strategy: { fail-fast: false, matrix: { part: [old, write] } }
+    strategy: { fail-fast: false, matrix: { part: [old, write, look] } }
     env: { PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4

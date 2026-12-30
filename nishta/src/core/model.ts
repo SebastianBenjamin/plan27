@@ -119,6 +119,7 @@ export type State = {
   mine: Ready[]; // own ready-made notes
   wrote?: Day; // the last day with a journal page, so the evening reminder can stay away
   copied?: number; // when the last copy was saved
+  back?: number[]; // days whose deleted page comes back at the next PIN; -1 for a part of a page
   set: Settings;
 };
 export const empty = (): State => ({

@@ -29,7 +29,7 @@ export default function Voice() {
     next = useRef<unknown>(null),
     keepNow = useRef<() => Promise<void>>(async () => {}),
     [sure, setSure] = useState<'' | 'again' | 'back'>(''),
-    t = useRef({ st, from: 0, sum: 0, all: [] as number[], done: false });
+    t = useRef({ st, from: 0, sum: 0, all: [] as number[], done: false, kept: false });
   t.current.st = st;
   useSecret(!!doc?.lock);
   const length = () => t.current.sum + (t.current.st === 'on' ? (Date.now() - t.current.from) / 1000 : 0);
@@ -109,6 +109,9 @@ export default function Voice() {
     setSt('on');
   };
   const keep = async () => {
+    // Done was tapped while the lock was already keeping it
+    if (t.current.kept) return;
+    t.current.kept = true;
     hold();
     setSt('busy');
     const uri = phone.recStop(),

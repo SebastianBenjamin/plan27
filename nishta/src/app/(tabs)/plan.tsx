@@ -13,11 +13,13 @@ import { useApp } from '../../ui/use';
 type V = 'plans' | 'habits' | 'buy';
 export default function PlanTab() {
   const { s, now, c, r } = useApp(),
-    q = useLocalSearchParams<{ v?: V }>(),
-    [v, setV] = useState<V>(q.v ?? 'plans');
+    ask = useLocalSearchParams<{ v?: string }>().v,
+    // Links from an older version say products
+    go: V | undefined = !ask ? undefined : ask === 'habits' || ask === 'buy' ? ask : ask === 'products' ? 'buy' : 'plans',
+    [v, setV] = useState<V>(go ?? 'plans');
   useEffect(() => {
-    if (q.v) setV(q.v);
-  }, [q.v]);
+    if (go) setV(go);
+  }, [go]);
   const card = (p: Plan) => {
     const st = planState(p, now),
       k = phaseAt(p, now),

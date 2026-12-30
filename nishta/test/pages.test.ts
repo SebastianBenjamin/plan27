@@ -194,3 +194,11 @@ test('what was done stays with the page when a habit is deleted, and an untick c
     ['gym', 'gone'],
   );
 });
+test('headings move past the empty lines under them', () => {
+  const [a, b] = [T('One', true), T('Two', true)],
+    l = P.tidy([a, b]);
+  assert.equal(P.canShift(l, a.id, -1), false);
+  assert.deepEqual(shape(P.shift(l, b.id, -1)).filter(Boolean), ['Two', 'One']);
+  assert.deepEqual(shape(P.shift(l, a.id, 1)).filter(Boolean), ['Two', 'One']);
+  assert.equal(P.canShift(l, b.id, 1), false);
+});

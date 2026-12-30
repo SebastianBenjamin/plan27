@@ -3,10 +3,10 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { put, setBlocks, touch, useBook } from '../book';
+import { peek, put, setBlocks, touch, useBook } from '../book';
 import { addPoint, drawingSvg, heightOf, Ink, INKS, inkOf, near, Shape, Stroke, tooSmall } from '../core/draw';
 import { newId } from '../core/model';
-import type { Block, Paper } from '../core/pages';
+import { Paper, tidy } from '../core/pages';
 import type { IconName } from '../ui/icons';
 import { Btn, goBack, Icon, Page, T, Tap } from '../ui/kit';
 import { useSecret } from '../ui/Gate';
@@ -139,12 +139,15 @@ export default function DrawPage() {
     const now = doc.blocks.find(b => b.id === id);
     if (photo) return setBlocks(l => l.map(b => (b.id === id && b.k === 'photo' ? { ...b, s: list } : b)));
     if (!now) return list.length ? put([{ id, k: 'draw', s: list, h: heightOf(list, ratio * 1000), paper }]) : undefined;
-    setBlocks(l =>
-      list.length
-        ? l.map(b => (b.id === id && b.k === 'draw' ? { ...b, s: list, paper, h: heightOf(list, ratio * 1000) } : b))
-        : l.filter(b => b.id !== id),
-    );
+    // Emptied, it keeps its place until the page is left, so Undo puts the lines back there
+    setBlocks(l => l.map(b => (b.id === id && b.k === 'draw' ? { ...b, s: list, paper, h: heightOf(list, ratio * 1000) } : b)));
   }, [list, paper]);
+  useEffect(
+    () => () => {
+      if (peek().doc?.blocks.some(b => b.id === id && b.k === 'draw' && !b.s.length)) setBlocks(l => tidy(l.filter(b => b.id !== id)));
+    },
+    [],
+  );
   useEffect(() => {
     if (!doc) goBack();
   }, [!doc]);

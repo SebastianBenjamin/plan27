@@ -86,7 +86,8 @@ export function insert(l: Block[], add: Block[], after?: string, pos?: number): 
 export function shift(l: Block[], id: string, by: 1 | -1): Block[] {
   const i = l.findIndex(b => b.id === id);
   let j = i + by;
-  // The empty line at the end is not a place
+  // Past the empty lines under headings; the one at the end is not a place
+  while (l[j]?.k === 'text' && isEmpty(l[j]) && j < l.length - 1) j += by;
   if (i < 0 || j < 0 || j >= l.length || (l[j].k === 'text' && isEmpty(l[j]))) return l;
   const next = l[j];
   // Past a long text it goes one paragraph at a time
