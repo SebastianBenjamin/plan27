@@ -330,6 +330,7 @@ export function Field({
   secure,
   auto,
   onDone,
+  onFocus,
 }: {
   label: string;
   value: string;
@@ -341,6 +342,7 @@ export function Field({
   secure?: boolean;
   auto?: boolean;
   onDone?: () => void;
+  onFocus?: () => void;
 }) {
   const { c, r, look } = useApp();
   return (
@@ -359,6 +361,7 @@ export function Field({
         keyboardType={kind === 'number' ? 'decimal-pad' : kind === 'pin' ? 'number-pad' : kind === 'url' ? 'url' : 'default'}
         autoCapitalize={kind || secure ? 'none' : 'sentences'}
         autoCorrect={!kind && !secure}
+        onFocus={onFocus}
         onSubmitEditing={onDone}
         returnKeyType={onDone ? 'done' : undefined}
         style={{

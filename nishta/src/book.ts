@@ -5,7 +5,7 @@ import type { Day } from './core/dates';
 import { today } from './core/dates';
 import { newId, State } from './core/model';
 import { vault } from './core/nudge';
-import { blank, Block, Did, entryOf, filesOf, Index, insert, newNote, Note, packed, saveNote, Sheet, tidy } from './core/pages';
+import { blank, Block, Did, entryOf, filesOf, Index, insert, newNote, Note, packed, saveNote, Sheet, tidy, titleOf } from './core/pages';
 import { phone, trouble } from './core/phone';
 import { load, quiet, say, takeOver } from './store';
 export const IDLE = 5 * 60_000;
@@ -19,8 +19,10 @@ export type Doc = Sheet & {
   owner: string; // where its media is
   fresh: boolean; // not saved yet
 };
-type Book = { open: boolean; index: Index; doc: Doc | null; focus?: string };
-let book: Book = { open: false, index: {}, doc: null },
+// titles: of locked notes, only while the lock is open
+type Book = { open: boolean; index: Index; doc: Doc | null; focus?: string; titles: Record<string, string> };
+let book: Book = { open: false, index: {}, doc: null, titles: {} },
+  cursor: number | undefined,
   dirty = false,
   timer: ReturnType<typeof setTimeout> | undefined,
   picking = 0,
@@ -44,12 +46,23 @@ export const touch = () => vault.touch();
 // After the PIN was right
 export function enter() {
   try {
-    tell({ open: true, index: JSON.parse(phone.read('index') ?? '{}') });
+    tell({ open: true, index: JSON.parse(phone.read('index') ?? '{}'), titles: readTitles() });
   } catch {
     // The list of days is made again from the pages themselves
-    tell({ open: true, index: rebuild() });
+    tell({ open: true, index: rebuild(), titles: readTitles() });
   }
   touch();
+}
+function readTitles() {
+  const out: Record<string, string> = {};
+  for (const n of load().notes)
+    if (n.lock)
+      try {
+        out[n.id] = titleOf({ ...(JSON.parse(phone.read(noteBox(n.id))!) as Sheet), lock: undefined });
+      } catch {
+        // It keeps its plain name
+      }
+  return out;
 }
 function rebuild(): Index {
   const x: Index = {};
@@ -67,7 +80,7 @@ export function lockBook() {
   flush();
   vault.lock();
   phone.hide();
-  if (book.open || book.doc?.lock) tell({ open: false, index: {}, doc: book.doc?.lock ? null : book.doc });
+  if (book.open || book.doc?.lock) tell({ open: false, index: {}, titles: {}, doc: book.doc?.lock ? null : book.doc });
 }
 // Still open? Looked at every few seconds, and locks when nothing was touched for a while.
 export function check() {
@@ -160,12 +173,13 @@ export function setMood(day: Day, mood?: number) {
   if (!was) tell({ doc: null });
 }
 export const setBlocks = (f: (l: Block[]) => Block[]) => change(d => ({ ...d, blocks: f(d.blocks) }));
-export const setFocus = (id?: string) => {
+export const setFocus = (id?: string, at?: number) => {
+  cursor = at;
   if (book.focus !== id) book = { ...book, focus: id };
 };
 // The next thing goes after this one
 export const put = (l: Block[]) => {
-  setBlocks(b => insert(b, l, book.focus));
+  setBlocks(b => insert(b, l, book.focus, cursor));
   setFocus(l[l.length - 1]?.id);
 };
 let didNow: ((day: Day) => Did[]) | undefined;
@@ -200,6 +214,7 @@ export function flush() {
     if (d.lock) {
       phone.write(d.owner, JSON.stringify(p));
       if (old) quiet(s => saveNote(s, { ...old, at }), true);
+      tell({ titles: { ...book.titles, [d.id!]: titleOf(p) } });
     } else quiet(s => saveNote(s, { ...(old ?? newNote({ id: d.id! }, at)), ...p, at }), !old?.pin);
     if (d.fresh) tell({ doc: { ...d, fresh: false } });
   } catch (e) {
@@ -256,9 +271,11 @@ export const blockFor = (f: Awaited<ReturnType<typeof phone.add>>): Block =>
 // ---------- Locking one note, and deleting
 export async function lockNote(on: boolean): Promise<string> {
   flush();
-  const d = book.doc,
-    old = load().notes.find(n => n.id === d?.id);
-  if (!d?.id || !old) return 'Write something first.';
+  const d = book.doc;
+  if (!d?.id) return 'The note is closed. Open it and try again.';
+  // An empty note can be locked before anything is written
+  if (!load().notes.some(n => n.id === d.id)) quiet(s => saveNote(s, newNote({ id: d.id!, title: d.title })), true);
+  const old = load().notes.find(n => n.id === d.id)!;
   if (dirty) return 'It could not be saved. Try again.';
   const to = on ? noteBox(d.id) : 'open',
     p = packed<Sheet>({ title: d.title, blocks: d.blocks }),
@@ -277,7 +294,7 @@ export async function lockNote(on: boolean): Promise<string> {
     }
     phone.hide();
     seenAt = at;
-    tell({ doc: { ...d, lock: on, owner: to } });
+    tell({ doc: { ...d, lock: on, owner: to, fresh: false }, titles: { ...book.titles, [d.id]: titleOf(p) } });
     return '';
   } catch (e) {
     if (on) phone.drop(to);
@@ -430,7 +447,7 @@ export async function bringBack(p: InCopy, has: Parts) {
 export function eraseBook() {
   dirty = false;
   phone.erase();
-  tell({ open: false, index: {}, doc: null });
+  tell({ open: false, index: {}, titles: {}, doc: null });
   quiet(s => ({ ...s, wrote: undefined, notes: s.notes.filter(n => !n.lock) }));
 }
 export const isToday = (d: Day) => d === today();

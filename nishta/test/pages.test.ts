@@ -16,7 +16,7 @@ test('there is always one empty line at the end, and none in between', () => {
   const l = P.tidy([T('a'), T(' '), T('b')]);
   assert.deepEqual(
     l.map(b => (b.k === 'text' ? b.t : b.k)),
-    ['a', 'b'],
+    ['a\nb'],
   );
   assert.deepEqual(
     P.tidy([T('a'), file('photo')]).map(b => b.k),
@@ -88,7 +88,10 @@ test('what goes with good days needs two weeks of moods', () => {
     x[now - i] = { t: '', n: 0, m: i % 2 ? 4 : 1 };
     if (i % 2) s.log[now - i] = { [run.id]: { s: 'done' } };
   }
-  assert.deepEqual(P.goodWith(s, x, now - 180, now), [{ id: run.id, name: 'Run', good: 7, of: 7 }]);
+  assert.deepEqual(P.goodWith(s, x, now - 180, now), [{ id: run.id, name: 'Run', good: 7, of: 7, other: 0, not: 7 }]);
+  // As good without it as with it: that says nothing
+  const same = Object.fromEntries(Object.keys(x).map(d => [d, { t: '', n: 0, m: 4 }]));
+  assert.equal(P.goodWith(s, same, now - 180, now).length, 0);
   delete x[now];
   assert.equal(P.goodWith(s, x, now - 180, now).length, 0);
 });
@@ -155,4 +158,25 @@ test('the note widget ticks lines, turns pages and never shows a locked note', (
   assert.equal(taps(at(0)).filter(t => t.do === 'line').length, 2);
   assert.ok(!JSON.stringify([at(0), at(1), at(-1)]).includes('Hidden'));
   for (const h of [80, 110, 150, 500]) at(0, h);
+});
+
+const shape = (l: P.Block[]) => l.map(b => (b.k === 'text' ? b.t : b.k));
+test('a photo lands where the person is writing, and the text joins again when it goes', () => {
+  const a = T('one\ntwo'),
+    l = P.insert([a], [file('photo')], a.id, 3);
+  assert.deepEqual(shape(l), ['one', 'photo', 'two']);
+  assert.deepEqual(shape(P.tidy(l.filter(b => b.k !== 'photo'))), ['one\ntwo']);
+  assert.deepEqual(shape(P.insert([a], [file('photo')], a.id, 7)), ['one\ntwo', 'photo', '']);
+  assert.deepEqual(shape(P.insert([a], [file('photo')], a.id, 0)), ['photo', 'one\ntwo']);
+});
+test('a photo moves past a long text one paragraph at a time', () => {
+  let l = P.tidy([T('one\ntwo\nthree'), file('photo')]);
+  l = P.shift(l, 'f1', -1);
+  assert.deepEqual(shape(l), ['one\ntwo', 'photo', 'three']);
+  l = P.shift(l, 'f1', -1);
+  assert.deepEqual(shape(l), ['one', 'photo', 'two\nthree']);
+  l = P.shift(l, 'f1', -1);
+  assert.deepEqual(shape(l), ['photo', 'one\ntwo\nthree']);
+  l = P.shift(P.shift(P.shift(l, 'f1', 1), 'f1', 1), 'f1', 1);
+  assert.deepEqual(shape(l), ['one\ntwo\nthree', 'photo', '']);
 });

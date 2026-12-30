@@ -49,6 +49,7 @@ export default function DrawPage() {
     [wide, setWide] = useState(last.wide),
     [paper, setPaper] = useState<Paper>(old?.k === 'draw' ? old.paper : 'plain'),
     [hide, setHide] = useState(false),
+    [papers, setPapers] = useState(false),
     [box, setBox] = useState({ w: 0, h: 0 }),
     main = photo ? '#ffffff' : c.ink;
   useSecret(!!doc?.lock);
@@ -224,39 +225,47 @@ export default function DrawPage() {
       </View>
       <View style={{ gap: 8, paddingTop: 10, paddingBottom: 12 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {tool === 'shape'
-            ? SHAPES.map(([k, n, i]) => (
-                <Tap key={k} label={n} on={shape === k} onPress={() => setShape(k)} style={{ flex: 1, ...chip(shape === k) }}>
-                  <Icon name={i} color={shape === k ? c.on : c.ink} />
+          {papers
+            ? PAPERS.map(([k, n]) => (
+                <Tap key={k} on={paper === k} onPress={() => setPaper(k)} style={{ flex: 1, ...chip(paper === k) }}>
+                  <T b size={14} color={paper === k ? c.on : c.ink}>
+                    {n}
+                  </T>
                 </Tap>
               ))
-            : tool === 'eraser'
-              ? [
-                  <T key="t" dim style={{ flex: 1, alignSelf: 'center' }}>
-                    Touch a line to take it away
-                  </T>,
-                  <Tap
-                    key="c"
-                    disabled={!list.length}
-                    onPress={() => (setPast(p => [...p, list]), setList([]))}
-                    style={{ ...chip(false), paddingHorizontal: 18 }}
-                  >
-                    <T b>Clear all</T>
-                  </Tap>,
-                ]
-              : WIDE.map((z, i) => (
-                  <Tap
-                    key={z}
-                    label={['Thin', 'Medium', 'Thick', 'Very thick'][i]}
-                    on={wide === i}
-                    onPress={() => setWide(i)}
-                    style={{ flex: 1, ...chip(wide === i) }}
-                  >
-                    <View
-                      style={{ width: 30, height: Math.max(2, z / 2.4), borderRadius: 8, backgroundColor: wide === i ? c.on : c.ink }}
-                    />
+            : tool === 'shape'
+              ? SHAPES.map(([k, n, i]) => (
+                  <Tap key={k} label={n} on={shape === k} onPress={() => setShape(k)} style={{ flex: 1, ...chip(shape === k) }}>
+                    <Icon name={i} color={shape === k ? c.on : c.ink} />
                   </Tap>
-                ))}
+                ))
+              : tool === 'eraser'
+                ? [
+                    <T key="t" dim style={{ flex: 1, alignSelf: 'center' }}>
+                      Touch a line to take it away
+                    </T>,
+                    <Tap
+                      key="c"
+                      disabled={!list.length}
+                      onPress={() => (setPast(p => [...p, list]), setList([]))}
+                      style={{ ...chip(false), paddingHorizontal: 18 }}
+                    >
+                      <T b>Clear all</T>
+                    </Tap>,
+                  ]
+                : WIDE.map((z, i) => (
+                    <Tap
+                      key={z}
+                      label={['Thin', 'Medium', 'Thick', 'Very thick'][i]}
+                      on={wide === i}
+                      onPress={() => setWide(i)}
+                      style={{ flex: 1, ...chip(wide === i) }}
+                    >
+                      <View
+                        style={{ width: 30, height: Math.max(2, z / 2.4), borderRadius: 8, backgroundColor: wide === i ? c.on : c.ink }}
+                      />
+                    </Tap>
+                  ))}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {INKS.map(([k, n]) => (
@@ -264,7 +273,7 @@ export default function DrawPage() {
               key={k}
               label={k === 'ink' && photo ? 'White' : n}
               on={ink === k}
-              onPress={() => (setInk(k), tool === 'eraser' && setTool('pen'))}
+              onPress={() => (setPapers(false), setInk(k), tool === 'eraser' && setTool('pen'))}
               style={{
                 width: 46,
                 height: 46,
@@ -287,12 +296,13 @@ export default function DrawPage() {
             </Tap>
           ) : (
             <Tap
-              label={`Paper: ${PAPERS.find(p => p[0] === paper)![1]}. Change it`}
-              onPress={() => setPaper(PAPERS[(PAPERS.findIndex(p => p[0] === paper) + 1) % 4][0])}
-              style={{ ...chip(false), width: 74 }}
+              label="Paper: plain, lines, dots or grid"
+              on={papers}
+              onPress={() => setPapers(!papers)}
+              style={{ ...chip(papers), width: 74 }}
             >
-              <T b size={14}>
-                {PAPERS.find(p => p[0] === paper)![1]}
+              <T b size={14} color={papers ? c.on : c.ink}>
+                Paper
               </T>
             </Tap>
           )}
@@ -303,7 +313,7 @@ export default function DrawPage() {
               key={k}
               label={n}
               on={tool === k}
-              onPress={() => setTool(k)}
+              onPress={() => (setTool(k), setPapers(false))}
               style={{
                 flex: 1,
                 minHeight: 60,

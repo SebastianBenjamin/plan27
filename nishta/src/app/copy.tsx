@@ -177,7 +177,13 @@ export default function Copy() {
       <Card pad={0} style={{ paddingHorizontal: 16, marginTop: 14 }}>
         {rows(NAMES, k => k === 'vault' && !vault.state().made)}
       </Card>
-      <Field label="Password for the file" secure value={a} onChange={t => (setA(t), setErr(''))} />
+      <Field
+        label="Password for the file"
+        hint="At least 8. A few words are good."
+        secure
+        value={a}
+        onChange={t => (setA(t), setErr(''))}
+      />
       <Field label="Password again" secure value={b} onChange={t => (setB(t), setErr(''))} />
       <T dim size={14} style={{ marginTop: 8, marginHorizontal: 4 }}>
         Nobody can open the file without it, and it cannot be reset.

@@ -1,6 +1,6 @@
 {
   "name": "nishta",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "index",
   "dependencies": {
     "@expo-google-fonts/anton": "^0.4.0",

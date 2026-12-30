@@ -292,7 +292,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
                 {
                   w: 22,
                   h: 22,
-                  r: l.r ? Math.min(l.r, 7) : 0,
+                  r: l.r ? 11 : 0,
                   border: c.tint,
                   bg: i.on ? c.acc : c.bg,
                   align: 'center',

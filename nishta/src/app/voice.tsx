@@ -1,5 +1,5 @@
 // Talking instead of typing. The recording waits here until it is kept.
-import { useNavigation } from 'expo-router';
+import { useNavigation, usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -25,6 +25,8 @@ export default function Voice() {
     [secs, setSecs] = useState(0),
     [lev, setLev] = useState<number[]>([]),
     [no, setNo] = useState(false),
+    [done, setDone] = useState(false),
+    next = useRef<unknown>(null),
     [sure, setSure] = useState<'' | 'again' | 'back'>(''),
     t = useRef({ st, from: 0, sum: 0, all: [] as number[], done: false });
   t.current.st = st;
@@ -59,25 +61,30 @@ export default function Voice() {
   };
   useEffect(() => {
     // Android takes the microphone away from apps in the background
-    const a = AppState.addEventListener('change', x => x !== 'active' && hold()),
-      b = (nav as unknown as { addListener: (n: string, f: (e: { preventDefault: () => void }) => void) => () => void }).addListener(
-        'beforeRemove',
-        e => {
-          if (t.current.done || length() < 5) return;
-          e.preventDefault();
-          hold();
-          setSure('back');
-        },
-      );
+    const a = AppState.addEventListener('change', x => x !== 'active' && hold());
     return () => {
       a.remove();
-      b();
       if (!t.current.done) phone.recDrop();
     };
   }, []);
+  // Back asks before a recording is thrown away
+  usePreventRemove(!done && !!doc && (st === 'on' || st === 'hold') && secs >= 5, ({ data }) => {
+    hold();
+    next.current = data.action;
+    setSure('back');
+  });
+  const leave = () => {
+    t.current.done = true;
+    setDone(true);
+  };
+  useEffect(() => {
+    if (!done) return;
+    if (next.current) nav.dispatch(next.current as never);
+    else goBack();
+  }, [done]);
   // The page locked itself or is gone
   useEffect(() => {
-    if (!doc) ((t.current.done = true), phone.recDrop(), goBack());
+    if (!doc) (phone.recDrop(), leave());
   }, [!doc]);
   const start = async () => {
     const may = await phone.mayRecord();
@@ -110,9 +117,9 @@ export default function Voice() {
     const bad = uri
       ? await addMedia(uri, f => ({ id: newId(), k: 'audio', f: { ...f, name, secs: f.secs ?? t.current.sum }, lev: bars }))
       : 'Nothing was recorded. Try again.';
-    t.current.done = true;
     if (bad) say(bad);
-    goBack();
+    next.current = null;
+    leave();
   };
   const drop = () => {
     phone.recDrop();
@@ -135,26 +142,22 @@ export default function Voice() {
       sub={doc?.lock ? 'Locked with the page' : 'Only on this phone'}
       foot={
         <View style={{ gap: 10 }}>
-          <Btn text={{ none: 'Start', on: 'Pause', hold: 'Go on', busy: 'Keeping it' }[st]} disabled={st === 'busy'} onPress={go} />
-          {st !== 'none' && (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Btn
-                small
-                kind="soft"
-                text="Start again"
-                disabled={st === 'busy'}
-                onPress={() => (hold(), length() < 5 ? drop() : setSure('again'))}
-                style={{ flex: 1 }}
-              />
-              <Btn
-                small
-                kind="soft"
-                text="Keep it"
-                disabled={st === 'busy' || secs < 0.5}
-                onPress={() => void keep()}
-                style={{ flex: 1 }}
-              />
-            </View>
+          {st === 'none' ? (
+            <Btn text="Start" onPress={go} />
+          ) : (
+            <>
+              <Btn text={st === 'busy' ? 'Keeping it' : 'Keep it'} disabled={st === 'busy' || secs < 0.5} onPress={() => void keep()} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Btn kind="soft" text={st === 'on' ? 'Pause' : 'Go on'} disabled={st === 'busy'} onPress={go} style={{ flex: 1.5 }} />
+                <Btn
+                  kind="plain"
+                  text="Start again"
+                  disabled={st === 'busy'}
+                  onPress={() => (hold(), length() < 5 ? drop() : setSure('again'))}
+                  style={{ flex: 1 }}
+                />
+              </View>
+            </>
           )}
         </View>
       }
@@ -187,9 +190,8 @@ export default function Voice() {
           text="Throw it away"
           onPress={() => {
             const b = sure === 'back';
-            t.current.done = b;
             drop();
-            if (b) goBack();
+            if (b) leave();
           }}
           style={{ marginTop: 6 }}
         />

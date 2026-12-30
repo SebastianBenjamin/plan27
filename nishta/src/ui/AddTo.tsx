@@ -47,7 +47,7 @@ export function useAdder(day: boolean): Adder {
       onPress={f}
       style={{
         width: '48.5%',
-        minHeight: 98,
+        minHeight: 86,
         borderRadius: Math.min(r, 20),
         backgroundColor: c.card,
         padding: 14,
@@ -93,13 +93,17 @@ export function useAdder(day: boolean): Adder {
             go(() => router.push('/paper')),
           )}
           {tile('file', 'File', 'PDF, Word, music, anything', () => void pick('files'))}
-          {tile(
-            'head',
-            'Heading',
-            'Parts a long page',
-            go(() => put([textBlock('', true)])),
-          )}
         </View>
+        <Tap
+          label="Heading"
+          onPress={go(() => put([textBlock('', true)]))}
+          style={{ marginTop: 10, minHeight: 48, borderRadius: Math.min(r, 20), backgroundColor: c.card, paddingHorizontal: 14 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Icon name="head" size={22} color={c.tint} />
+            <T b>Heading</T>
+          </View>
+        </Tap>
         {day && (
           <>
             <Label>Don't know what to write?</Label>

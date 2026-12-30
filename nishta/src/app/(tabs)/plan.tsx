@@ -120,7 +120,7 @@ export default function PlanTab() {
     <Page
       tabs
       title="Plan"
-      sub="Plans, habits and what to buy"
+      sub="Plans, habits, buying"
       add={{
         label: v === 'plans' ? 'New plan' : v === 'buy' ? 'Add a product' : 'Add a habit or task',
         go: () => router.push(v === 'plans' ? '/newplan' : v === 'buy' ? '/product' : '/item'),

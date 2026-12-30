@@ -127,7 +127,7 @@ export default function PaperPage() {
       back
       fixed
       title="Paper"
-      sub="Drag the corners to its edges"
+      sub="Drag the corners"
       right={<Btn small kind="soft" text="Another photo" onPress={() => setX(null)} style={{ minHeight: 44, paddingHorizontal: 12 }} />}
     >
       <View

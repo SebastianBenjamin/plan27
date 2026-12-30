@@ -10,9 +10,14 @@ export const INKS: [Ink, string][] = [
   ['green', 'Green'],
   ['red', 'Red'],
 ];
-const MID = { amber: '#c9791a', blue: '#3b8db9', green: '#4f9a45', red: '#d4524a' };
-// Readable on light and on dark paper. On a photo the first one is white.
-export const inkOf = (c: Ink, ink: string) => (c === 'ink' ? ink : MID[c]);
+const ON_LIGHT = { amber: '#b0660b', blue: '#2a7caa', green: '#3b8432', red: '#cb423a' },
+  ON_DARK = { amber: '#f0a94a', blue: '#6bb8e0', green: '#7fcb74', red: '#ff8a80' };
+const isLight = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 140;
+};
+// Readable on light and on dark paper: the ink of the theme says which one it is. On a photo it is white.
+export const inkOf = (c: Ink, ink: string) => (c === 'ink' ? ink : (isLight(ink) ? ON_DARK : ON_LIGHT)[c]);
 const f = (n: number) => String(Math.round(n * 10) / 10);
 export function pathOf(s: Pick<Stroke, 'k' | 'p'>): string {
   const p = s.p,
@@ -45,7 +50,7 @@ export function pathOf(s: Pick<Stroke, 'k' | 'p'>): string {
   return `${d}L${f(bx)} ${f(by)}`;
 }
 export const strokeSvg = (s: Stroke, ink: string) =>
-  `<path d="${pathOf(s)}" fill="none" stroke="${inkOf(s.c, ink)}" stroke-width="${f(s.w)}" stroke-opacity="${s.m ? 0.4 : 1}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  `<path d="${pathOf(s)}" fill="none" stroke="${inkOf(s.c, ink)}" stroke-width="${f(s.w)}" stroke-opacity="${s.m ? 0.6 : 1}" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const drawingSvg = (l: Stroke[], h: number, ink: string, under = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${f(h)}">${under}${l.map(s => strokeSvg(s, ink)).join('')}</svg>`;
 export function paperSvg(paper: string, h: number, line: string): string {

@@ -9,7 +9,7 @@ import { Day, full, monthName, monthOf, monthStart, plural, utc, WEEK, WEEKDAY, 
 import { entryWords, goodWith, MOODS } from '../core/pages';
 import { moodSvg } from '../theme/mood';
 import { Gate } from '../ui/Gate';
-import { Card, Dates, H, Page, T, Tap } from '../ui/kit';
+import { Card, Dates, H, Icon, Page, T, Tap } from '../ui/kit';
 import { Bar } from '../ui/motion';
 import { useApp } from '../ui/use';
 export default function LookBack() {
@@ -34,6 +34,7 @@ function Month() {
     [pick, setPick] = useState<Day>(),
     day = pick !== undefined && index[pick] && monthOf(pick) === m ? pick : here[0],
     why = goodWith(s, index, now - 180, now),
+    left = 14 - Object.values(index).filter(e => e.m !== undefined).length,
     count = MOODS.map((n, i) => [n, here.filter(d => index[d].m === i).length] as const).filter(x => x[1]);
   const days = monthDays(m);
   return (
@@ -62,8 +63,7 @@ function Month() {
                   onPress={() => (touch(), e ? setPick(d) : router.push({ pathname: '/page', params: { day: String(d) } }))}
                   style={{
                     flex: 1,
-                    minHeight: 58,
-                    margin: 1,
+                    minHeight: 60,
                     alignItems: 'center',
                     borderRadius: Math.min(r, 14),
                     backgroundColor: d === day ? c.card : 'transparent',
@@ -75,7 +75,11 @@ function Month() {
                     <SvgXml xml={moodSvg(look.name, c, e.m)} width={32} height={32} />
                   ) : (
                     <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-                      <View style={{ width: e ? 9 : 5, height: e ? 9 : 5, borderRadius: 5, backgroundColor: e ? c.tint : c.line }} />
+                      {e || d > now ? (
+                        <View style={{ width: e ? 9 : 5, height: e ? 9 : 5, borderRadius: 5, backgroundColor: e ? c.tint : c.line }} />
+                      ) : (
+                        <Icon name="plus" size={15} color={c.mut} />
+                      )}
                     </View>
                   )}
                   <T b={!!e} size={12} dim={!e}>
@@ -121,22 +125,23 @@ function Month() {
                   {y.name}
                 </T>
                 <T dim size={14}>
-                  {y.good} of {plural(y.of, 'day')}
+                  {y.good} of {plural(y.of, 'day')}, else {Math.round(y.other * 100)}%
                 </T>
               </View>
-              <Bar part={y.good / y.of} color={c.acc} back={c.line} height={8} r={look.r ? 4 : 0} />
+              <Bar part={y.good / y.of} color={c.tint} back={c.line} height={8} r={look.r ? 4 : 0} />
             </View>
           ))}
           <T dim size={13.5}>
-            How often you felt good or great on days you did it, in the last six months. It shows what goes together, not what causes it.
+            How often you felt good or great on days you did it, and on the days you did not, in the last six months. It shows what goes
+            together, not what causes it.
           </T>
         </Card>
       ) : (
         <Card>
           <T dim>
-            Choose a mood on {Math.max(1, 14 - Object.values(index).filter(e => e.m !== undefined).length)} more{' '}
-            {14 - Object.values(index).filter(e => e.m !== undefined).length <= 1 ? 'day' : 'days'} and you can see here which habits go
-            with your good ones.
+            {left > 0
+              ? `Choose a mood on ${plural(left, 'more day')} and you can see here which habits go with your good ones.`
+              : 'No habit stands out yet. One shows up here when your days are clearly better with it than without it.'}
           </T>
         </Card>
       )}

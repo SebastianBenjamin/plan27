@@ -22,12 +22,19 @@ export const Mood = ({ level, size = 38, on = true }: { level: number; size?: nu
   );
 };
 export function MoodPick({ value, onChange }: { value?: number; onChange: (m: number | undefined) => void }) {
-  const { c, look } = useApp();
+  const { c, look, r } = useApp();
   return (
     <View style={{ flexDirection: 'row' }}>
       {MOODS.map((n, i) => {
         const on = value === i,
-          pic = <SvgXml xml={moodSvg(look.name, c, i, on)} width={46} height={46} />;
+          // The chosen one stands on a tile of its own, not only in another colour
+          pic = (
+            <SvgXml
+              xml={moodSvg(look.name, on ? { ...c, tint: c.bg, acc: c.bg, card: c.ink, bg: c.ink } : c, i, on)}
+              width={44}
+              height={44}
+            />
+          );
         return (
           <Tap
             key={n}
@@ -35,10 +42,17 @@ export function MoodPick({ value, onChange }: { value?: number; onChange: (m: nu
             on={on}
             label={n}
             onPress={() => onChange(on ? undefined : i)}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 4, gap: 4 }}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: 6,
+              gap: 4,
+              borderRadius: Math.min(r, 14),
+              backgroundColor: on ? c.ink : 'transparent',
+            }}
           >
             {on ? <Pop>{pic}</Pop> : pic}
-            <T b size={12.5} lines={1} color={on ? c.tint : c.ink}>
+            <T b size={12.5} lines={1} color={on ? c.bg : c.ink}>
               {n}
             </T>
           </Tap>
@@ -319,6 +333,7 @@ function Words({ b, hint, auto }: { b: Extract<Block, { k: 'text' }>; hint?: str
           : undefined
       }
       onFocus={() => setFocus(b.id)}
+      onSelectionChange={e => setFocus(b.id, e.nativeEvent.selection.end)}
       onChangeText={t => setBlocks(l => l.map(x => (x.id === b.id ? { ...b, t } : x)))}
       maxFontSizeMultiplier={1.4}
       style={{
@@ -349,13 +364,13 @@ function List({ b, end }: { b: Extract<Block, { k: 'list' }>; end: React.ReactNo
   return (
     <View style={{ backgroundColor: c.card, borderRadius: Math.min(r, 20), paddingLeft: 12, paddingVertical: 4 }}>
       {b.items.map((i, k) => (
-        <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View key={i.id} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <Tap
             role="checkbox"
             on={i.on}
             label={i.t || 'Empty line'}
             onPress={() => set(l => l.map(x => (x.id === i.id ? { ...x, on: !x.on } : x)))}
-            style={{ width: 40, height: 48 }}
+            style={{ width: 44, height: 48 }}
           >
             <TickBox on={i.on} />
           </Tap>
@@ -366,16 +381,28 @@ function List({ b, end }: { b: Extract<Block, { k: 'list' }>; end: React.ReactNo
             placeholder="Write a line"
             placeholderTextColor={c.mut}
             onFocus={() => setFocus(b.id)}
+            multiline
+            scrollEnabled={false}
+            numberOfLines={web ? Math.max(1, Math.ceil(i.t.length / 32)) : undefined}
             submitBehavior="submit"
             returnKeyType="next"
             onSubmitEditing={() => i.t.trim() && add(i.id)}
             onKeyPress={e => e.nativeEvent.key === 'Backspace' && !i.t && b.items.length > 1 && set(l => l.filter(x => x.id !== i.id))}
-            onChangeText={t => set(l => l.map(x => (x.id === i.id ? { ...x, t } : x)))}
+            onChangeText={t => {
+              // Some keyboards write the Enter into the line
+              const [a, ...more] = t.split('\n');
+              if (!more.length) return set(l => l.map(x => (x.id === i.id ? { ...x, t } : x)));
+              const n = more.map(m => ({ id: newId(), t: m, on: false }));
+              setFresh(n[n.length - 1].id);
+              set(l => l.flatMap(x => (x.id === i.id ? [{ ...x, t: a }, ...n] : [x])));
+            }}
             maxFontSizeMultiplier={1.4}
             style={{
               flex: 1,
               minHeight: 48,
               padding: 0,
+              paddingVertical: 12,
+              textAlignVertical: 'top',
               color: i.on ? c.mut : c.ink,
               textDecorationLine: i.on ? 'line-through' : 'none',
               fontFamily: look.font.regular,
@@ -459,7 +486,7 @@ export function BlockView({
       )}
       {b.k === 'photo' && (
         <>
-          <Tap label="Photo. Draw on it" onPress={() => router.push({ pathname: '/draw', params: { b: b.id } })}>
+          <Tap label="Photo. Open it" onPress={() => router.push({ pathname: '/photo', params: { b: b.id } })}>
             <Photo f={b.f} s={b.s} owner={owner} w={w} r={round} />
           </Tap>
           {dots(true)}

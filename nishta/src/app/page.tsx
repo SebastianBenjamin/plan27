@@ -3,17 +3,19 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { change, closeDoc, deleteDoc, enter, flush, lockNote, openDay, openNote, startNote, useBook } from '../book';
-import { Day, full, fullYear, utc, WEEKDAY, weekday } from '../core/dates';
+import { Day, full, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { newId } from '../core/model';
 import { vault } from '../core/nudge';
 import { Block, Did, fresh, isEmpty, linesOf, taskName } from '../core/pages';
+import { quick } from '../core/quick';
 import { dayList, shownAt } from '../core/rules';
 import { act, load, quiet, say } from '../store';
 import { AddBar, useAdder } from '../ui/AddTo';
 import { Gate, useSecret } from '../ui/Gate';
 import { MakeVault, Unlock } from '../ui/Lock';
-import { Btn, Card, Field, goBack, Icon, Nothing, Page, Round, Sheet, T, Tap } from '../ui/kit';
+import { Btn, Card, Field, goBack, Icon, Nothing, Page, Sheet, T, Tap } from '../ui/kit';
 import { BlockMenu, BlockView, MoodPick } from '../ui/Pages';
+import type { IconName } from '../ui/icons';
 import { useApp } from '../ui/use';
 export const didOn = (day: Day): Did[] => {
   const s = load();
@@ -107,28 +109,10 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
   return (
     <Page
       back
-      title={day !== undefined ? `${WEEKDAY[weekday(day)]} ${utc(day).getUTCDate()}` : 'Note'}
-      sub={
-        day !== undefined
-          ? `${fullYear(day).replace(/^\d+ /, '')}, saves by itself`
-          : doc.lock
-            ? 'Locked, saves by itself'
-            : 'Saves by itself'
-      }
+      title={day !== undefined ? `${WEEK[weekday(day)]} ${full(day)}` : 'Note'}
+      sub={`${day !== undefined && utc(day).getUTCFullYear() !== utc(now).getUTCFullYear() ? utc(day).getUTCFullYear() + ', s' : doc.lock && day === undefined ? 'Locked, s' : 'S'}aves by itself`}
       right={
         <>
-          {day === undefined && (
-            <>
-              {!doc.lock && <Round name="tack" main={pin} label={pin ? 'Take the pin off' : 'Pin it'} size={44} onPress={keep} />}
-              <Round
-                name="vault"
-                main={doc.lock}
-                label={doc.lock ? 'Take the lock off' : 'Lock this note'}
-                size={44}
-                onPress={() => void lock()}
-              />
-            </>
-          )}
           <Btn small text="Done" onPress={goBack} style={{ minHeight: 44 }} />
         </>
       }
@@ -172,7 +156,7 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
               solo
                 ? day === undefined
                   ? 'Write here'
-                  : 'How was it? Write as much or as little as you like.'
+                  : 'How was it? One line is enough.'
                 : i === doc.blocks.length - 1
                   ? 'Go on writing'
                   : undefined
@@ -205,14 +189,26 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
         </Card>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 }}>
-        <Btn small kind="soft" text="Make a line a task" disabled={!lines.length} onPress={() => setSheet('task')} />
-        <Btn small kind="soft" text="Send or save as PDF" disabled={empty} onPress={() => (flush(), router.push('/send'))} />
+        {day === undefined && !doc.lock && (
+          <Do icon="tack" text={pin ? 'Pinned' : 'Pin it'} on={pin} label={pin ? 'Take the pin off' : 'Pin it'} onPress={keep} />
+        )}
+        {day === undefined && (
+          <Do
+            icon={doc.lock ? 'vault' : 'open'}
+            text={doc.lock ? 'Locked' : 'Lock this note'}
+            on={doc.lock}
+            label={doc.lock ? 'Take the lock off' : 'Lock this note'}
+            onPress={() => void lock()}
+          />
+        )}
+        <Btn small kind="soft" text="Turn a line into a task" disabled={!lines.length} onPress={() => setSheet('task')} />
+        <Btn small kind="soft" text="Send or save" disabled={empty} onPress={() => (flush(), router.push('/send'))} />
         {day === undefined && !doc.lock && (
           <Btn
             small
             kind="soft"
             text="Keep as ready-made"
-            disabled={!fresh(doc.blocks).length}
+            disabled={empty || !fresh(doc.blocks).some(b => !isEmpty(b))}
             onPress={() => (setName(doc.title), setSheet('mine'))}
           />
         )}
@@ -245,9 +241,18 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
               onPress={() => {
                 setSheet('');
                 flush();
+                // "Tomorrow: run" is a task for the day after this page, called "Run"
+                const q = quick(taskName(t), day ?? now),
+                  said = q.name.replace(/^[\s:,.;-]+/, '');
                 router.push({
                   pathname: '/item',
-                  params: { kind: 'task', name: taskName(t), day: String(now), ...(doc.lock ? { hidden: '1' } : {}) },
+                  params: {
+                    kind: 'task',
+                    name: said ? said[0].toUpperCase() + said.slice(1) : taskName(t),
+                    day: String(Math.max(now, q.dated ? q.day : now)),
+                    ...(q.time ? { time: q.time } : {}),
+                    ...(doc.lock ? { hidden: '1' } : {}),
+                  },
                 });
               }}
               style={{
@@ -296,5 +301,25 @@ function Editor({ day, pin }: { day?: Day; pin: boolean }) {
         />
       </Sheet>
     </Page>
+  );
+}
+
+// A button with a picture and a word, which also shows that it is on
+function Do({ icon, text, on, label, onPress }: { icon: IconName; text: string; on: boolean; label: string; onPress: () => void }) {
+  const { c, pill } = useApp();
+  return (
+    <Tap
+      label={label}
+      on={on}
+      onPress={onPress}
+      style={{ minHeight: 46, borderRadius: pill, paddingHorizontal: 16, backgroundColor: on ? c.ink : c.card }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Icon name={icon} size={19} color={on ? c.bg : c.tint} />
+        <T b size={14.5} color={on ? c.bg : c.ink}>
+          {text}
+        </T>
+      </View>
+    </Tap>
   );
 }

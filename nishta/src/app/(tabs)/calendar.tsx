@@ -20,7 +20,7 @@ import {
 } from '../../core/dates';
 import { Due, isMust, shownAt } from '../../core/rules';
 import { Ask, DueSheets } from '../../ui/DueSheets';
-import { Btn, Chips, Dates, Page, Seg, T, Tap } from '../../ui/kit';
+import { Btn, Chips, Dates, Page, Round, Seg, T, Tap } from '../../ui/kit';
 import { Slide } from '../../ui/motion';
 import { useApp } from '../../ui/use';
 const LEFT = 42, // room for the hours
@@ -109,12 +109,11 @@ export default function Calendar() {
           onChange={setShow}
         />
         {view === 'day' && day <= now && (
-          <Btn
-            small
-            kind="plain"
-            text="Journal"
+          <Round
+            name="write"
+            size={44}
+            label="Journal page of this day"
             onPress={() => router.push({ pathname: '/page', params: { day: String(day) } })}
-            style={{ paddingHorizontal: 8 }}
           />
         )}
         {!here && (

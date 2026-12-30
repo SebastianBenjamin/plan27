@@ -28,10 +28,21 @@ const SHAPES: Record<string, string> = {
   Poster: poly(3, 23),
   Weave: poly(4, 25, 0, 13),
 };
+const light = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16),
+    f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+};
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [light(a), light(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+// The strong colour of a few light themes is too pale for a small shape
+export const strong = (c: Colors) => (Math.min(contrast(c.acc, c.card), contrast(c.acc, c.bg)) < 3 ? c.tint : c.acc);
 const FULL = [0.24, 0.42, 0.6, 0.78, 1];
 export function moodSvg(name: string, c: Colors, level: number, on = true): string {
   const d = SHAPES[name] ?? SHAPES.Stack,
     edge = on ? c.tint : c.mut,
-    fill = on ? (c.acc === c.bg ? c.tint : c.acc) : c.mut;
+    fill = on ? strong(c) : c.mut;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -25 50 50"><path d="${d}" fill="none" stroke="${edge}" stroke-width="2.4" stroke-linejoin="round"/><path d="${d}" transform="scale(${FULL[level] * 0.84})" fill="${fill}"/></svg>`;
 }

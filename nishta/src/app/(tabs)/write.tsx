@@ -1,7 +1,7 @@
 // The journal and the notes.
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { lockBook, setMood, touch, useBook } from '../../book';
 import { Day, full, fullYear, WEEKDAY, weekday } from '../../core/dates';
 import {
@@ -68,6 +68,7 @@ function Journal() {
     { index } = useBook(),
     [q, setQ] = useState(''),
     [most, setMost] = useState(12),
+    [seek, setSeek] = useState(false),
     today = index[now],
     days = searchDays(index, q),
     older = days.filter(d => q || d !== now),
@@ -105,47 +106,84 @@ function Journal() {
   );
   return (
     <>
-      <Card style={{ marginTop: 14 }}>
-        <T b size={13.5} color={c.tint}>
-          {WEEKDAY[weekday(now)]} {full(now)}
-        </T>
-        <T b size={24} style={{ marginBottom: 6 }}>
-          {today ? 'Your day so far' : 'How was today?'}
-        </T>
-        <TodayMood />
-        {!!today && (
-          <T dim lines={3} style={{ marginTop: 8 }}>
-            {entryWords(today)}
-          </T>
-        )}
-        <Btn text={today ? 'Go on writing' : 'Write about it'} onPress={() => toDay(now)} style={{ marginTop: 12, minHeight: 50 }} />
-      </Card>
-      {old && (
-        <Tap
-          label={`${old.words}. Open it`}
-          onPress={() => (touch(), router.push('/onday'))}
-          style={{ marginTop: 10, backgroundColor: c.card, borderRadius: r, padding: 14 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {index[old.day].m === undefined ? <Icon name="book" size={28} color={c.tint} /> : <Mood level={index[old.day].m!} />}
-            <View style={{ flex: 1 }}>
-              <T b color={c.tint} size={14}>
-                {old.words}
+      {!seek && (
+        <>
+          <Card style={{ marginTop: 14 }}>
+            <T b size={13.5} color={c.tint}>
+              {WEEKDAY[weekday(now)]} {full(now)}
+            </T>
+            <T b size={24} style={{ marginBottom: 6 }}>
+              {today ? 'Your day so far' : 'How was today?'}
+            </T>
+            <TodayMood />
+            {!!today && (
+              <T dim lines={3} style={{ marginTop: 8 }}>
+                {entryWords(today)}
               </T>
-              <T lines={1}>{entryWords(index[old.day])}</T>
-            </View>
-            <Icon name="right" size={20} color={c.mut} />
+            )}
+            <Btn text={today ? 'Go on writing' : 'Write about it'} onPress={() => toDay(now)} style={{ marginTop: 12, minHeight: 50 }} />
+          </Card>
+          {old && (
+            <Tap
+              label={`${old.words}. Open it`}
+              onPress={() => (touch(), router.push('/onday'))}
+              style={{ marginTop: 10, backgroundColor: c.card, borderRadius: r, padding: 14 }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {index[old.day].m === undefined ? <Icon name="book" size={28} color={c.tint} /> : <Mood level={index[old.day].m!} />}
+                <View style={{ flex: 1 }}>
+                  <T b color={c.tint} size={14}>
+                    {old.words}
+                  </T>
+                  <T lines={1}>{entryWords(index[old.day])}</T>
+                </View>
+                <Icon name="right" size={20} color={c.mut} />
+              </View>
+            </Tap>
+          )}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            <Btn small kind="soft" text="Look back" onPress={() => (touch(), router.push('/lookback'))} style={{ flex: 1 }} />
+            <Btn small kind="soft" text="Lock it now" onPress={lockBook} style={{ flex: 1 }} />
           </View>
-        </Tap>
+        </>
       )}
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-        <Btn small kind="soft" text="Look back" onPress={() => (touch(), router.push('/lookback'))} style={{ flex: 1 }} />
-        <Btn small kind="soft" text="Lock it now" onPress={lockBook} style={{ flex: 1 }} />
-      </View>
       {Object.keys(index).length > 3 && (
-        <Field label="Search your journal" value={q} onChange={t => (touch(), setQ(t))} hint="A word, or a mood" />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Search your journal"
+              value={q}
+              onFocus={() => setSeek(true)}
+              onChange={t => (touch(), setQ(t))}
+              hint="A word, or a mood"
+            />
+          </View>
+          {seek && (
+            <Btn small kind="soft" text="Close" onPress={() => (Keyboard.dismiss(), setSeek(false), setQ(''))} style={{ minHeight: 54 }} />
+          )}
+        </View>
       )}
-      {older.length > 0 && <H right={q ? `${older.length} found` : undefined}>{q ? 'Pages' : 'Earlier'}</H>}
+      {!q && !index[now - 1] && days.length > 0 && !seek && (
+        <>
+          <H>Earlier</H>
+          <Tap label="Yesterday, nothing written. Write about it" onPress={() => toDay(now - 1)} style={{ paddingVertical: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 38, alignItems: 'center' }}>
+                <Icon name="plus" size={24} color={c.tint} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T b>Yesterday</T>
+                <T dim size={14.5}>
+                  Nothing written. Tap to add it.
+                </T>
+              </View>
+            </View>
+          </Tap>
+        </>
+      )}
+      {older.length > 0 && (q || seek || !!index[now - 1]) && (
+        <H right={q ? `${older.length} found` : undefined}>{q ? 'Pages' : 'Earlier'}</H>
+      )}
       <View>{older.slice(0, most).map((d, i) => row(d, i))}</View>
       {older.length > most && (
         <Btn small kind="soft" text="Show more" onPress={() => (touch(), setMost(most + 30))} style={{ marginTop: 8 }} />
@@ -184,6 +222,8 @@ function TodayMood() {
 }
 function Notes() {
   const { s, now, c, r } = useApp(),
+    { titles } = useBook(),
+    name = (n: Note) => (n.lock ? (titles[n.id] ?? 'Locked note') : titleOf(n)),
     [q, setQ] = useState(''),
     list = s.notes.filter(n => found(n, q)).sort(byNew),
     top = q ? [] : pinned(s),
@@ -239,7 +279,7 @@ function Notes() {
                   style={{
                     width: 22,
                     height: 22,
-                    borderRadius: r ? 7 : 0,
+                    borderRadius: r ? 11 : 0,
                     borderWidth: 2,
                     borderColor: c.on,
                     backgroundColor: i.on ? c.on : 'transparent',
@@ -249,7 +289,7 @@ function Notes() {
                 >
                   {i.on && <Icon name="check" size={15} color={c.acc} />}
                 </View>
-                <T color={c.on} lines={1} style={{ flex: 1, textDecorationLine: i.on ? 'line-through' : 'none' }}>
+                <T color={c.on} lines={2} style={{ flex: 1, textDecorationLine: i.on ? 'line-through' : 'none' }}>
                   {i.t}
                 </T>
               </View>
@@ -266,7 +306,7 @@ function Notes() {
         {rest.map((n, i) => (
           <Tap
             key={n.id}
-            label={`${titleOf(n)}. Open it`}
+            label={`${name(n)}${n.lock && titles[n.id] ? ', locked' : ''}. Open it`}
             onPress={() => open(n)}
             style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line, minHeight: 60 }}
           >
@@ -274,10 +314,10 @@ function Notes() {
               {n.lock && <Icon name="vault" size={20} color={c.tint} />}
               {!!n.pin && <Icon name="tack" size={18} color={c.tint} />}
               <T b size={16} lines={1} style={{ flex: 1 }}>
-                {titleOf(n)}
+                {name(n)}
               </T>
               <T dim size={13.5}>
-                {whenWords(n.at, now)}
+                {whenWords(n.at, now, n.lock)}
               </T>
             </View>
             {!n.lock && !!n.title && !!firstWords(n) && (

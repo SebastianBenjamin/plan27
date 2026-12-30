@@ -6,7 +6,7 @@ import { startNote } from '../book';
 import { Block, fresh, KINDS, saidOf } from '../core/pages';
 import { act } from '../store';
 import type { IconName } from '../ui/icons';
-import { Btn, Card, H, Icon, Page, T, Tap } from '../ui/kit';
+import { Btn, Card, H, Icon, Page, T, Tap, TickBox } from '../ui/kit';
 import { useApp } from '../ui/use';
 type One = { id: string; name: string; title: string; icon: IconName; says: string[]; list: boolean; make: () => Block[] };
 export default function ReadyPage() {
@@ -81,9 +81,11 @@ export default function ReadyPage() {
               key={i}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 38, borderTopWidth: 1, borderColor: c.line }}
             >
-              <View
-                style={{ width: x.list ? 18 : 7, height: x.list ? 18 : 7, borderWidth: 2, borderColor: c.tint, borderRadius: r ? 6 : 0 }}
-              />
+              {x.list ? (
+                <TickBox on={false} size={20} />
+              ) : (
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.tint }} />
+              )}
               <T style={{ flex: 1 }}>{t}</T>
             </View>
           ))}

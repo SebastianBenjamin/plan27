@@ -41,15 +41,29 @@ export const isEmpty = (b: Block) =>
 export const blank = (p: Sheet) => !p.title.trim() && p.mood === undefined && p.blocks.every(isEmpty);
 // There is always a place to go on writing at the end. Empty places in between go away.
 export function tidy(l: Block[]): Block[] {
-  const last = l[l.length - 1],
-    out = l.filter((b, i) => !(b.k === 'text' && !b.t.trim() && i < l.length - 1));
+  const out: Block[] = [];
+  l.forEach((b, i) => {
+    const was = out[out.length - 1];
+    if (b.k === 'text' && !b.big && was?.k === 'text' && !was.big) {
+      // Two texts that meet are one text again
+      if (b.t.trim()) out[out.length - 1] = { ...was, t: was.t.trim() ? `${was.t.trimEnd()}\n${b.t}` : b.t };
+    } else if (b.k !== 'text' || b.t.trim() || i === l.length - 1 || (b.big && i === l.length - 2)) out.push(b);
+  });
+  const last = out[out.length - 1];
   return last?.k === 'text' && !last.big ? out : [...out, textBlock()];
 }
 // What is kept: without the empty parts
 export const packed = <T extends Sheet>(p: T): T => ({ ...p, title: p.title.trim(), blocks: p.blocks.filter(b => !isEmpty(b)) });
-export function insert(l: Block[], add: Block[], after?: string): Block[] {
+// pos: where in that text the person is writing. What is added lands there, between the two halves.
+export function insert(l: Block[], add: Block[], after?: string, pos?: number): Block[] {
   const i = after ? l.findIndex(b => b.id === after) : -1,
-    // An empty last line is where the person is: new things take its place
+    here = l[i];
+  if (here?.k === 'text' && !here.big && pos !== undefined && here.t.slice(pos).trim() && add.length) {
+    const a = here.t.slice(0, pos).trimEnd(),
+      z = here.t.slice(pos).trimStart();
+    return tidy([...l.slice(0, i), ...(a ? [{ ...here, t: a }] : []), ...add, textBlock(z), ...l.slice(i + 1)]);
+  }
+  const // An empty last line is where the person is: new things take its place
     at = i >= 0 ? i + 1 : l.length && isEmpty(l[l.length - 1]) ? l.length - 1 : l.length;
   return tidy([...l.slice(0, at), ...add, ...l.slice(at)]);
 }
@@ -58,6 +72,14 @@ export function shift(l: Block[], id: string, by: 1 | -1): Block[] {
   let j = i + by;
   // The empty line at the end is not a place
   if (i < 0 || j < 0 || j >= l.length || (l[j].k === 'text' && isEmpty(l[j]))) return l;
+  const next = l[j];
+  // Past a long text it goes one paragraph at a time
+  if (next.k === 'text' && !next.big && next.t.trim().includes('\n')) {
+    const all = next.t.trim(),
+      cut = by < 0 ? all.lastIndexOf('\n') : all.indexOf('\n'),
+      parts: Block[] = [{ ...next, t: all.slice(0, cut).trimEnd() }, l[i], textBlock(all.slice(cut + 1).trimStart())];
+    return tidy(by < 0 ? [...l.slice(0, j), ...parts, ...l.slice(i + 1)] : [...l.slice(0, i), ...parts, ...l.slice(j + 1)]);
+  }
   const out = [...l];
   [out[i], out[j]] = [out[j], out[i]];
   return tidy(out);
@@ -87,8 +109,10 @@ export const wordsOf = (l: Block[]) =>
     .map(b => (b.k === 'text' || b.k === 'list' || b.k === 'file' ? saidOf(b) : ''))
     .filter(Boolean)
     .join('\n');
+// Lines after each other, read as sentences
+const flow = (t: string) => t.trim().replace(/([.!?,:;])?\s*\n\s*/g, (_, x) => (x ? x + ' ' : '. '));
 export const firstWords = (p: Sheet, max = 160) => {
-  const t = wordsOf(p.blocks).replace(/\s*\n\s*/g, ' ');
+  const t = flow(wordsOf(p.blocks));
   return (t || [...new Set(p.blocks.filter(b => !isEmpty(b)).map(saidOf))].join(', ')).slice(0, max);
 };
 export const titleOf = (n: Pick<Note, 'title' | 'blocks' | 'lock'>) =>
@@ -105,7 +129,7 @@ export const flip = (l: Block[], line: string): Block[] =>
 export const linesOf = (p: Sheet): string[] => [
   ...new Set(
     p.blocks
-      .flatMap(b => (b.k === 'text' ? b.t.split('\n') : b.k === 'list' ? b.items.filter(i => !i.on).map(i => i.t) : []))
+      .flatMap(b => (b.k === 'text' ? (b.big ? [] : b.t.split('\n')) : b.k === 'list' ? b.items.filter(i => !i.on).map(i => i.t) : []))
       .map(t => t.trim())
       .filter(Boolean),
   ),
@@ -145,9 +169,11 @@ export const found = (n: Note, q: string) => {
   const t = q.trim().toLowerCase();
   return !t || (!n.lock && `${n.title}\n${wordsOf(n.blocks)}`.toLowerCase().includes(t));
 };
-export const whenWords = (at: number, now: Day) => {
+export const whenWords = (at: number, now: Day, clock = false) => {
   const t = new Date(at),
     d = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5);
+  if (clock)
+    return `${d === now ? 'Today' : short(d)}, ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
   return d === now ? 'Today' : d === now - 1 ? 'Yesterday' : short(d);
 };
 // A copy with new names inside, so ticking one does not tick the other
@@ -205,12 +231,11 @@ export type Entry = { m?: number; t: string; n: number }; // mood, all words, ho
 export type Index = Record<string, Entry>;
 export const entryOf = (p: Sheet): Entry => ({
   ...(p.mood === undefined ? {} : { m: p.mood }),
-  t: wordsOf(p.blocks),
+  t: wordsOf(p.blocks.filter(b => !(b.k === 'text' && ASK.includes(b.t.trim())))),
   n: p.blocks.filter(b => !isEmpty(b) && b.k !== 'text' && b.k !== 'list').length,
 });
 export const entryWords = (e: Entry) =>
-  e.t.replace(/\s*\n\s*/g, ' ').slice(0, 200) ||
-  (e.n ? (e.n === 1 ? '1 photo, drawing or file' : `${e.n} photos, drawings or files`) : 'Only a mood');
+  flow(e.t).slice(0, 200) || (e.n ? (e.n === 1 ? '1 photo, drawing or file' : `${e.n} photos, drawings or files`) : 'Only a mood');
 export const daysOf = (x: Index) =>
   Object.keys(x)
     .map(Number)
@@ -239,16 +264,20 @@ export const onThisDay = (x: Index, now: Day): { day: Day; words: string }[] => 
 export function goodWith(s: State, x: Index, from: Day, to: Day) {
   const moods = daysOf(x).filter(d => d >= from && d <= to && x[d].m !== undefined);
   if (moods.length < 14) return [];
-  return s.items
-    .filter(i => i.rep.type !== 'once' && i.kind !== 'reminder')
-    .map(i => {
-      const did = moods.filter(d => s.log[d]?.[i.id]?.s === 'done'),
-        good = did.filter(d => x[d].m! >= 3).length;
-      return { id: i.id, name: i.name, good, of: did.length };
-    })
-    .filter(y => y.of >= 5)
-    .sort((a, b) => b.good / b.of - a.good / a.of || b.of - a.of)
-    .slice(0, 4);
+  return (
+    s.items
+      .filter(i => i.rep.type !== 'once' && i.kind !== 'reminder')
+      .map(i => {
+        const did = moods.filter(d => s.log[d]?.[i.id]?.s === 'done'),
+          not = moods.filter(d => d >= i.start && !did.includes(d)),
+          fine = (l: Day[]) => l.filter(d => x[d].m! >= 3).length;
+        return { id: i.id, name: i.name, good: fine(did), of: did.length, other: not.length ? fine(not) / not.length : 0, not: not.length };
+      })
+      // Only what makes a clear difference to the days without it
+      .filter(y => y.of >= 5 && y.not >= 5 && y.good / y.of >= y.other + 0.1)
+      .sort((a, b) => b.good / b.of - a.good / a.of || b.of - a.of)
+      .slice(0, 4)
+  );
 }
 // Four corners, clockwise. Crossed or folded over: not a sheet of paper.
 export const crossed = (q: number[]) =>
