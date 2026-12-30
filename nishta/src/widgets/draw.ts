@@ -1,5 +1,5 @@
 // What each widget shows, for any size. Pure, so the app's previews, the tests and Android all use the same.
-import { calList, monthDays, move, special, weekOf } from '../core/cal';
+import { calList, monthDays, move, pick, special, weekOf } from '../core/cal';
 import { clock, Day, full, monthName, monthOf, plural, short, utc, WEEK, WEEKDAY, weekday } from '../core/dates';
 import { State, WHYS } from '../core/model';
 import { dayList, Due, isMust, lateBy, later, nextToday, parts, productWords, queue, shownAt, shownName, stat } from '../core/rules';
@@ -304,10 +304,10 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
           w > 170 && page(by + 1, 'M7 4l5 5-5 5', `The next ${kind}`),
         ]),
         tone = (y: Due, k: Day): [string, string] => (y.mark ? [c.card, c.mut] : isMust(y, k) ? [c.acc, c.on] : [c.line, c.ink]),
-        small = (y: Due, k: Day, hh: number, size: number): Node => {
+        small = (y: Due, k: Day, hh: number, size: number, lines = 1): Node => {
           const [b, i] = tone(y, k);
           return row({ w: 'fill', h: hh, bg: b, r: l.r ? 4 : 0, px: 3, mt: 2, align: 'center' }, [
-            text(shownName(s, y.item), z(size), i, { bold: true, s: { flex: 1 } }),
+            text(shownName(s, y.item), z(size), i, { bold: true, lines, s: { flex: 1 } }),
           ]);
         },
         num = (k: Day, dim: boolean, z0: number): Node =>
@@ -316,7 +316,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
           ]);
       if (kind === 'day') {
         const list = calList(s, d, now),
-          any = special(list.filter(y => y.at === null)),
+          any = special(list.filter(y => y.at === null)).sort((a, b) => Number(!!a.mark) - Number(!!b.mark)), // what is open first
           timed = list.filter(y => y.at !== null),
           tap = (y: Due): Tap => (d <= now ? { do: 'tick', id: y.item.id, day: d } : go(d, 'day')),
           chip = (y: Due): Node => {
@@ -374,20 +374,41 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
         ]);
       }
       if (kind === 'week') {
-        const fit = Math.max(0, Math.floor((h - 2 * P - 36 - 46) / 19));
+        const fit = Math.max(0, Math.floor((h - 2 * P - 36 - 46) / 19)),
+          lh = Math.ceil(10 * l.scale * (l.name === 'Chalk' ? 1.62 : l.name === 'Poster' ? 1.52 : 1.32)),
+          chars = Math.floor(((w - 2 * P - 18) / 7 - 7) / (10 * l.scale * 0.58)),
+          // How many lines a name takes, up to three
+          linesOf = (t: string) => {
+            let n = 1,
+              at = 0;
+            for (const word of t.split(' ')) {
+              if (at && at + 1 + word.length > chars) {
+                n++;
+                at = word.length;
+              } else at += (at ? 1 : 0) + word.length;
+            }
+            return Math.min(3, n);
+          };
         return col({ ...base, p: P }, [
           top,
           row(
             { w: 'fill', flex: 1, gap: 3 },
             weekOf(d).map(k => {
-              const l2 = special(calList(s, k, now)),
+              const l2 = calList(s, k, now),
                 m = l2.length > fit ? Math.max(Math.min(1, fit), fit - 1) : fit;
+              // Room that is left over goes to names that need more than one line
+              let free = l2.length > fit ? 0 : h - 2 * P - 36 - 46 - 19 * l2.length;
+              const tall = (y: Due, d2: Day) => {
+                const n = Math.max(1, Math.min(linesOf(shownName(s, y.item)), 1 + Math.floor(free / lh)));
+                free -= (n - 1) * lh;
+                return small(y, d2, 17 + (n - 1) * lh, 10, n);
+              };
               return col(
                 { flex: 1, h: 'fill', align: 'center' },
                 [
                   text(w > 260 ? WEEK[weekday(k)] : WEEK[weekday(k)][0], z(11), k === now ? c.tint : c.mut, { bold: k === now }),
                   num(k, false, 26),
-                  ...l2.slice(0, m).map(y => small(y, k, 17, 10)),
+                  ...pick(l2, m).map(y => tall(y, k)),
                   fit !== 1 && l2.length > m && text(`+${l2.length - m}`, z(10.5), c.mut),
                 ],
                 go(k, 'day'),
@@ -412,7 +433,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
           row(
             { w: 'fill', flex: 1, gap: 2 },
             days.slice(i * 7, i * 7 + 7).map(k => {
-              const l2 = special(calList(s, k, now)),
+              const l2 = calList(s, k, now),
                 left = l2.filter(y => !y.mark).length,
                 m = l2.length > fit ? Math.max(Math.min(1, fit), fit - 1) : fit;
               return col(
@@ -421,7 +442,7 @@ export function draw(s: State, box: Box, dark: boolean, now: Day, minute: number
                   num(k, monthOf(k) !== monthOf(d), z0),
                   // No room for names: a line that is strong while something is left
                   ...(fit
-                    ? l2.slice(0, m).map(y => small(y, k, 13, 8.5))
+                    ? pick(l2, m).map(y => small(y, k, 13, 8.5))
                     : l2.length
                       ? [row({ w: 14, h: 4, r: l.r ? 2 : 0, bg: left ? c.acc : c.line, mt: 1 }, [])]
                       : []),

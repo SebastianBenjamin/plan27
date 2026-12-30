@@ -85,3 +85,16 @@ test('a finished product is answered on the home screen', () => {
     ['open', 'buy', 'left', 'wait'],
   );
 });
+test('the calendar widgets keep the order of the day', () => {
+  let t = s;
+  for (const [n, at, once] of [
+    ['Zed late', '20:00', true],
+    ['Early one', '07:00', false],
+  ] as const)
+    t = A.saveItem(
+      t,
+      newItem(mon, { name: n, kind: once ? 'task' : 'habit', time: at, rep: once ? { type: 'once' } : { type: 'daily' } } as never),
+    );
+  const words = JSON.stringify(draw(t, { id: 'CalWeek', w: 340, h: 300 }, true, mon, 600, ''));
+  assert.ok(words.indexOf('Early one') > 0 && words.indexOf('Early one') < words.indexOf('Zed late'));
+});

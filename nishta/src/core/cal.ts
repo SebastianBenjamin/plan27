@@ -35,6 +35,12 @@ export function blocks(s: State, list: Due[], d: Day): Block[] {
 // Where there is little room, what is special about a day comes first and daily habits last.
 const common = (x: Due) => ({ once: 0, monthly: 1, every: 2, days: 3, times: 5, daily: 4, yearly: 0 })[x.item.rep.type];
 export const special = (l: Due[]) => [...l].sort((a, b) => common(a) - common(b));
+// The m that are shown on a day with little room, in the order of the day
+export const pick = (l: Due[], m: number) => {
+  if (l.length <= m) return l;
+  const keep = new Set(special(l).slice(0, m));
+  return l.filter(x => keep.has(x));
+};
 export const weekOf = (d: Day) => range(monday(d), monday(d) + 6);
 // The whole weeks that a month touches
 export const monthDays = (m: number) => {

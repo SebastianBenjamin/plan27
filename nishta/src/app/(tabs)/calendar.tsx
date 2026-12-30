@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Linking, PanResponder, ScrollView, View } from 'react-native';
-import { blocks, calList, monthDays, move, Show, special, View as Kind, weekOf } from '../../core/cal';
+import { blocks, calList, monthDays, move, pick, Show, special, View as Kind, weekOf } from '../../core/cal';
 import {
   clock,
   Day,
@@ -387,7 +387,7 @@ function Month({ m, show, onDay }: { m: number; show: Show; onDay: (d: Day) => v
           Array.from({ length: rows }, (_, i) => (
             <View key={i} style={{ flex: 1, flexDirection: 'row', borderTopWidth: 1, borderColor: c.line }}>
               {days.slice(i * 7, i * 7 + 7).map(d => {
-                const l = special(calList(s, d, now, show)),
+                const l = calList(s, d, now, show),
                   did = l.filter(x => x.mark?.s === 'done').length,
                   inside = monthOf(d) === m,
                   fit = l.length > room ? Math.max(0, room - 1) : room;
@@ -413,7 +413,7 @@ function Month({ m, show, onDay }: { m: number; show: Show; onDay: (d: Day) => v
                         {utc(d).getUTCDate()}
                       </T>
                     </View>
-                    {l.slice(0, fit).map(x => {
+                    {pick(l, fit).map(x => {
                       const t = tone(x, d);
                       return (
                         <View

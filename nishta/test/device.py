@@ -136,7 +136,7 @@ def pin(name):
     raise AssertionError('pin dialog: ' + text()[:300])
 def quick():
     pin('Quick add'); home(); time.sleep(5); shot('home'); tap('Type a task or reminder', wait=5); assert 'QuickAddActivity' in front(), front(); has('Quick add')
-    typed('Call home ' + hm(when() + 2)); shot('window'); tap('Add', wait=5); y = front(); assert 'QuickAddActivity' not in y and 'MainActivity' not in y, 'did not close: ' + y
+    typed('Call home ' + hm(when() + 2)); shot('window'); tap('Add', wait=5); y = front(); assert 'QuickAddActivity' not in y and APP not in y, 'did not close: ' + y
 step('Quick add on the home screen, without opening the app', quick)
 def rings(): comes('Call home'); shade(); shot('notification'); has('Call home'); shade(False)
 step('Its reminder comes on time', rings)
@@ -159,7 +159,7 @@ def tick_widget():
         if find('Late'): break
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
     tap('Late', wait=6); shot('now-late'); has('How late are you?', '15 min'); b = box(find('Go back') or find('Back')); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(6)
-    tap('Done', wait=8); shot('now-done'); assert 'MainActivity' not in front(), front(); fresh(); tap('Whole day', wait=2); shot('after-widget'); assert any(a['checked'] == 'true' and 'Water the plants' in a['content-desc'] for a in nodes()), text()[:400]
+    tap('Done', wait=8); shot('now-done'); assert APP not in front(), front(); fresh(); tap('Whole day', wait=2); shot('after-widget'); assert any(a['checked'] == 'true' and 'Water the plants' in a['content-desc'] for a in nodes()), text()[:400]
 step('Late and Done on the widget, on the home screen', tick_widget)
 def others():
     for w in ('Next up', 'Whole day', 'Progress', 'Running out'): pin(w)
@@ -210,7 +210,7 @@ def cal_widgets():
         if find('The next month'): break
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
     else: raise AssertionError('not on the home screen: ' + text()[:300])
-    before = text(); tap('The next month', wait=6); shot('cal-widget-next'); assert text() != before, 'nothing changed'; assert 'MainActivity' not in front(), front()
+    before = text(); tap('The next month', wait=6); shot('cal-widget-next'); assert text() != before, 'nothing changed'; assert APP not in front(), front()
     for _ in range(2): a = find('15 ', exact=False); b = box(a); tapxy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); time.sleep(5); shot('cal-from-widget'); has('15 '); tap('Week', wait=1); home()
 step('Calendar widgets', cal_widgets)
 # ---------- Widgets, used the way a person does
@@ -222,20 +222,26 @@ def swipehome(want, n=8):
         sh('input', 'swipe', '900', '1500', '150', '1500', '300'); time.sleep(3)
     raise AssertionError(f'"{want}" is on no home screen: ' + text()[:400])
 def quick_task(name): link('nishta-quick://add'); time.sleep(2); typed(name); tap('Add', wait=5)
-def isdone(name): fresh(); tap('Whole day', wait=2); assert any(a['checked'] == 'true' and name in a['content-desc'] for a in nodes()), name + ' is not ticked in the app: ' + text()[:400]
+def isdone(name):
+    fresh(); tap('Whole day', wait=2)
+    for _ in range(4):
+        if any(a['checked'] == 'true' and name in a['content-desc'] for a in nodes()): return
+        swipe()
+    raise AssertionError(name + ' is not ticked in the app: ' + text()[:900])
 def list_tick():
     # Next up lists open things only, so this circle must be gone after the tap
-    quick_task('Tick in list'); a = swipehome('Done: Tick in list'); shot('w-list-before'); press(a); time.sleep(8); shot('w-list-after'); assert 'MainActivity' not in front(), front(); isdone('Tick in list')
+    quick_task('Tick in list'); a = swipehome('Done: Tick in list'); shot('w-list-before'); press(a); time.sleep(8); shot('w-list-after'); assert APP not in front(), front(); isdone('Tick in list')
 step('Tick in a list widget', list_tick)
 def cal_tick():
     quick_task('Tick in calendar')
-    a = next((a for a in [swipehome('Tick in calendar, any time')] if a), None); press(a); time.sleep(8); shot('w-cal-after'); assert 'MainActivity' not in front(), front(); isdone('Tick in calendar')
+    a = next((a for a in [swipehome('Tick in calendar, any time')] if a), None); press(a); time.sleep(8); shot('w-cal-after'); assert APP not in front(), front(); isdone('Tick in calendar')
 step('Tick in the calendar day widget', cal_tick)
 def product_widget():
-    a = swipehome('Shampoo'); shot('w-product'); press(a); time.sleep(5); assert 'MainActivity' in front(), front(); has('Shampoo')
+    a = swipehome('Shampoo'); shot('w-product'); press(a); time.sleep(5); assert APP in front(), front(); has('Shampoo', 'I bought a new one')
 step('Running out widget opens its product', product_widget)
 def skip_widget():
-    quick_task('Skip me'); swipehome('Late'); press(find('Skip')); time.sleep(6); has('Tired'); press(find('Tired')); time.sleep(8); shot('w-skipped'); fresh(); tap('Whole day', wait=2); assert find('Skip me, skipped', exact=False), text()[:400]
+    # Skips whatever stands on the widget now
+    quick_task('Skip me'); swipehome('Late'); name = find('Now: ', exact=False)['content-desc'][5:]; press(find('Skip')); time.sleep(6); has('Tired'); press(find('Tired')); time.sleep(8); shot('w-skipped'); fresh(); tap('Whole day', wait=2); assert any(a['content-desc'].startswith(name) and 'skipped' in a['content-desc'] for a in nodes()), name + ': ' + text()[:400]
 step('Skip on the Now widget', skip_widget)
 def looks():
     for l in ('Sunrise', 'Paper', 'Stars'):
@@ -247,7 +253,7 @@ def hosts(): return [box(a) for a in nodes() if 'AppWidgetHostView' in a['class'
 def resize():
     swipehome('The next month'); w = [h for h in hosts() if h[3] - h[1] > 500]; print('     before:', w); assert w, 'no large widget here'; b = w[0]
     def hold(x, y): sh('input', 'motionevent', 'DOWN', str(x), str(y)); time.sleep(2.6); sh('input', 'motionevent', 'UP', str(x), str(y)); time.sleep(1.5)
-    x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; hold(b[0] + 60, b[1] + 60); shot('w-handles'); sh('input', 'swipe', str(x), str(b[3]), str(x), str(b[1] + (b[3] - b[1]) * 6 // 10), '1500'); time.sleep(2); sh('input', 'tap', '1040', '1700'); time.sleep(8); c = hosts()[0]; shot('w-smaller'); print('     after:', c); assert c[3] - c[1] < b[3] - b[1] - 100, f'did not get smaller {b} {c}'
+    x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; hold(b[0] + 60, b[1] + 60); shot('w-handles'); sh('; '.join([f'input motionevent DOWN {x} {b[3]}'] + [f'input motionevent MOVE {x} {b[3] - (b[3] - b[1]) * k // 25}' for k in range(1, 11)] + [f'input motionevent UP {x} {b[3] - (b[3] - b[1]) * 10 // 25}'])); time.sleep(2); sh('input', 'tap', '1040', '1700'); time.sleep(8); c = hosts()[0]; shot('w-smaller'); print('     after:', c); assert c[3] - c[1] < b[3] - b[1] - 100, f'did not get smaller {b} {c}'
 step('Resize a widget', resize)
 def restart():
     link('nishta-quick://add'); time.sleep(2); typed('After restart ' + hm(when() + 7)); tap('Add', wait=5); adb('reboot'); time.sleep(20); adb('wait-for-device', t=300)

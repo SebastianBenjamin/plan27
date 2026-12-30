@@ -26,9 +26,7 @@ export function NowCard(p: NowProps) {
     n = look.name,
     w = Math.min(useWindowDimensions().width, 620) - 40,
     of = p.of || 5,
-    pic = (pw: number, h: number) => (
-      <Hero w={pw} h={h} n={p.done} of={of} label={`${p.done} of ${p.of} ${p.what} done`} />
-    ),
+    pic = (pw: number, h: number) => <Hero w={pw} h={h} n={p.done} of={of} label={`${p.done} of ${p.of} ${p.what} done`} />,
     when = [p.time, p.must ? 'must-do' : ''].filter(Boolean).join(', ');
   const title = (big: number, color?: string, center?: boolean) => (
     <Tap onPress={p.onOpen} label={p.title} hint="Opens it for a note or a change" style={{ minHeight: 0 }}>
